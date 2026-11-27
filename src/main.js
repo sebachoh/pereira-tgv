@@ -1,0 +1,187 @@
+/* Arranque y bucle principal: carga, simulación, cámaras, teclado y tablero. */
+import * as THREE from 'three';
+import { $, $$, clamp, lerp, angDiff, RAD, fmt } from './util.js';
+import { W, M, loadWorld, gz, CELL } from './world.js';
+import { T, initTrack, initGrade, at, tunAt, planCrossings } from './track.js';
+import { S, step, reverse, place, cars, LEN, poses, updatePoses } from './sim.js';
+import { G, initScene, resize, applyTime, follow } from './gfx/scene.js';
+import { buildTerrain, updateTerrain } from './gfx/terrain.js';
+import { ORTHO, ORTHO_CREDIT, initOrtho, updateOrtho, setOrtho } from './gfx/ortho.js';
+import { buildTrack, TRK } from './gfx/trackgfx.js';
+import { buildTrain, updateTrain, TR } from './gfx/traingfx.js';
+import { buildCity, CITY } from './gfx/city.js';
+import { initNear, updateNear, NEAR } from './gfx/near.js';
+import { initVeg, updateVeg, VEG } from './gfx/veg.js';
+import { initProps, updateProps, PROPS } from './gfx/props.js';
+import { buildLandmarks, prepLandmarks } from './gfx/landmarks.js';
+import { buildInterior, INT, screenText, interiorLight } from './gfx/interior.js';
+import { prepMegacable, buildMegacable, updateMegacable } from './gfx/megacable.js';
+import { updateHud, initMaps, drawMaps, drawLabels, profClick, short } from './ui/hud.js';
+import { Snd } from './ui/sound.js';
+
+const fatal = m => { const f = $('#fatal'); f.textContent = m; f.hidden = false; };
+window.addEventListener('error', e => fatal('Algo falló: ' + (e.message || e)));
+window.addEventListener('unhandledrejection', e => fatal('Algo falló: ' + (e.reason && e.reason.message || e.reason)));
+
+const cv = $('#view'), ov = $('#overlay'), octx = ov.getContext('2d');
+const VIEWS = { chase: { az: 0, el: 12, dist: 54, fov: 56, up: 3.2, tgt: 9 }, cab: { fov: 66 }, aerial: { az: 24, el: 32, dist: 340, fov: 46, up: 4, tgt: 90 }, side: { az: 97, el: 5, dist: 62, fov: 48, up: 3, tgt: 60 }, seat: { fov: 62 }, place: { fov: 50 } };
+/* lugares que se pueden ir a ver de cerca: la cámara gira a su alrededor y la ciudad se detalla allí */
+const PLACES = [{ n: 'Antigua Estación del Ferrocarril', x: 2805, y: 2898, h: 7, d: 75 }, { n: 'Gobernación de Risaralda', x: 2902, y: 2925, h: 8, d: 120 }, { n: 'Megacable · Olaya Herrera', x: 2706, y: 2920, h: 9, d: 85 }, { n: 'Catedral de Nuestra Señora de la Pobreza', x: 2796, y: 3553, h: 17, d: 125 }, { n: 'Plaza de Bolívar', x: 2876, y: 3521, h: 5, d: 120 }, { n: 'Bolívar Desnudo', x: 2893.5, y: 3514.5, h: 6, d: 24 }, { n: 'Viaducto César Gaviria Trujillo', x: 3795, y: 3790, h: 22, d: 430 }];
+let placeI = 0;
+const rig = { view: 'chase', az: 0, el: 0, zoom: 1, yaw: 0 }, cam = { x: 0, y: 0, z: 0, yaw: 0 }, keys = new Set(), touch = { thr: false, brk: false }, P = {}, Pc = {};
+const TOD = [[9.6, 'Mañana'], [17.55, 'Atardecer'], [20, 'Noche'], [6.15, 'Amanecer']]; let todI = 0;
+let Wd = 1, Hd = 1, last = 0, labels = true, ready = false, warp = 1, hudT = 0, scale = 1, acc = 0, nacc = 0, fpsT = 0, frames = 0;
+const say = (m, p) => { $('#loadMsg').textContent = m; if (p != null) $('#loadBar').style.width = Math.round(p * 100) + '%'; return new Promise(r => setTimeout(r, 30)); };
+
+function size() { const r = cv.getBoundingClientRect(); if (r.width < 10) return; Wd = Math.round(r.width); Hd = Math.round(r.height); resize(Wd, Hd, scale); const d = Math.min(window.devicePixelRatio || 1, 2); ov.width = Wd * d; ov.height = Hd * d; octx.setTransform(d, 0, 0, d, 0, 0); }
+function setView(v) { rig.view = v; rig.az = 0; rig.el = 0; rig.zoom = 1; $$('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }
+
+const tgt = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(), v1 = new THREE.Vector3(); let tunB = 0;
+function camera(dt) {
+  const V = VIEWS[rig.view], head = poses[0], hd = Math.atan2(head.fx, head.fy), c = G.camera; rig.yaw += angDiff(hd, rig.yaw) * (dt > 0 ? 1 - Math.exp(-dt * 3.2) : 1);
+  if (rig.view === 'cab') {
+    const x = 8.9, ex = head.cx + head.fx * x + head.ux * 2.62, ey = head.cy + head.fy * x + head.uy * 2.62, ez = head.cz + head.fz * x + head.uz * 2.62, yaw = hd + rig.az * RAD, pitch = Math.asin(clamp(head.fz, -1, 1)) + (rig.el - 3) * RAD;
+    pos.set(ex, ez, -ey); tgt.set(ex + Math.sin(yaw) * Math.cos(pitch) * 50, ez + Math.sin(pitch) * 50, -(ey + Math.cos(yaw) * Math.cos(pitch) * 50)); up.set(head.ux, head.uz, -head.uy);
+    cam.x = ex; cam.y = ey; cam.z = ez; cam.yaw = yaw;
+  } else if (rig.view === 'place') {
+    const pl = PLACES[placeI], tz = gz(pl.x, pl.y) + pl.h, a = (rig.az + 40 + G.time * 2.5) * RAD, el = clamp(16 + rig.el, 3, 82) * RAD, dist = pl.d * rig.zoom; let x = pl.x + Math.sin(a) * Math.cos(el) * dist, y = pl.y + Math.cos(a) * Math.cos(el) * dist, z = Math.max(tz + Math.sin(el) * dist, gz(x, y) + 2.5);
+    pos.set(x, z, -y); tgt.set(pl.x, tz, -pl.y); up.set(0, 1, 0); cam.x = x; cam.y = y; cam.z = z; cam.yaw = Math.atan2(pl.x - x, pl.y - y);
+  } else if (rig.view === 'seat') {   /* sentado junto a la ventanilla izquierda del piso alto, mirando hacia donde vamos */
+    const p = poses[INT.car], e = INT.eye, ex = p.cx + p.fx * e[0] + p.lx * e[1] + p.ux * e[2], ey = p.cy + p.fy * e[0] + p.ly * e[1] + p.uy * e[2], ez = p.cz + p.fz * e[0] + p.lz * e[1] + p.uz * e[2];
+    rig.el = clamp(rig.el, -50, 60); const a = (rig.az - 30) * RAD, el = (rig.el - 3) * RAD, ca = Math.cos(a) * Math.cos(el), sa = Math.sin(a) * Math.cos(el), se = Math.sin(el), dx = p.fx * ca - p.lx * sa + p.ux * se, dy = p.fy * ca - p.ly * sa + p.uy * se, dz = p.fz * ca - p.lz * sa + p.uz * se;
+    pos.set(ex, ez, -ey); tgt.set(ex + dx * 10, ez + dz * 10, -(ey + dy * 10)); up.set(p.ux, p.uz, -p.uy); cam.x = ex; cam.y = ey; cam.z = ez; cam.yaw = Math.atan2(dx, dy);
+  } else {
+    at(S.s - S.dir * V.tgt, P);
+    const a = rig.yaw + Math.PI + (V.az + rig.az) * RAD, el = clamp(V.el + rig.el, -4, 86) * RAD, dist = V.dist * rig.zoom, tz = P.z + V.up;
+    let x = P.x + Math.sin(a) * Math.cos(el) * dist, y = P.y + Math.cos(a) * Math.cos(el) * dist, z = tz + Math.sin(el) * dist; z = Math.max(z, gz(x, y) + 2.2);
+    pos.set(x, z, -y); tgt.set(P.x, tz + (rig.view === 'chase' ? dist * .1 : 0), -P.y); up.set(0, 1, 0);
+    /* dentro de un túnel la cámara baja a la bóveda, sobre el techo del tren */
+    const inT = rig.view !== 'aerial' && T.TUN[clamp(Math.round((S.s - S.dir * 34) / 10), 0, T.n - 1)] === 1; tunB = clamp(tunB + (inT ? 1 : -1) * dt * 1.5, 0, 1);
+    if (tunB > 0) { const e = tunB * tunB * (3 - 2 * tunB); at(S.s - S.dir * 30, Pc); v1.set(Pc.x, Pc.z + 5.3, -Pc.y); pos.lerp(v1, e); at(S.s + S.dir * 30, Pc); v1.set(Pc.x, Pc.z + 2.2, -Pc.y); tgt.lerp(v1, e); }
+    cam.x = pos.x; cam.y = -pos.z; cam.z = pos.y; cam.yaw = Math.atan2(tgt.x - pos.x, -(tgt.z - pos.z));
+  }
+  if (dbg.free) { const f = dbg.free; pos.set(f[0], f[2], -f[1]); tgt.set(f[3], f[5], -f[4]); up.set(0, 1, 0); cam.x = f[0]; cam.y = f[1]; cam.z = f[2]; }   /* cámara libre, para inspeccionar desde la consola: TGV.dbg.free = [x, y, z, hacia x, y, z] */
+  const fov = rig.view === 'seat' ? clamp(V.fov * Math.sqrt(rig.zoom), 28, 84) : V.fov;
+  c.position.copy(pos); c.up.copy(up); c.lookAt(tgt); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); }
+}
+function input(dt) {
+  const k = keys, r = dt * 70;
+  if (k.has('ArrowLeft') || k.has('KeyA')) rig.az -= r; if (k.has('ArrowRight') || k.has('KeyD')) rig.az += r;
+  if (k.has('KeyQ')) rig.el += r * .6; if (k.has('KeyE')) rig.el -= r * .6;
+  if (k.has('KeyZ') || k.has('Equal') || k.has('NumpadAdd')) rig.zoom = clamp(rig.zoom * (1 - dt * 1.3), .25, 6); if (k.has('KeyX') || k.has('Minus') || k.has('NumpadSubtract')) rig.zoom = clamp(rig.zoom * (1 + dt * 1.3), .25, 6);
+  rig.el = clamp(rig.el, -40, 80);
+  return { thr: k.has('KeyW') || k.has('ArrowUp') || touch.thr, brk: k.has('KeyS') || k.has('ArrowDown') || touch.brk, emer: k.has('Space') };
+}
+const focus = new THREE.Vector3(), hooks = [];
+export const onFrame = f => hooks.push(f);
+function frame(now) {
+  requestAnimationFrame(frame); if (!ready) return;
+  const raw = now - last, dt = Math.min(.1, Math.max(0, raw / 1000)); last = now;
+  const inp = input(dt); for (let k = 0; k < warp; k++) step(dt, inp);
+  updatePoses(); applyTime(dt); camera(dt); updateTrain(dt * warp, rig.view === 'cab'); const h = poses[0];
+  if (TRK.nightMats) for (const m of TRK.nightMats) m.emissiveIntensity = m.userData.night * G.night;
+  updateTerrain(cam.x, cam.y); updateProps(dt * warp); updateMegacable(G.time); if ((frames & 7) === 0) cullRun(); CITY.uni.uNight.value = G.night; NEAR.mFac.emissiveIntensity = G.night * 1.25;
+  if (rig.view === 'place') { const pl = PLACES[placeI]; updateNear(pl.x, pl.y, 6); updateVeg(pl.x, pl.y, 4); } else { const la = clamp(S.v * 1.6, 0, 170) * S.dir; updateNear(h.cx + h.fx * la, h.cy + h.fy * la, 5); updateVeg(h.cx + h.fx * la * 2, h.cy + h.fy * la * 2, 3); }
+  if (rig.view === 'place') { const pl = PLACES[placeI]; focus.set(pl.x, gz(pl.x, pl.y), -pl.y); } else focus.set(h.cx, h.cz, -h.cy); follow(focus); updateOrtho(focus.x, -focus.z);
+  for (const f of hooks) f(dt, cam, rig);
+  G.renderer.render(G.scene, G.camera);
+  if (rig.view === 'seat') {   /* segunda pasada: el interior del coche, encima del paisaje */
+    const r = G.renderer, ic = INT.cam, mc = G.camera; ic.position.copy(mc.position); ic.quaternion.copy(mc.quaternion); if (ic.fov !== mc.fov || ic.aspect !== mc.aspect) { ic.fov = mc.fov; ic.aspect = mc.aspect; ic.updateProjectionMatrix(); }
+    INT.group.matrix.copy(TR.cars[INT.car].matrix); INT.group.matrixWorldNeedsUpdate = true; interiorLight(G.night, TR.tun || 0);
+    r.autoClear = false; r.clearDepth(); r.render(INT.scene, ic); r.autoClear = true;
+  }
+  octx.clearRect(0, 0, Wd, Hd); if (labels && rig.view !== 'seat' && !tunAt(S.s)) drawLabels(octx, G.camera, cam, Wd, Hd, rig.view === 'aerial' || cam.z - gz(cam.x, cam.y) > 9 || (W.LC[clamp((cam.y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((cam.x / CELL) | 0, 0, W.lx - 1)] !== 2));
+  Snd.tick(S.v, S.thr);
+  /* regulador: si el equipo va justo baja la resolución de dibujo; si va sobrado, la recupera */
+  if (raw < 250) { acc += raw; nacc++; } frames++;
+  if (nacc >= 40) { const iv = acc / nacc; if (iv > 30 && scale > .6) { scale = Math.max(.6, scale - .1); size(); } else if (iv < 18.5 && scale < 1) { scale = Math.min(1, scale + .05); size(); } acc = 0; nacc = 0; }
+  if (now - fpsT > 1000) { $('#fps').textContent = Math.round(frames * 1000 / (now - fpsT)) + ' c/s'; fpsT = now; frames = 0; }
+  if (now - hudT > 90) { hudT = now; updateHud(warp); drawMaps(cam); if (rig.view === 'seat') screenText(S.atStation ? S.atStation.n : S.next ? 'Próxima: ' + short(S.next.st.n) : 'Pereira – Manizales', Math.round(Math.abs(S.v) * 3.6) + ' km/h · ' + Math.round(S.z) + ' m s. n. m.'); }
+}
+function goto(i, dir) { place(T.ST[i], dir || (i === T.ST.length - 1 ? -1 : 1)); S.auto = false; rig.yaw = at(S.s, P).yaw + (S.dir < 0 ? Math.PI : 0); }
+
+async function boot() {
+  initScene(cv); initOrtho(); size(); new ResizeObserver(size).observe(cv);
+  await loadWorld(m => say(m, .15), () => { initTrack(); initGrade(); }); planCrossings();
+  await say('Modelando el relieve', .3); await buildTerrain(say);
+  { const tr = G.scene.getObjectByName('terreno'); if (tr) tr.traverse(o => { if (o.isMesh) o.renderOrder = -8; }); }   /* el relieve se pinta antes que nada: las trincheras de los pasos deprimidos se abren sobre él */
+  await say('Tendiendo la vía', .56); buildTrack();
+  prepLandmarks(); prepMegacable(); await buildCity(say); initNear(); initVeg(); initProps(); buildLandmarks(); buildMegacable();
+  await say('Sacando el tren de cocheras', .8); buildTrain(); buildInterior();
+  for (const m of mods) { await say(m.msg, m.p); await m.init({ onFrame, cam, rig }); }
+  place(T.ST[0], 1); step(0, {}); updatePoses(); rig.yaw = at(S.s, P).yaw; applyTime(0); initMaps();
+  { let left = 1, n0 = 0; const t0 = performance.now(); while (left > 0 && performance.now() - t0 < 20000) { left = updateNear(poses[0].cx, poses[0].cy, 50) + updateVeg(poses[0].cx, poses[0].cy, 50); n0 = Math.max(n0, left); await say('Detallando las casas del barrio', .86 + .12 * (1 - left / (n0 || 1))); } }
+  cullAdd(TRK.group, () => 6000); cullAdd(CITY.group, o => (o.material.vertexColors ? 13000 : o.renderOrder === 1 ? 9000 : o.renderOrder === 0 ? 6000 : 4500)); cullAdd(PROPS.group, o => (o.geometry.boundingSphere && o.geometry.boundingSphere.radius > 600 ? 0 : 1800));
+  /* lo que no se mueve no se recorre en cada fotograma: miles de piezas fijas menos que revisar */
+  for (const n of ['terreno', 'cordillera', 'via', 'ciudad', 'hitos', 'megacable', 'cerca', 'vegetacion']) { const o = G.scene.getObjectByName(n); if (o) { o.updateMatrixWorld(true); o.matrixWorldAutoUpdate = false; } }
+  await say('Preparando los materiales', .99); camera(0); try { G.renderer.compile(G.scene, G.camera); } catch (_) { /* se compilarán al vuelo */ }
+  bind(); await say('Listo', 1); $('#loading').hidden = true; ready = true; last = performance.now();
+  try { cv.focus({ preventScroll: true }); } catch (_) { /* no pasa nada */ } hint();
+}
+/* módulos gráficos opcionales (ciudad, calles, vegetación): se registran aquí conforme existen */
+const mods = [];
+export const use = (msg, p, init) => mods.push({ msg, p, init });
+
+let hint = () => {};
+function bind() {
+  const GAME = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyC', 'KeyR', 'KeyB', 'KeyN', 'KeyM', 'KeyP', 'KeyT', 'KeyH', 'KeyL', 'KeyF', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract']);
+  let ft = 0; const seePlace = i => { placeI = i; setView('place'); flash(PLACES[i].n); }; const flash = m => { const f = $('#flash'); f.textContent = m; f.hidden = false; clearTimeout(ft); ft = setTimeout(() => { f.hidden = true; }, 2600); };
+  const doReverse = () => { if (reverse()) { S.auto = false; rig.yaw += Math.PI; } else flash('Detén el tren para invertir la marcha'); };
+  const nextTod = () => { todI = (todI + 1) % TOD.length; G.target = TOD[todI][0]; $('#btnTod span').textContent = TOD[todI][1]; };
+  const toggleAuto = () => { S.auto = !S.auto; S.wait = 0; };
+  const setWarp = n => { warp = n; $$('#warp button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === n)); };
+  const toggleHelp = () => { const h = $('#help'); h.hidden = !h.hidden; $('#btnHelp').setAttribute('aria-expanded', !h.hidden); };
+  /* foto aérea de Pereira: la clave la pega el usuario y se guarda solo en este navegador */
+  const LSK = 'tgv.esriKey', lsGet = () => { try { return localStorage.getItem(LSK) || ''; } catch (_) { return ''; } }, lsSet = v => { try { if (v) localStorage.setItem(LSK, v); else localStorage.removeItem(LSK); } catch (_) { /* sin almacenamiento */ } };
+  const fotoPrueba = /[?&]foto=prueba\b/.test(location.search), ATTR0 = $('.attr').textContent;
+  const fotoUI = () => { $('#btnFoto').setAttribute('aria-pressed', ORTHO.on); $('.attr').textContent = ORTHO.on && !ORTHO.test ? ATTR0 + ' · ' + ORTHO_CREDIT : ATTR0;
+    const st = ORTHO.stat; $('#fotoMsg').textContent = st.msg || (ORTHO.on ? (ORTHO.test ? 'Modo de prueba: damero numerado en lugar de la foto. ' : 'Encendida. ') + st.done + ' teselas cargadas' + (st.fail ? ', ' + st.fail + ' sin imagen' : '') + '.' : lsGet() ? 'Apagada. La clave está guardada en este navegador.' : 'Sin clave todavía.'); };
+  const fotoSet = on => { setOrtho(on, fotoPrueba ? '' : lsGet(), fotoPrueba); fotoUI(); };
+  const fotoPanel = show => { const p = $('#foto'); p.hidden = show === undefined ? !p.hidden : !show; $('#btnFoto').setAttribute('aria-expanded', !p.hidden); fotoUI(); if (!p.hidden && !lsGet() && !fotoPrueba) $('#fotoKey').focus(); };
+  const toggleFoto = () => { if (!fotoPrueba && !lsGet()) fotoPanel(true); else fotoSet(!ORTHO.on); };
+  $('#btnFoto').onclick = () => fotoPanel(); $('#fotoClose').onclick = () => { fotoPanel(false); cv.focus({ preventScroll: true }); };
+  $('#fotoOn').onclick = () => { const v = $('#fotoKey').value.trim(); if (v) { lsSet(v); $('#fotoKey').value = ''; } fotoSet(true); };
+  $('#fotoOff').onclick = () => fotoSet(false); $('#fotoDel').onclick = () => { lsSet(''); $('#fotoKey').value = ''; fotoSet(false); };
+  setInterval(() => { if (!$('#foto').hidden || ORTHO.stat.msg) fotoUI(); }, 1000); if (fotoPrueba) fotoSet(true); else fotoUI();
+  const toggleNames = () => { labels = !labels; $('#btnNames').setAttribute('aria-pressed', labels); };
+  cv.addEventListener('keydown', e => {
+    if (e.code === 'Escape') { cv.blur(); return; }
+    if (!GAME.has(e.code) || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (e.repeat) return; keys.add(e.code);
+    if (e.code === 'KeyC') { const o = Object.keys(VIEWS); setView(o[(o.indexOf(rig.view) + 1) % o.length]); }
+    else if (e.code.startsWith('Digit')) setView(Object.keys(VIEWS)[+e.code.slice(5) - 1]);
+    else if (e.code === 'KeyL') seePlace((rig.view === 'place' ? placeI + 1 : placeI) % PLACES.length);
+    else if (e.code === 'KeyR') doReverse(); else if (e.code === 'KeyB') Snd.horn(); else if (e.code === 'KeyN') nextTod(); else if (e.code === 'KeyM') toggleNames(); else if (e.code === 'KeyP') toggleAuto(); else if (e.code === 'KeyT') setWarp(warp % 4 + 1); else if (e.code === 'KeyH') toggleHelp(); else if (e.code === 'KeyF') toggleFoto();
+  });
+  cv.addEventListener('keyup', e => keys.delete(e.code));
+  let drag = null; hint = () => { $('#focusHint').hidden = document.activeElement === cv && document.hasFocus(); };
+  cv.addEventListener('blur', () => { keys.clear(); hint(); }); cv.addEventListener('focus', hint); window.addEventListener('blur', () => { keys.clear(); hint(); }); window.addEventListener('focus', hint);
+  $('#focusHint').onclick = () => cv.focus({ preventScroll: true });
+  cv.addEventListener('pointerdown', e => { cv.focus({ preventScroll: true }); drag = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } });
+  cv.addEventListener('pointermove', e => { if (!drag) return; rig.az -= (e.clientX - drag.x) * .32; rig.el = clamp(rig.el + (e.clientY - drag.y) * .25, -40, 80); drag.x = e.clientX; drag.y = e.clientY; });
+  cv.addEventListener('pointerup', () => { drag = null; }); cv.addEventListener('pointercancel', () => { drag = null; });
+  cv.addEventListener('wheel', e => { e.preventDefault(); rig.zoom = clamp(rig.zoom * Math.exp(e.deltaY * .0012), .25, 6); }, { passive: false });
+  $$('#views button').forEach(b => { b.onclick = () => { setView(b.dataset.v); cv.focus({ preventScroll: true }); }; });
+  $$('#warp button').forEach(b => { b.onclick = () => { setWarp(+b.dataset.w); cv.focus({ preventScroll: true }); }; });
+  $('#btnRev').onclick = doReverse; $('#btnHorn').onclick = () => Snd.horn(); $('#btnTod').onclick = nextTod; $('#btnAuto').onclick = toggleAuto; $('#btnNames').onclick = toggleNames; $('#btnHelp').onclick = toggleHelp;
+  $('#btnSnd').onclick = () => { const on = Snd.toggle(); $('#btnSnd').setAttribute('aria-pressed', on); $('#btnSnd span').textContent = on ? 'Sonido sí' : 'Sonido no'; };
+  T.ST.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = short(s.n); b.onclick = () => { goto(i); cv.focus({ preventScroll: true }); }; $('#jump').appendChild(b); });
+  /* fila «Ver»: los lugares */
+  { for (const l of M.labels) if (l[3] === 2 && /^(Viaducto (Lucas|Dom)|Puente (Helicoidal|Jorge|Olivares|San Eugenio))/.test(l[0])) PLACES.push({ n: l[0], x: l[1], y: l[2], h: 10, d: 260 });
+    for (const mo of M.mon || []) if (mo[0] && !/Bol[ií]var/.test(mo[0])) PLACES.push({ n: mo[0], x: mo[1], y: mo[2], h: 4, d: 20 });
+    const row = document.createElement('div'); row.className = 'row'; row.id = 'places'; row.innerHTML = '<span class="lab">Ver</span>'; $('#jump').after(row);
+    PLACES.forEach((pl, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = pl.n.replace(/ del Ferrocarril| de Risaralda| de Nuestra Señora de la Pobreza| César Gaviria Trujillo| · Olaya Herrera/, ''); b.title = pl.n; b.onclick = () => { seePlace(i); cv.focus({ preventScroll: true }); }; row.appendChild(b); }); }
+  const hold = (id, key) => { const b = $(id), dn = e => { e.preventDefault(); touch[key] = true; b.classList.add('on'); }, upF = () => { touch[key] = false; b.classList.remove('on'); }; b.addEventListener('pointerdown', dn); b.addEventListener('pointerup', upF); b.addEventListener('pointerleave', upF); b.addEventListener('pointercancel', upF); };
+  hold('#tThr', 'thr'); hold('#tBrk', 'brk');
+  $('#prof').addEventListener('pointerdown', e => { const f = profClick(e); S.s = clamp(f * T.len, S.dir > 0 ? LEN + 1 : 1, S.dir > 0 ? T.len - 1 : T.len - LEN - 1); S.v = 0; S.wait = 0; rig.yaw = at(S.s, P).yaw + (S.dir < 0 ? Math.PI : 0); });
+}
+/* para pruebas y depuración desde la consola */
+/* lo pequeño no se dibuja de lejos: calles a más de 4,5 km, vía a más de 6, señales a más de 1,8… */
+const CULL = [];
+function cullAdd(root, maxOf) { const walk = o => { if (o.userData.cull) { CULL.push({ o, c: new THREE.Vector3(o.userData.cull.x, o.userData.cull.y, o.userData.cull.z), r: 30, max: o.userData.cull.max }); return; }
+    if ((o.isMesh || o.isLineSegments || o.isPoints) && o.frustumCulled) { const max = maxOf(o); if (max) { const bs = o.isInstancedMesh ? (o.boundingSphere || (o.computeBoundingSphere(), o.boundingSphere)) : (o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere)); o.updateMatrixWorld(); CULL.push({ o, c: bs.center.clone().applyMatrix4(o.matrixWorld), r: bs.radius, max }); } }
+    for (const ch of o.children) walk(ch); }; walk(root); }
+function cullRun() { const p = G.camera.position; for (const e of CULL) { const v = e.c.distanceTo(p) - e.r < e.max; if (e.o.visible !== v) e.o.visible = v; } }
+const dbg = { free: null };
+window.TGV = { dbg, PLACES, place: i => { placeI = i; setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, setView, at, get ready() { return ready; }, time: t => { G.target = t; G.tod = t; }, warp: n => { warp = n; } };
+requestAnimationFrame(frame);
+boot().catch(e => { fatal('No se pudo arrancar: ' + (e && e.message || e)); console.error(e); });
