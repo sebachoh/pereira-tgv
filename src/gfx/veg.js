@@ -3,11 +3,11 @@
    se siembran por celdas de 240 m alrededor del tren, según el uso del suelo. */
 import * as THREE from 'three';
 import { clamp, lerp, hash2, vnoise, smooth } from '../util.js';
-import { W, gz, gzRaw, CHUNK, CELL, inPoly, nearRoad } from '../world.js';
+import { W, gz, gzRaw, CHUNK, CELL, inPoly, nearRoad, M } from '../world.js';
 import { nearest, RAIL } from '../track.js';
 import { G } from './scene.js';
 
-export const VEG = { cells: new Map(), group: null, mat: null, dep: null, geo: null, R1: 1150, R2: 1420, uni: { uTime: { value: 0 } }, count: 0 };
+export const VEG = { cells: new Map(), group: null, mat: null, dep: null, geo: null, R1: 1150, R2: 1420, uni: { uTime: { value: 0 } }, count: 0, a3: null, b3: null };
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 /* ───────── siluetas ───────── */
@@ -66,7 +66,9 @@ export function initVeg() {
   const map = sprites(), patch = sh => { sh.uniforms.uTime = VEG.uni.uTime;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSp; uniform float uTime;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = vec2((uv.x + mod(aSp, 4.0)) * .25, (uv.y + 1.0 - floor(aSp / 4.0)) * .5);\n#endif')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n { float ph = instanceMatrix[3].x * .37 + instanceMatrix[3].z * .23; transformed.x += sin(uTime * 1.1 + ph) * .012 * position.y * position.y; transformed.z += cos(uTime * .9 + ph * 1.3) * .010 * position.y * position.y; }\n#endif'); };
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n { float ph = instanceMatrix[3].x * .37 + instanceMatrix[3].z * .23; transformed.x += sin(uTime * 1.1 + ph) * .012 * position.y * position.y; transformed.z += cos(uTime * .9 + ph * 1.3) * .010 * position.y * position.y; }\n#endif');
+    /* cada plano se ve por las dos caras con la misma luz: sin esto, three da la vuelta a la normal en la cara de atrás y media arboleda sale en negro */
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n normal *= faceDirection;\n#endif'); };
   VEG.mat = new THREE.MeshLambertMaterial({ map, alphaTest: .3, side: THREE.DoubleSide, alphaToCoverage: true }); VEG.mat.onBeforeCompile = patch;
   VEG.dep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: .3 }); VEG.dep.onBeforeCompile = patch;
   VEG.geo = crossGeo(); VEG.group = new THREE.Group(); VEG.group.name = 'vegetacion'; G.scene.add(VEG.group);
@@ -74,22 +76,38 @@ export function initVeg() {
 /* ───────── siembra ───────── */
 const SPORT = new Set([2, 3, 4, 7, 8]), tint = new THREE.Color(), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), ax = new THREE.Vector3(0, 1, 0), ps = new THREE.Vector3(), sc = new THREE.Vector3();
 function inZone(z, x, y) { const n = W.zN[z], o = W.zO[z] * 2, V = W.ZV; let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const xi = V[o + i * 2], yi = V[o + i * 2 + 1], xj = V[o + j * 2], yj = V[o + j * 2 + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+let VIA = null;
 function plant(ci) {
+  if (VIA === null) { const p = M.viaducto && M.viaducto.p; VIA = p ? [Math.min(...p.map(q => q[0])) - 20, Math.min(...p.map(q => q[1])) - 20, Math.max(...p.map(q => q[0])) + 20, Math.max(...p.map(q => q[1])) + 20] : false; }
   const a = ci % W.gx, b = (ci / W.gx) | 0, out = [], zones = [];
   for (let db = -1; db <= 1; db++) for (let da = -1; da <= 1; da++) { const L = W.chunkZones.get((b + db) * W.gx + a + da); if (L) for (const z of L) if (SPORT.has(W.zT[z])) zones.push(z); }
   const free = (x, y, li, lj, urban) => {
     const r = nearest(x, y, 9); if (r && !r.tun && r.z + RAIL - gzRaw(x, y) < 14) return false;
+    if (W.noWild) for (const Q of W.noWild) { let c = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) if ((Q[i][1] > y) !== (Q[j][1] > y) && x < (Q[j][0] - Q[i][0]) * (y - Q[i][1]) / (Q[j][1] - Q[i][1]) + Q[i][0]) c = !c; if (c) return false; }   /* parques modelados a mano: solo lo sembrado */
     if (W.noTree) for (const t of W.noTree) if (Math.abs(x - t[0]) < t[2] && Math.abs(y - t[1]) < t[2]) return false;
     const rd = nearRoad(x, y, 6, 14); if (rd && rd.d < rd.hw + (urban ? 2.6 : 1.6)) return false;
     for (const z of zones) if (Math.abs(x - W.zCx[z]) < W.zR[z] && Math.abs(y - W.zCy[z]) < W.zR[z] && inZone(z, x, y)) return false;
     for (let j = Math.max(0, lj - 1); j <= Math.min(W.ly - 1, lj + 1); j++) for (let i = Math.max(0, li - 1); i <= Math.min(W.lx - 1, li + 1); i++) { const lc = j * W.lx + i; for (let k = W.bStart[lc]; k < W.bStart[lc + 1]; k++) { const bb = W.bIdx[k], rr = W.bR[bb] + 1.5; if (Math.abs(x - W.bCx[bb]) < rr && Math.abs(y - W.bCy[bb]) < rr && (inPoly(bb, x, y) || Math.hypot(x - W.bCx[bb], y - W.bCy[bb]) < 2.5)) return false; } }
     return true;
   };
-  const put = (x, y, sp, h, w, tr, tg, tb) => out.push(x, y, gz(x, y) - .12, sp, h, w, tr, tg, tb);
+  /* junto a la vía, la copa se recorta para que no invada el gálibo ni tape la cabina; pegado a ella no se planta */
+  /* un árbol puesto a mano (W.forceTree) puede traer su ancho (w), su tinte (c), un resalto sobre el relieve (dz: jardineras elevadas)
+     y permiso para crecer junto al tablero del viaducto (via: las palmas de la isleta de la glorieta, isletas.js).
+     Los del mapa y los de la ciudad (e3: 1, los de parques, calles y patios; 2, el monte que queda entre las casas) se ofrecen antes a
+     arboles.js (VEG.a3): se los queda él —los dibuja en 3D de cerca y con su silueta de lejos— y aquí no se ponen. Al soltar la celda, VEG.b3 */
+  const put = (x, y, sp, h, w, tr, tg, tb, ft, e3) => { if (W.rioIn && W.rioIn(x, y, 3.4)) return;   /* nada crece dentro del cauce ni en la playa de cantos */
+    if (W.open) for (const Q of W.open) { if (Q.bb && (x < Q.bb[0] || x > Q.bb[2] || y < Q.bb[1] || y > Q.bb[3])) continue; let c = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) if ((Q[i][1] > y) !== (Q[j][1] > y) && x < (Q[j][0] - Q[i][0]) * (y - Q[i][1]) / (Q[j][1] - Q[i][1]) + Q[i][0]) c = !c; if (c) return; }   /* explanadas despejadas (la Plaza de Bolívar) */
+    if (!(ft && ft.via) && VIA && x > VIA[0] && x < VIA[2] && y > VIA[1] && y < VIA[3]) { const p = M.viaducto.p; for (let q = 1; q < p.length; q++) { const a = p[q - 1], b = p[q], sx = b[0] - a[0], sy = b[1] - a[1], t = clamp(((x - a[0]) * sx + (y - a[1]) * sy) / (sx * sx + sy * sy), 0, 1); if (Math.hypot(a[0] + sx * t - x, a[1] + sy * t - y) < 18) return; } }   /* nada crece atravesando el tablero del viaducto */
+    const nr = nearest(x, y, 20); if (nr && !nr.tun && nr.z + RAIL - gzRaw(x, y) < 14) { if (nr.d < 8.5) return; const mw = (nr.d - 4.6) * 2; if (w > mw) { h = Math.min(h, Math.max(4.5, h * mw / w + 2)); w = mw; } } const z = gz(x, y) - .12 + ((ft && ft.dz) || 0);
+    if (e3 && VEG.a3 && VEG.a3(ci, x, y, z, sp, h, w, tr, tg, tb, ft, e3 === 2)) return; out.push(x, y, z, sp, h, w, tr, tg, tb); };
   for (let lj = b * 4; lj < b * 4 + 4 && lj < W.ly; lj++) for (let li = a * 4; li < a * 4 + 4 && li < W.lx; li++) {
     const lc = W.LC[lj * W.lx + li], x0 = li * CELL, y0 = lj * CELL, alt = gzRaw(x0 + 30, y0 + 30), slope = Math.hypot(gzRaw(x0 + 50, y0 + 30) - gzRaw(x0 + 10, y0 + 30), gzRaw(x0 + 30, y0 + 50) - gzRaw(x0 + 30, y0 + 10)) / 40;
-    const M = W.cellPT[lj * W.lx + li]; if (M) for (let k = 0; k < M.length; k += 2) { const ft = W.forceTree && W.forceTree.get(Math.round(M[k] * 2) + '_' + Math.round(M[k + 1] * 2)), r = hash2(M[k] * .13, M[k + 1] * .17), sp = ft ? ft.sp : r < .12 ? 6 : r < .2 ? 2 : r < .3 ? 7 : 0, h = ft ? ft.h : sp === 2 ? 13 + r * 30 : 6.5 + hash2(M[k] * .7, 3.3) * 5.5; put(M[k], M[k + 1], sp, h, sp === 2 ? h * .32 : h * (.9 + r * .3), .85 + r * .3, .9 + r * .2, .85); }
+    const M = W.cellPT[lj * W.lx + li]; if (M) for (let k = 0; k < M.length; k += 2) { const ft = W.forceTree && W.forceTree.get(Math.round(M[k] * 2) + '_' + Math.round(M[k + 1] * 2)); if (ft && ft.m3) continue;   /* árbol de verdad: lo pone arboles.js */
+      const r = hash2(M[k] * .13, M[k + 1] * .17), sp = ft ? ft.sp : r < .12 ? 6 : r < .2 ? 2 : r < .3 ? 7 : 0, h = ft ? ft.h : sp === 2 ? 13 + r * 30 : 6.5 + hash2(M[k] * .7, 3.3) * 5.5; const fc = ft && ft.c; put(M[k], M[k + 1], sp, h, ft && ft.w ? ft.w : sp === 2 ? h * .32 : h * (.9 + r * .3), fc ? fc[0] : .85 + r * .3, fc ? fc[1] : .9 + r * .2, fc ? fc[2] : .85, ft, 1); }
+    /* ribera de los ríos con cauce (rios.js): guadua, monte y platanera a unos metros del agua */
+    { const RV = W.rioVeg && W.rioVeg.get(lj * W.lx + li); if (RV) for (let k = 0; k < RV.length; k += 6) { const x = RV[k], y = RV[k + 1]; if (!free(x, y, li, lj, lc === 2 || lc === 3)) continue; const g1 = .82 + hash2(x * .51, y * .73) * .3; put(x, y, RV[k + 2], RV[k + 3], RV[k + 4], g1 * .96, g1, g1 * .9, null, RV[k + 5]); } }
     if (lc === 5) continue;
+    let nb = 0; for (let j = Math.max(0, lj - 1); j <= Math.min(W.ly - 1, lj + 1); j++) for (let i = Math.max(0, li - 1); i <= Math.min(W.lx - 1, li + 1); i++) nb += W.bStart[j * W.lx + i + 1] - W.bStart[j * W.lx + i]; const ciudad = nb >= 5;   /* hay casas alrededor */
     const wood = lc === 0 || lc === 6 ? clamp((slope - .3) * 1.7, 0, .7) : 0, step = lc === 1 ? 6.6 : lc === 6 ? 5 : lc === 4 ? 11 : lc === 0 ? 8.5 : 16, urban = lc === 2 || lc === 3;
     for (let gy = 0; gy * step < CELL; gy++) for (let gx = 0; gx * step < CELL; gx++) {
       const hx = x0 + gx * step, hy = y0 + gy * step, r0 = hash2(hx * .371 + 11.1, hy * .529 + 3.7), patch = lc === 0 ? smooth(.5, .66, .5 + vnoise(hx / 120 + 7.7, hy / 120 + 2.2) * .9 + vnoise(hx / 37, hy / 37 + 5) * .4) : 0, dens = lc === 1 ? .9 : lc === 6 ? .52 : lc === 4 ? .5 : lc === 0 ? .07 + patch * .78 + wood * .9 : .3; if (r0 > dens) continue;
@@ -101,7 +119,7 @@ function plant(ci) {
       else if (lc === 0) { sp = r1 < .34 ? 0 : r1 < .5 ? 4 : r1 < .62 ? 3 : r1 < .72 ? 5 : r1 < .8 ? 7 : r1 < .87 ? 6 : alt > 1750 && r1 < .95 ? 2 : 1; h = sp === 0 ? 8 + r2 * 8 : sp === 4 ? 2.2 + r2 * 2 : sp === 3 ? 10 + r2 * 7 : sp === 5 ? 3.5 + r2 * 2 : sp === 7 ? 10 + r2 * 6 : sp === 6 ? 8 + r2 * 5 : sp === 2 ? 24 + r2 * 22 : 13 + r2 * 10; w = sp === 2 ? h * .3 : sp === 1 ? h * .66 : sp === 3 ? h * 1.05 : h * (.95 + r1 * .2); }
       else if (lc === 4) { sp = r1 < .5 ? 0 : r1 < .64 ? 6 : r1 < .78 ? 7 : r1 < .88 ? 2 : 4; h = sp === 2 ? 12 + r2 * 10 : sp === 4 ? 2 + r2 * 1.5 : 8 + r2 * 7; w = sp === 2 ? h * .34 : h * (.95 + r1 * .2); }
       else { sp = r1 < .5 ? 0 : r1 < .62 ? 6 : r1 < .74 ? 5 : r1 < .86 ? 4 : r1 < .93 ? 2 : 7; h = sp === 2 ? 9 + r2 * 8 : sp === 4 ? 1.8 + r2 * 1.6 : sp === 5 ? 3.2 + r2 * 1.6 : 5.5 + r2 * 5; w = sp === 2 ? h * .36 : h * (.9 + r1 * .2); }
-      put(x, y, sp, h, w, tr, tg, tb);
+      put(x, y, sp, h, w, tr, tg, tb, null, lc === 4 || urban ? 1 : ciudad ? 2 : 0);
     }
   }
   const n = out.length / 9; if (!n) return null;
@@ -115,7 +133,7 @@ export function updateVeg(x, y, ms) {
   const R1 = VEG.R1, a0 = Math.max(0, Math.floor((x - R1) / CHUNK)), a1 = Math.min(W.gx - 1, Math.floor((x + R1) / CHUNK)), b0 = Math.max(0, Math.floor((y - R1) / CHUNK)), b1 = Math.min(W.gy - 1, Math.floor((y + R1) / CHUNK));
   let best = -1, bd = 1e9, pend = 0;
   for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const ci = b * W.gx + a; if (VEG.cells.has(ci)) continue; const d = dCell(a, b, x, y); if (d > R1) continue; pend++; if (d < bd) { bd = d; best = ci; } }
-  for (const [ci, m] of VEG.cells) { if (dCell(ci % W.gx, (ci / W.gx) | 0, x, y) > VEG.R2) { if (m) { VEG.group.remove(m); VEG.count -= m.count; m.geometry.dispose(); m.dispose(); } VEG.cells.delete(ci); } }
+  for (const [ci, m] of VEG.cells) { if (dCell(ci % W.gx, (ci / W.gx) | 0, x, y) > VEG.R2) { if (m) { VEG.group.remove(m); VEG.count -= m.count; m.geometry.dispose(); m.dispose(); } VEG.cells.delete(ci); if (VEG.b3) VEG.b3(ci); } }
   const t1 = performance.now() + ms;
   while (best >= 0) { const m = plant(best); VEG.cells.set(best, m); if (m) VEG.group.add(m); pend--; if (performance.now() > t1) break;
     best = -1; bd = 1e9; for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const ci = b * W.gx + a; if (VEG.cells.has(ci)) continue; const d = dCell(a, b, x, y); if (d <= R1 && d < bd) { bd = d; best = ci; } } }

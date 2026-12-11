@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { orthoPatch } from './ortho.js';
 import { clamp, lerp, smooth, vnoise, hash2 } from '../util.js';
-import { W, gz, gzRaw, groundColor, CHUNK } from '../world.js';
+import { W, gz, gzRaw, gzBare, groundColor, CHUNK } from '../world.js';
 import { T } from '../track.js';
 import { G } from './scene.js';
 
@@ -28,12 +28,12 @@ function detailTexture() {
 function portals() {
   const A = [], B = [], cover = i => gzRaw(T.X[i], T.Y[i]) - T.Z[i];
   for (const r of T.TUNS) for (const [i0, dir] of [[r[0], 1], [r[1], -1]]) {
-    let k = 3; while (k < 12 && i0 + dir * k > r[0] && i0 + dir * k < r[1] && cover(i0 + dir * k) < 10) k++;
+    let k = 1; while (k < 12 && i0 + dir * k > r[0] && i0 + dir * k < r[1] && cover(i0 + dir * k) < 8.8) k++;   /* hasta donde la tierra ya tapa la bóveda */
     const b = i0 + dir * k, f = .05 * dir;   /* empieza medio metro dentro de la boca */
     A.push(new THREE.Vector3(T.X[i0] + (T.X[i0 + dir] - T.X[i0]) * .05, T.Z[i0] + 2.4, -(T.Y[i0] + (T.Y[i0 + dir] - T.Y[i0]) * .05))); B.push(new THREE.Vector3(T.X[b], T.Z[b] + 2.4, -T.Y[b]));
   }
-  while (A.length < 4) { A.push(new THREE.Vector3(0, -9999, 0)); B.push(new THREE.Vector3(1, -9999, 0)); }
-  return { A: A.slice(0, 4), B: B.slice(0, 4) };
+  while (A.length < 6) { A.push(new THREE.Vector3(0, -9999, 0)); B.push(new THREE.Vector3(1, -9999, 0)); }
+  return { A: A.slice(0, 6), B: B.slice(0, 6) };
 }
 function material() {
   const det = detailTexture(), pt = portals(), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, envMapIntensity: .3 });
@@ -41,9 +41,9 @@ function material() {
     sh.uniforms.uDet = { value: det }; sh.uniforms.uPA = { value: pt.A }; sh.uniforms.uPB = { value: pt.B }; sh.uniforms.uTH = TERR.uni.uTH; sh.uniforms.uTG = TERR.uni.uTG;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; attribute vec2 aCell; uniform sampler2D uTH; uniform vec2 uTG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nif (aCell.x + aCell.y > 0.5 && texture2D(uTH, (aCell + .5) / uTG).r > .5) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D uDet; uniform vec3 uPA[4]; uniform vec3 uPB[4];')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D uDet; uniform vec3 uPA[6]; uniform vec3 uPB[6];')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-  for (int k = 0; k < 4; k++) { vec3 ab = uPB[k] - uPA[k], ap = vWp - uPA[k]; float tt = dot(ap, ab) / dot(ab, ab); if (tt > 0.0 && tt < 1.0 && length(ap - ab * tt) < 5.9) discard; }`)
+  for (int k = 0; k < 6; k++) { vec3 ab = uPB[k] - uPA[k], ap = vWp - uPA[k]; float tt = dot(ap, ab) / dot(ab, ab); if (tt > 0.0 && tt < 1.0 && length(ap - ab * tt) < 5.9) discard; }`)
       .replace('#include <map_fragment>', `
   { vec2 q = vWp.xz; float dist = length(vViewPosition);
     vec3 t1 = texture2D(uDet, q / 310.0).rgb, t2 = texture2D(uDet, q / 43.0).rgb, t3 = texture2D(uDet, q / 6.1).rgb;
@@ -62,6 +62,10 @@ export async function buildTerrain(say) {
   /* celdas de 240 m por las que pasa la vía: ahí va la malla fina */
   const gx = W.gx, gy = W.gy, cor = W.cor = new Uint8Array(gx * gy);
   for (let i = 0; i < T.n; i++) { const a0 = clamp(Math.floor((T.X[i] - 52) / CHUNK), 0, gx - 1), a1 = clamp(Math.floor((T.X[i] + 52) / CHUNK), 0, gx - 1), b0 = clamp(Math.floor((T.Y[i] - 52) / CHUNK), 0, gy - 1), b1 = clamp(Math.floor((T.Y[i] + 52) / CHUNK), 0, gy - 1); for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) cor[b * gx + a] = 1; }
+  /* y las de las explanadas hechas a mano: su desmonte necesita la malla fina */
+  if (W.pads) for (const p of W.pads) for (let b = clamp(Math.floor(p.y0 / CHUNK), 0, gy - 1); b <= clamp(Math.floor(p.y1 / CHUNK), 0, gy - 1); b++) for (let a = clamp(Math.floor(p.x0 / CHUNK), 0, gx - 1); a <= clamp(Math.floor(p.x1 / CHUNK), 0, gx - 1); a++) cor[b * gx + a] = 1;
+  /* y las de los ríos que se ven desde el tren: el cauce excavado tampoco cabe en la malla de 30 m */
+  if (W.rioCor) for (const k of W.rioCor) cor[k] = 1;
   /* distancia de cada pieza a la vía, en piezas; y qué piezas tienen ciudad */
   const cx = Math.ceil((nx - 1) / NQ), cy = Math.ceil((ny - 1) / NQ), dist = new Int16Array(cx * cy).fill(999), q = [], city = new Uint8Array(cx * cy), CS = NQ * 30;
   for (let i = 0; i < T.n; i += 3) { const a = clamp((T.X[i] / CS) | 0, 0, cx - 1), b = clamp((T.Y[i] / CS) | 0, 0, cy - 1), k = b * cx + a; if (dist[k]) { dist[k] = 0; q.push(k); } }
@@ -109,7 +113,7 @@ export async function buildTerrain(say) {
   const lIndex = new THREE.BufferAttribute(lidx, 1); TERR.fine = [];
   for (let b = 0; b < gy; b++) for (let a = 0; a < gx; a++) {
     if (!cor[b * gx + a]) continue; const x0 = a * CHUNK, y0 = b * CHUNK; if (x0 + CHUNK > W.XM || y0 + CHUNK > W.YM) continue;
-    for (let v = 0; v < N3; v++) for (let u = 0; u < N3; u++) hh[v * N3 + u] = gz(x0 + (u - 1) * FS, y0 + (v - 1) * FS);
+    for (let v = 0; v < N3; v++) for (let u = 0; u < N3; u++) hh[v * N3 + u] = gzBare(x0 + (u - 1) * FS, y0 + (v - 1) * FS);
     const pos = new Float32Array(N1 * N1 * 3), nor = new Float32Array(N1 * N1 * 3), co = new Float32Array(N1 * N1 * 3); let zmin = 1e9, zmax = -1e9;
     for (let v = 0; v < N1; v++) for (let u = 0; u < N1; u++) {
       const k = v * N1 + u, hk = (v + 1) * N3 + u + 1, z = hh[hk], x = x0 + u * FS, y = y0 + v * FS, dzx = (hh[hk + 1] - hh[hk - 1]) / (2 * FS), dzy = (hh[hk + N3] - hh[hk - N3]) / (2 * FS), l = Math.hypot(dzx, dzy, 1);

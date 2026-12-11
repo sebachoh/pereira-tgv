@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, hash2 } from '../util.js';
-import { W, gz, CELL, nearRoad, M } from '../world.js';
+import { W, gz, CELL, nearRoad, M, rampOver, enTrinchera } from '../world.js';
 import { T, RAIL, side, nearest, at, crossSeg, atGrade } from '../track.js';
 import { CITY } from './city.js';
 import { S, LEN } from '../sim.js';
@@ -51,6 +51,11 @@ export function initProps() {
   PROPS.mPool = new THREE.MeshBasicMaterial({ map: tp, color: 0xffb868, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -14 });
   PROPS.mSign = new THREE.MeshStandardMaterial({ map: signAtlas(), alphaTest: .5, side: THREE.DoubleSide, roughness: .55, metalness: .1 });
   PROPS.mSign.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSp;').replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = vec2((uv.x + mod(aSp, 4.0)) * .25, (uv.y + 1.0 - floor(aSp / 4.0)) * .5);\n#endif'); };
+  /* poste de hormigón de la red eléctrica, con dos crucetas; los cables se tienden aparte, de poste a poste */
+  PROPS.gUtil = mergeGeometries([cyl(.1, .15, 9.4, 0, 4.7, 0, .52, .5, .46), box(1.7, .1, .1, 0, 8.9, 0, .4, .38, .35), box(1.15, .1, .1, 0, 7.9, 0, .4, .38, .35), cyl(.2, .2, .55, .32, 7.2, 0, .45, .46, .48)]); PROPS.mWire = new THREE.LineBasicMaterial({ color: 0x1f2125 });
+  /* un cable mide un píxel de ancho a cualquier distancia: de lejos se desvanece (punteándolo, sin transparencia) para no parecer una viga */
+  PROPS.mWire.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWd;').replace('#include <project_vertex>', '#include <project_vertex>\nvWd = -mvPosition.z;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWd;').replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'if ( fract( sin( dot( floor( gl_FragCoord.xy ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) < .93 * smoothstep( 40.0, 170.0, vWd ) ) discard;\n\tvec4 diffuseColor = vec4( diffuse, opacity );'); };
   PROPS.gLamp = mergeGeometries([cyl(.06, .1, 8, 0, 4, 0, ...GREY), box(1.9, .07, .07, .95, 7.95, 0, ...GREY), box(.75, .1, .28, 1.75, 7.86, 0, ...GLOW), box(.8, .1, .32, 1.75, 7.94, 0, ...GREY)]);
   PROPS.gPool = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   PROPS.gTL = mergeGeometries([cyl(.07, .09, 5.2, 0, 2.6, 0, ...GREY), box(2.6, .09, .09, 1.3, 5.1, 0, ...GREY), box(.32, .95, .3, 2.5, 4.6, 0, .06, .06, .07), col(new THREE.SphereGeometry(.1, 8, 6).translate(2.5, 4.9, -.16), 1, .12, .08), col(new THREE.SphereGeometry(.1, 8, 6).translate(2.5, 4.6, -.16), .35, .25, .02), col(new THREE.SphereGeometry(.1, 8, 6).translate(2.5, 4.3, -.16), .03, .3, .08)]);
@@ -63,21 +68,32 @@ export function initProps() {
 const mt = new THREE.Matrix4(), q = new THREE.Quaternion(), ax = new THREE.Vector3(0, 1, 0), ps = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), tc = new THREE.Color();
 const CARCOL = [0xf2f2f2, 0xd9d9dc, 0x1c1c1e, 0x8a8d92, 0xb0191e, 0x1f3f7a, 0xe8e4d8, 0x3a3d42, 0xc8a21e, 0x2f5f44, 0x7a7d82, 0xf5f5f5];
 function inst(geo, mat, list, stride, set, cast) { const n = list.length / stride; if (!n) return null; const im = new THREE.InstancedMesh(geo, mat, n); for (let k = 0; k < n; k++) set(im, k, k * stride); im.instanceMatrix.needsUpdate = true; im.userData.shared = true; im.castShadow = !!cast; im.receiveShadow = false; im.matrixAutoUpdate = false; im.computeBoundingSphere(); return im; }
+/* lo que la ciudad subió la calzada de este tramo para tapar un quiebro del terreno, a s metros de su inicio */
+function dqAt(r, s) { const D = r.dq; if (!D) return 0; const d = D.d, n = d.length; if (s <= d[0]) return D.v[0]; if (s >= d[n - 1]) return D.v[n - 1]; let i = 1; while (d[i] < s) i++; return lerp(D.v[i - 1], D.v[i], (s - d[i - 1]) / (d[i] - d[i - 1] || 1)); }
 function cellProps(c) {
-  const ids = W.chunkRoads.get(c.ci), lamps = [], cars = [], signs = [], tls = [], shelters = [];
+  const ids = W.chunkRoads.get(c.ci), lamps = [], cars = [], signs = [], tls = [], shelters = [], poles = [], wire = [];
+  const cable = (a, b) => { if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 58 || rampOver((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 10.5)) return;   /* ni vanos larguísimos ni cables que atraviesen un puente */ for (const [lat, h] of [[.75, 8.95], [-.75, 8.95], [.5, 7.95], [-.5, 7.95]]) { const ax2 = a[0] + a[4] * lat, ay2 = a[1] - a[3] * lat, bx2 = b[0] + b[4] * lat, by2 = b[1] - b[3] * lat, mx = (ax2 + bx2) / 2, my = (ay2 + by2) / 2, mz = (a[2] + b[2]) / 2 + h - .5; wire.push(ax2, a[2] + h, -ay2, mx, mz, -my, mx, mz, -my, bx2, b[2] + h, -by2); } };
   if (ids) for (const id of ids) {
     const r = W.roads[id]; if (r.cls > 2 || (r.fl & 2) || r.P.sinks) continue; const P = r.P, mid = (r.a + r.b) >> 1, lc = W.LC[clamp((P[mid * 2 + 1] / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((P[mid * 2] / CELL) | 0, 0, W.lx - 1)], urban = lc === 2 || lc === 3 || lc === 4;
-    const lit = (r.fl & 4) || (urban && r.cls <= 2) || r.cls === 0, park = urban && r.cls >= 1 && r.hw >= 2.6 && !(r.fl & 8); if (!lit && !park) continue;
-    let dl = hash2(id * .37, 1.1) * 30, dc = hash2(id * .71, 2.3) * 6, sideL = id & 1 ? 1 : -1;
+    const lit = (r.fl & 4) || (urban && r.cls <= 2) || r.cls === 0, park = urban && r.cls >= 1 && r.hw >= 2.6 && !(r.fl & 8) && !r.P.bus; if (!lit && !park) continue;
+    let dl = hash2(id * .37, 1.1) * 30, dc = hash2(id * .71, 2.3) * 6, sideL = id & 1 ? 1 : -1, dpz = hash2(id * .53, 7.7) * 30, prevP = null, run = 0;
+    const pole = urban && r.cls === 2 && r.hw >= 2.4 && !(r.fl & 8), sideP = -sideL;   /* calles de barrio: postes y cables por la acera contraria a las farolas */
     for (let k = r.a; k < r.b; k++) {
-      const x0 = P[k * 2], y0 = P[k * 2 + 1], dx = P[k * 2 + 2] - x0, dy = P[k * 2 + 3] - y0, len = Math.hypot(dx, dy); if (len < .5) continue; const ex = dx / len, ey = dy / len, yaw = Math.atan2(ex, ey);
-      if (lit) { for (; dl < len; dl += r.cls === 0 ? 30 : 38) { const o = (r.hw + 1.1) * sideL, x = x0 + ex * dl + ey * o, y = y0 + ey * dl - ex * o; const sl = sideL; if (r.hw > 6) sideL = -sideL; if (nearest(x, y, 6)) continue; lamps.push(x, y, gz(x, y), yaw + (sl > 0 ? 0 : Math.PI), sl); } dl -= len; }
-      if (park) { for (; dc < len; dc += 6.4) { const hk = hash2(id * 1.3 + k * .7, dc * .37); if (hk > .14) continue; const sd = hk < .07 ? 1 : -1, o = (r.hw - 1.05) * sd, x = x0 + ex * dc + ey * o, y = y0 + ey * dc - ex * o; if (nearest(x, y, 7)) continue; cars.push(x, y, gz(x, y) + .05, yaw + (sd > 0 ? 0 : Math.PI), hk * 60); } dc -= len; }
+      const x0 = P[k * 2], y0 = P[k * 2 + 1], dx = P[k * 2 + 2] - x0, dy = P[k * 2 + 3] - y0, len = Math.hypot(dx, dy); if (len < .5) { run += len; continue; } const ex = dx / len, ey = dy / len, yaw = Math.atan2(ex, ey);
+      const L0 = P.lift[k], L1 = P.lift[k + 1], up = d => Math.max(0, lerp(L0, L1, d / len));   /* en las rampas de acceso a un puente, farolas y carros suben con la calzada */
+      /* cota de la calzada a d metros del punto y a o metros del eje (derecha > 0): el mismo plano entre bordes que dibuja la ciudad */
+      const road = (d, o) => { const cx = x0 + ex * d, cy = y0 + ey * d, L = up(d), zp = lerp(gz(cx - ey * r.hw, cy + ex * r.hw), gz(cx + ey * r.hw, cy - ex * r.hw), clamp((o + r.hw) / (2 * r.hw), 0, 1)); return lerp(zp, gz(cx, cy), Math.min(1, L)) + L + dqAt(r, run + d); };
+      if (lit) { for (; dl < len; dl += r.cls === 0 ? 30 : 38) { const o = (r.hw + 1.1) * sideL, x = x0 + ex * dl + ey * o, y = y0 + ey * dl - ex * o; const sl = sideL; if (r.hw > 6) sideL = -sideL; if (nearest(x, y, 6) || enTrinchera(x, y) || (P.sinFarola && P.sinFarola(x, y))) continue; const z = gz(x, y) + up(dl) + dqAt(r, run + dl); if (rampOver(x, y, z, 9.5)) continue; lamps.push(x, y, z, yaw + (sl > 0 ? 0 : Math.PI), sl); } dl -= len; }
+      if (pole) { for (; dpz < len; dpz += 36) { const o = (r.hw + 1.35) * sideP, x = x0 + ex * dpz + ey * o, y = y0 + ey * dpz - ex * o; if (nearest(x, y, 9) || up(dpz) > .6 || enTrinchera(x, y) || rampOver(x, y, gz(x, y), 10.5)) { prevP = null; continue; } const cur = [x, y, gz(x, y) + dqAt(r, run + dpz), ex, ey]; poles.push(x, y, cur[2], yaw + (sideP > 0 ? 0 : Math.PI)); if (prevP) cable(prevP, cur); prevP = cur; } dpz -= len; }
+      if (park) { for (; dc < len; dc += 6.4) { const hk = hash2(id * 1.3 + k * .7, dc * .37); if (hk > .14) continue; const sd = hk < .07 ? 1 : -1, o = (r.hw - 1.05) * sd, x = x0 + ex * dc + ey * o, y = y0 + ey * dc - ex * o; if (nearest(x, y, 7) || enTrinchera(x, y) || (P.sinAnden && P.sinAnden(x, y))) continue; const z = road(dc, o) + .1; if (rampOver(x, y, z, 2.8)) continue; cars.push(x, y, z, yaw + (sd > 0 ? 0 : Math.PI), hk * 60); } dc -= len; }
+      run += len;
     }
   }
   const pts = W.chunkPts.get(c.ci); if (pts) for (const p of pts) { const rd = nearRoad(p[1], p[2], 2, 16); if (!rd) continue; const yaw = Math.atan2(rd.ex, rd.ey), sd = (p[1] - rd.px) * rd.ey - (p[2] - rd.py) * rd.ex >= 0 ? 1 : -1, o = rd.hw + .9, x = rd.px + rd.ey * o * sd, y = rd.py - rd.ex * o * sd, z = gz(x, y);
     const fy = yaw + (sd > 0 ? 0 : Math.PI); if (p[0] === 0) tls.push(x, y, z, fy); else if (p[0] === 1) signs.push(x, y, z, fy, 0, .78, 2.5); else if (p[0] === 4) signs.push(x, y, z, fy, 1, .8, 2.4); else if (p[0] === 3) { shelters.push(rd.px + rd.ey * (o + .8) * sd, rd.py - rd.ex * (o + .8) * sd, z, yaw + (sd > 0 ? Math.PI / 2 : -Math.PI / 2)); signs.push(x, y, z, fy, 2, .6, 2.6); } }
   const add = m => { if (m) c.group.add(m); };
+  add(inst(PROPS.gUtil, PROPS.mPost, poles, 4, (im, k, o) => { q.setFromAxisAngle(ax, -poles[o + 3] + Math.PI); ps.set(poles[o], poles[o + 2], -poles[o + 1]); sc.set(1, 1, 1); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); }, true));
+  if (wire.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); wg.computeBoundingSphere(); const ln = new THREE.LineSegments(wg, PROPS.mWire); ln.matrixAutoUpdate = false; c.group.add(ln); }
   /* la farola mira hacia la calzada: su brazo va por +x */
   add(inst(PROPS.gLamp, PROPS.mPost, lamps, 5, (im, k, o) => { q.setFromAxisAngle(ax, -lamps[o + 3] + Math.PI); ps.set(lamps[o], lamps[o + 2], -lamps[o + 1]); sc.set(1, 1, 1); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); }, true));
   const pool = inst(PROPS.gPool, PROPS.mPool, lamps, 5, (im, k, o) => { const yaw = lamps[o + 3], x = lamps[o] - Math.cos(yaw) * 1.7, y = lamps[o + 1] + Math.sin(yaw) * 1.7; q.identity(); ps.set(x, lamps[o + 2] + .3, -y); sc.set(27, 1, 27); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); }); if (pool) { pool.renderOrder = 9; pool.userData.pool = true; add(pool);

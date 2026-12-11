@@ -2,7 +2,8 @@
    Metros: x al este, y al norte, z sobre el nivel del mar. El origen es la esquina suroeste del relieve fino. */
 import { clamp, hash2, vnoise, lerp } from './util.js';
 import { BRIDGE_INFO, BRIDGE_NAMES, ROAD_TUNNELS } from './gfx/bridgedata.js';
-/* global PMETA, PBLOB, PIGAC */
+import { MEGABUS } from './gfx/megabusdata.js';
+/* global PMETA, PBLOB, PIGAC, PEXTRA, PCOTAS, PPUENTES */
 export const W = { ready: false };
 export const CELL = 60, RSZ = 10, CHUNK = 240;
 export const M = PMETA;
@@ -18,36 +19,88 @@ function gridOf(bytes, nx, ny, scale, off) {
   if (scale === 2) for (let pass = 0; pass < 3; pass++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i, av = (H[k - 1] + H[k + 1] + H[k - nx] + H[k + nx]) / 4; if (Math.abs(H[k] - av) > (pass ? 28 : 45)) H[k] = av; }
   return H;
 }
-export function gzRaw(x, y) {   /* altura del relieve, sin explanar */
+/* cuánto corrigen el relieve las cotas oficiales en un punto (0 fuera de Pereira) */
+export function cotaDelta(x, y) {
+  const C = W.cota; if (!C) return 0; const fx = x / 30, fy = y / 30; if (fx < 0 || fy < 0 || fx >= C.nx - 1 || fy >= C.ny - 1) return 0;
+  const i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * C.nx + i, d = C.d; return ((d[k] * (1 - u) + d[k + 1] * u) * (1 - v) + (d[k + C.nx] * (1 - u) + d[k + C.nx + 1] * u) * v) / 10;
+}
+/* Altura del relieve, sin explanar. Es exactamente la de la malla que se dibuja: cada cuadro de 30 m son dos triángulos
+   con la diagonal de suroeste a noreste. (Interpolada en suave, calles y casas quedaban hasta 2,5 m por encima
+   o por debajo del terreno pintado en las laderas.) */
+export function gzRaw(x, y) {
   const fx = x / 30, fy = y / 30;
   if (fx >= 0 && fy >= 0 && fx < W.nx - 1 && fy < W.ny - 1) {
-    const i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * W.nx + i, H = W.H;
-    return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + W.nx] * (1 - u) + H[k + W.nx + 1] * u) * v;
+    const i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * W.nx + i, H = W.H, a = H[k], d = H[k + W.nx + 1];
+    return u >= v ? a + (H[k + 1] - a) * u + (d - H[k + 1]) * v : a + (d - H[k + W.nx]) * u + (H[k + W.nx] - a) * v;
   }
   return gzFar(x, y);
 }
-/* altura del suelo: el relieve, con la explanación de la vía (terraplenes y trincheras) donde la hay */
+/* el relieve con el cauce de los ríos excavado (W.rio, de rios.js) y la explanación de la vía (terraplenes y trincheras) donde los hay */
+function gzVia(x, y) {
+  let z = gzRaw(x, y); const m = W.gm; if (!m) return z;
+  const i = (x / CELL) | 0, j = (y / CELL) | 0; if (i < 0 || j < 0 || i >= W.lx || j >= W.ly) return z; const k = j * W.lx + i;
+  if (W.rm && W.rm[k]) z = W.rio(x, y, z);
+  return m[k] ? W.grade(x, y, z) : z;
+}
+/* altura del suelo: lo anterior y, además, las explanadas hechas a mano (W.pads: plazas en terraza).
+   top es el suelo que se pisa; cut, el terreno que queda debajo y es el que se dibuja (solo el desmonte: donde la plaza vuela sobre la ladera, esta sigue ahí) */
 export function gz(x, y) {
-  const z = gzRaw(x, y), m = W.gm; if (!m) return z;
-  const i = (x / CELL) | 0, j = (y / CELL) | 0; if (i < 0 || j < 0 || i >= W.lx || j >= W.ly || !m[j * W.lx + i]) return z;
-  return W.grade(x, y, z);
+  let z = gzVia(x, y); const P = W.pads; if (P) for (let k = 0; k < P.length; k++) { const p = P[k]; if (x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1) z = p.top(x, y, z); }
+  return z;
+}
+export function gzBare(x, y) {
+  let z = gzVia(x, y); const P = W.pads; if (P) for (let k = 0; k < P.length; k++) { const p = P[k]; if (x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1) z = p.cut(x, y, z); }
+  return z;
 }
 export function gzFar(x, y) {
   const fx = clamp((x - W.cx0) / W.cs, 0, W.cnx - 1.001), fy = clamp((y - W.cy0) / W.cs, 0, W.cny - 1.001);
   const i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * W.cnx + i, H = W.HF;
   return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + W.cnx] * (1 - u) + H[k + W.cnx + 1] * u) * v;
 }
+/* altura del terreno tal como se dibuja: en las celdas de la vía la malla es de 6 m y redondea el talud de la explanación */
+export function gzDraw(x, y) {
+  const c = W.cor; if (!c || x < 0 || y < 0 || !c[clamp((y / CHUNK) | 0, 0, W.gy - 1) * W.gx + clamp((x / CHUNK) | 0, 0, W.gx - 1)]) return gzBare(x, y);
+  const i = Math.floor(x / 6), j = Math.floor(y / 6), u = x / 6 - i, v = y / 6 - j, a = gzBare(i * 6, j * 6), d = gzBare(i * 6 + 6, j * 6 + 6);
+  if (u >= v) { const b = gzBare(i * 6 + 6, j * 6); return a + (b - a) * u + (d - b) * v; } const e = gzBare(i * 6, j * 6 + 6); return a + (d - e) * u + (e - a) * v;
+}
+/* ¿cae (x, y) en una trinchera de la vía? (el terreno explanado queda más de 3 m por debajo del natural: ahí no caben calles, casas ni farolas;
+   un paso a nivel nunca baja tanto) */
+/* una explanada que rebaja el terreno para sus propias calles (calles: true; el intercambiador de la calle 17, glorieta.js) no cuenta */
+export const enTrinchera = (x, y) => { const z0 = gzRaw(x, y); if (z0 - gz(x, y) <= 3) return false; const P = W.pads; if (P) for (let k = 0; k < P.length; k++) { const p = P[k]; if (p.calles && x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1) return z0 - gzVia(x, y) > 3; } return true; };
+/* cuantiles de la altura real de las casas pequeñas de Pereira (IGAC): fracción acumulada, metros */
+const QH = [[0, 2.9], [.13, 3.5], [.29, 5], [.54, 7], [.74, 9.5], [.89, 12.5], [1, 14]];
 export const cellAt = (x, y) => clamp((y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((x / CELL) | 0, 0, W.lx - 1);
 /* usos del suelo: 0 campo · 1 bosque · 2 urbano · 3 industrial · 4 parque · 5 agua · 6 cultivo */
 const RWD = [9, 7, 5.8, 16, 4];
 
-export async function loadWorld(say, mid) {
+export async function loadWorld(say, mid, cauces) {
   say('Descomprimiendo el relieve');
-  const [dem, far, land, roads0, bld, zon] = await Promise.all(['dem', 'far', 'land', 'roads', 'bld', 'zones'].map(k => inflate(PBLOB[k])));
+  const [dem, far, land, roads0, bld0, zon] = await Promise.all(['dem', 'far', 'land', 'roads', 'bld', 'zones'].map(k => inflate(PBLOB[k])));
+  /* lo que completa Pereira (edificios y calles fuera de la franja junto a la línea) viene aparte, en el mismo formato */
+  const EX = typeof PEXTRA !== 'undefined' ? PEXTRA : null, exB = EX ? await inflate(EX.bld) : null, exR = EX ? await inflate(EX.roads) : null;
+  if (EX && !M.rnx) { M.rn = M.rn.concat(EX.rn); M.rnx = 1; }
+  const bld = exB ? (() => { const o = new Uint8Array(bld0.length + exB.length); o.set(bld0); o.set(exB, bld0.length); return o; })() : bld0;
   /* los pasos deprimidos, que el mapa empaquetado no trae, se añaden como calles a nivel y en su mismo formato */
-  const roads = (() => { const ex = []; for (const t of ROAD_TUNNELS) { if (t[0] !== 0) continue; const p = t[5], n = p.length / 2; ex.push(t[1], Math.round(t[2] * 4), t[3], t[4] & 255, t[4] >> 8, n & 255, n >> 8); for (let k = 0; k < n * 2; k++) ex.push(p[k] & 255, p[k] >> 8); } const o = new Uint8Array(roads0.length + ex.length); o.set(roads0); o.set(ex, roads0.length); return o; })();
+  const roads = (() => { const ex = []; for (const t of ROAD_TUNNELS) { if (t[0] !== 0) continue; const p = t[5], n = p.length / 2; ex.push(t[1], Math.round(t[2] * 4), t[3], t[4] & 255, t[4] >> 8, n & 255, n >> 8); for (let k = 0; k < n * 2; k++) ex.push(p[k] & 255, p[k] >> 8); } const o = new Uint8Array(roads0.length + (exR ? exR.length : 0) + ex.length); o.set(roads0); if (exR) o.set(exR, roads0.length); o.set(ex, o.length - ex.length); return o; })();
   Object.assign(W, { nx: M.nx, ny: M.ny, cnx: M.cnx, cny: M.cny, cs: M.cs, cx0: M.cx0, cy0: M.cy0, lx: M.lx, ly: M.ly, XM: (M.nx - 1) * 30, YM: (M.ny - 1) * 30 });
   W.H = gridOf(dem, M.nx, M.ny, 2, 1000); W.HF = gridOf(far, M.cnx, M.cny, 1, 0); W.LC = land;
+  /* cotas oficiales de las calles de Pereira (IGAC 1:1.000): corrigen nudo a nudo el relieve de 30 m, que en ciudad se va varios metros */
+  if (typeof PCOTAS !== 'undefined' && PCOTAS.d) { const d = new Int16Array((await inflate(PCOTAS.d)).buffer), cn = PCOTAS.nx, cm = PCOTAS.ny; W.cota = { d, nx: cn, ny: cm };
+    for (let j = 0; j < cm; j++) for (let i = 0; i < cn; i++) W.H[j * M.nx + i] += d[j * cn + i] / 10;
+    /* retoques a mano, donde ni así acierta (metros que se suman al nudo de la malla más cercano a cada punto), contrastados con la
+       altitud que da Street View (la cámara va a 3 m del suelo). Costado sur de la carrera 6.ª entre las calles 9 y 8: la manzana que
+       sube a la carrera 7.ª quedaba 5 m hundida (carrera 7.ª con calle 9, 1.418 m; en la malla, 1.413). Arranque del viaducto César Gaviria:
+       un pico de 5 m sobre la bajada del costado oeste (la calle va a 1.411 m junto al muro del terraplén; la malla daba 1.416) y un hoyo de
+       2 m justo donde la glorieta de la carrera 6.ª pasa bajo el puente (1.407–1.408 m a los dos lados); y la avenida llega al cruce a la cota
+       del tablero (1.413,2 m), sin la hondonada de un metro que había antes ni la loma que asomaba sobre el asfalto después. */
+    for (const [x, y, dz] of [[3870, 3480, 4], [3900, 3480, 4.5], [3930, 3480, 3.8], [3660, 3510, -8.7], [3720, 3540, 1.6], [3690, 3510, -1], [3690, 3480, 1.3]]) W.H[Math.round(y / 30) * M.nx + Math.round(x / 30)] += dz;
+    /* El eje del viaducto César Gaviria viene del mapa, que lo traza por la calzada que va a Dosquebradas. El separador de verdad queda a su
+       izquierda: 3,5 m en la foto aérea a ras de suelo (terraplén de acceso), 4,6 m según los dos andenes del propio mapa (a +6 y −15,7 m del
+       trazo) y otro tanto según las calzadas dobles de las dos cabeceras (a 0 y −9,5 m). Se corre 4,4 m antes de que nadie lo use. */
+    { const V = M.viaducto; if (V && V.p && !V.corrido) { V.corrido = 1; const a = V.p[0], b = V.p[V.p.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = -(b[1] - a[1]) / l * 4.4, uy = (b[0] - a[0]) / l * 4.4; for (const q of V.p) { q[0] += ux; q[1] += uy; } } }
+    const V = M.viaducto; if (V && V.p && !V.cota) { V.cota = 1; const n = V.p.length; V.za += cotaDelta(V.p[0][0], V.p[0][1]); V.zb += cotaDelta(V.p[n - 1][0], V.p[n - 1][1]); V.ground += cotaDelta(V.p[V.mid][0], V.p[V.mid][1]); } }
+  /* cota oficial del tablero del viaducto César Gaviria (la calzada va 10 cm por encima de la losa modelada) y del río bajo él */
+  if (typeof PPUENTES !== 'undefined' && PPUENTES.viaducto && M.viaducto && !M.viaducto.real) { const V = M.viaducto; V.real = 1; V.za = PPUENTES.viaducto.za + .1; V.zb = PPUENTES.viaducto.zb + .1; V.ground = PPUENTES.viaducto.rio; }
   const lx = W.lx, ly = W.ly, NC = lx * ly;
   if (mid) mid();   /* con el relieve listo se traza la vía y su explanación, antes de asentar calles y edificios */
   W.gx = Math.ceil(W.XM / CHUNK); W.gy = Math.ceil(W.YM / CHUNK);
@@ -66,13 +119,34 @@ export async function loadWorld(say, mid) {
   /* nudos de la red: los puntos que comparten varias vías (para cruces y para propagar las rampas de los puentes) */
   const nodeId = new Map(), NX = [], NA = [], NH = [], NCL = [];
   const nid = (x, y, hw, cls, arms) => { const k = x * 65536 + y; let id = nodeId.get(k); if (id === undefined) { id = NA.length; nodeId.set(k, id); NX.push(x, y); NA.push(0); NH.push(0); NCL.push(9); } NA[id] += arms; if (hw > NH[id]) NH[id] = hw; if (cls < NCL[id]) NCL[id] = cls; return id; };
+  /* Carriles exclusivos del Megabús en el Centro: el mapa los trae como vías de servicio de 3,5 m y sin andenes, pero son calles enteras
+     (la Carrera 6 frente a la estación Central, en Street View). Las que pasan por una estación y no corren por el separador de una
+     avenida (ninguna otra calzada paralela a menos de 16 m), y su continuación en línea recta, se tratan como calle con sus andenes. */
+  const BUSW = new Set();
+  { const C6 = [], ends = new Map(), G2 = new Map(), key = (x, y) => (x >> 5) * 4096 + (y >> 5);
+    for (let o = 0; o < roads.length;) { const cls = roads[o], fl = roads[o + 2], n0 = dv.getUint16(o + 5, true), at = o; o += 7; const p = new Float32Array(n0 * 2); for (let k = 0; k < n0; k++) { p[k * 2] = dv.getUint16(o + k * 4, true); p[k * 2 + 1] = dv.getUint16(o + k * 4 + 2, true); } o += n0 * 4;
+      if (cls === 6 && n0 > 1) { const w = { at, p, n: n0 }; C6.push(w); for (const e of [0, n0 - 1]) { const kk = p[e * 2] * 65536 + p[e * 2 + 1]; (ends.get(kk) || ends.set(kk, []).get(kk)).push(w, e); } }
+      else if (cls <= 2 && !(fl & 2)) for (let k = 1; k < n0; k++) { const ax = p[k * 2 - 2], ay = p[k * 2 - 1], bx = p[k * 2], by = p[k * 2 + 1], m = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 24)); let last = -1; for (let q = 0; q <= m; q++) { const kk = key(ax + (bx - ax) * q / m, ay + (by - ay) * q / m); if (kk === last) continue; last = kk; (G2.get(kk) || G2.set(kk, []).get(kk)).push(ax, ay, bx, by); } } }
+    const nearSt = w => { for (let k = 0; k < w.n; k++) for (const s of MEGABUS) { const dx = w.p[k * 2] - s[1], dy = w.p[k * 2 + 1] - s[2]; if (Math.abs(dx * s[3] + dy * s[4]) < s[5] / 2 + 6 && Math.abs(dy * s[3] - dx * s[4]) < 9) return true; } return false; };
+    const median = w => { let hit = 0; for (let k = 0; k < w.n; k++) { const x = w.p[k * 2], y = w.p[k * 2 + 1], a = Math.max(0, k - 1), b = Math.min(w.n - 1, k + 1), tx = w.p[b * 2] - w.p[a * 2], ty = w.p[b * 2 + 1] - w.p[a * 2 + 1], tl = Math.hypot(tx, ty) || 1; let par = false;
+        for (let i = -1; i <= 1 && !par; i++) for (let j = -1; j <= 1 && !par; j++) { const L = G2.get(((x >> 5) + i) * 4096 + (y >> 5) + j); if (!L) continue; for (let o = 0; o < L.length; o += 4) { const sx = L[o + 2] - L[o], sy = L[o + 3] - L[o + 1], sl = Math.hypot(sx, sy) || 1, t = clamp(((x - L[o]) * sx + (y - L[o + 1]) * sy) / (sl * sl), 0, 1), d = Math.hypot(L[o] + sx * t - x, L[o + 1] + sy * t - y); if (d > 2 && d < 16 && Math.abs(sx * tx + sy * ty) / (sl * tl) > .85) { par = true; break; } } }
+        if (par) hit++; } return hit > w.n * .5; };
+    const dirAt = (w, e) => { const a = e ? w.n - 1 : 0, b = e ? w.n - 2 : 1, dx = w.p[b * 2] - w.p[a * 2], dy = w.p[b * 2 + 1] - w.p[a * 2 + 1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+    const q = C6.filter(w => nearSt(w) && !median(w)); for (const w of q) BUSW.add(w.at);
+    for (let h = 0; h < q.length; h++) { const w = q[h]; for (const e of [0, w.n - 1]) { const L = ends.get(w.p[e * 2] * 65536 + w.p[e * 2 + 1]), d0 = dirAt(w, e); for (let k = 0; k < L.length; k += 2) { const v = L[k]; if (BUSW.has(v.at) || median(v)) continue; const d1 = dirAt(v, L[k + 1]); if (d0[0] * d1[0] + d0[1] * d1[1] < -.82) { BUSW.add(v.at); q.push(v); } } } }
+    W.busways = BUSW.size; }
   for (let o = 0; o < roads.length;) {
-    const cls = roads[o], hw = roads[o + 1] / 4, fl = roads[o + 2], ni = dv.getUint16(o + 3, true), n0 = dv.getUint16(o + 5, true); o += 7;
+    const bus = BUSW.has(o), cls = bus ? 1 : roads[o], hw = bus ? 3.3 : roads[o + 1] / 4, fl = bus ? roads[o + 2] | 1 : roads[o + 2], ni = dv.getUint16(o + 3, true), n0 = dv.getUint16(o + 5, true); o += 7;
     const water = cls === 3 || cls === 4; let R = [], N = [];
     for (let k = 0; k < n0; k++, o += 4) { const x = dv.getUint16(o, true), y = dv.getUint16(o + 2, true); R.push(x, y); N.push(water || cls === 5 ? -1 : nid(x, y, hw, cls, k === 0 || k === n0 - 1 ? 1 : 2)); }
     const info = water ? null : bFind(R[0], R[1], R[n0 * 2 - 2], R[n0 * 2 - 1]);
     if (!water && W.railFix) { const f = W.railFix(R, N, hw, fl); R = f.R; N = f.N; for (let k = 0; k < N.length; k++) if (N[k] >= 0) { NX[N[k] * 2] = R[k * 2]; NX[N[k] * 2 + 1] = R[k * 2 + 1]; } }
-    const n = R.length / 2, P = new Float32Array(R); P.nid = Int32Array.from(N); P.cls = cls; P.hw = hw; P.fl = fl; P.lift = new Float32Array(n); P.layer = info ? info[4] : 0; P.kind = info ? info[5] : -1; P.struct = info ? info[7] : 0; W.ways.push(P); let px = 0, py = 0;
+    /* puente largo con perfil a mano (PERFILES): se parte en los puntos del perfil para que el tablero pueda hacer la joroba */
+    let hand = null; if ((fl & 2) && !water) for (const H of PERFILES) { const m = R.length / 2; if (Math.hypot(R[0] - H.a[0], R[1] - H.a[1]) > 3 || Math.hypot(R[m * 2 - 2] - H.b[0], R[m * 2 - 1] - H.b[1]) > 3) continue;
+      const D = [0]; for (let k = 1; k < m; k++) D.push(D[k - 1] + Math.hypot(R[k * 2] - R[k * 2 - 2], R[k * 2 + 1] - R[k * 2 - 1])); const tot = D[m - 1], R2 = [], N2 = []; let e = 2;
+      for (let k = 0; k < m; k++) { R2.push(R[k * 2], R[k * 2 + 1]); N2.push(N[k]); if (k < m - 1) for (; e < H.pf.length - 2 && H.pf[e] * tot < D[k + 1] - 1; e += 2) { const dd = H.pf[e] * tot; if (dd <= D[k] + 1) continue; const t = (dd - D[k]) / (D[k + 1] - D[k]), x = Math.round(lerp(R[k * 2], R[k * 2 + 2], t)), y = Math.round(lerp(R[k * 2 + 1], R[k * 2 + 3], t)); R2.push(x, y); N2.push(nid(x, y, hw, cls, 2)); } }
+      R = R2; N = N2; hand = H.pf; }
+    const n = R.length / 2, P = new Float32Array(R); P.nid = Int32Array.from(N); P.cls = cls; P.hw = hw; P.fl = fl; P.lift = new Float32Array(n); P.layer = info ? info[4] : 0; P.kind = info ? info[5] : -1; P.struct = info ? info[7] : 0; P.bus = bus; if (hand) P.hand = hand; W.ways.push(P); let px = 0, py = 0;
     for (let k = 0; k < n; k++) {
       const x = P[k * 2], y = P[k * 2 + 1];
       if (k) {
@@ -95,18 +169,23 @@ export async function loadWorld(say, mid) {
     }
   }
   W.cellR = cellR.map(a => (a ? new Float32Array(a) : null));
+  if (cauces) cauces();   /* los ríos excavan su cauce antes de asentar puentes y edificios */
   sinkUnderpasses(NA.length); liftBridges(NA.length); junctions(NX, NA, NH, NCL);
 
   /* edificios */
-  say('Leyendo ' + M.nb.toLocaleString('es-CO') + ' edificios');
-  const nb = M.nb, bN = new Uint8Array(nb), bOff = new Uint32Array(nb + 1), bKind = new Uint8Array(nb), bSeed = new Uint8Array(nb), bH = new Float32Array(nb), bAttr = new Uint8Array(nb), bRect = new Uint8Array(nb), bRoofT = new Uint8Array(nb), bRGB = new Uint8Array(nb * 3);
+  const nb = M.nb + (EX ? EX.nb : 0); say('Leyendo ' + nb.toLocaleString('es-CO') + ' edificios');
+  const bN = new Uint8Array(nb), bOff = new Uint32Array(nb + 1), bKind = new Uint8Array(nb), bSeed = new Uint8Array(nb), bH = new Float32Array(nb), bAttr = new Uint8Array(nb), bRect = new Uint8Array(nb), bRoofT = new Uint8Array(nb), bRGB = new Uint8Array(nb * 3);
   let tot = 0; for (let o = 0, b = 0; b < nb; b++) { const n = bld[o] & 127, w = bld[o] & 128; tot += n; o += 10 + (bld[o + 9] & 16 ? 3 : 0) + (n - 1) * (w ? 4 : 2); }
   const V = new Float32Array(tot * 2), bCx = new Float32Array(nb), bCy = new Float32Array(nb), bZ0 = new Float32Array(nb), bZ1 = new Float32Array(nb), bR = new Float32Array(nb), bCell = new Uint32Array(nb), cnt = new Uint32Array(NC + 1);
   const dvb = new DataView(bld.buffer, bld.byteOffset, bld.byteLength);
   /* altura real de los edificios de Pereira (cartografía 1:1.000 del IGAC): manda sobre la del mapa */
   const IG = typeof PIGAC !== 'undefined' && PIGAC.h ? await inflate(PIGAC.h) : null; W.bReal = IG;
+  /* de qué lado del Otún cae un punto (el cauce viene con las alturas) y cómo se reparten las alturas medidas en los barrios del norte */
+  const RIO = IG && PIGAC.rio, QN = IG && PIGAC.qn && PIGAC.qn.length > 2 ? PIGAC.qn : null;
+  const alNorte = (x, y) => { let m = 1e9, bd = 1e9, by = 0; for (let k = 0; k < RIO.length; k += 2) { const d = Math.abs(RIO[k] - x); if (d < 90 && RIO[k + 1] < m) m = RIO[k + 1]; if (d < bd) { bd = d; by = RIO[k + 1]; } } return y >= (m < 1e9 ? m : by) - 5; };
   for (let o = 0, b = 0, vo = 0; b < nb; b++) {
     const n = bld[o] & 127, w = bld[o] & 128; bN[b] = n; bOff[b] = vo; bH[b] = IG && IG[b] ? IG[b] / 2 : bld[o + 1] / 2; bKind[b] = bld[o + 2] & 7; bSeed[b] = bld[o + 2] >> 3; bAttr[b] = bld[o + 9];
+    if (IG && IG[b] && bKind[b] === 0) { if (bH[b] >= 21) bKind[b] = 4; else if (bH[b] >= 13.5) bKind[b] = 1; }   /* con altura medida: de siete pisos arriba es torre; de cinco, bloque */
     let x = bld[o + 3] | bld[o + 4] << 8 | bld[o + 5] << 16, y = bld[o + 6] | bld[o + 7] << 8 | bld[o + 8] << 16; if (bAttr[b] & 16) { bRGB[b * 3] = bld[o + 10]; bRGB[b * 3 + 1] = bld[o + 11]; bRGB[b * 3 + 2] = bld[o + 12]; } o += 10 + (bAttr[b] & 16 ? 3 : 0);
     let sx = 0, sy = 0, z0 = 1e9, zh = -1e9;
     for (let k = 0; k < n; k++) {
@@ -116,6 +195,14 @@ export async function loadWorld(say, mid) {
     const cx = sx / n, cy = sy / n; let r = 0;
     for (let k = 0; k < n; k++) { const ax = V[(vo + k) * 2], ay = V[(vo + k) * 2 + 1], g = gz(ax, ay); z0 = Math.min(z0, g); zh = Math.max(zh, g); r = Math.max(r, Math.hypot(ax - cx, ay - cy)); }
     if (r < 9 && bH[b] > 22 && !(IG && IG[b])) { bH[b] = 5; bKind[b] = 0; }   /* quioscos y monumentos que el mapa trae con alturas imposibles */
+    /* Casas sin altura medida dentro de la zona de la cartografía oficial: el mapa las traía casi todas a 4 m (una planta) y salían chatas. Las
+       13 600 casas pequeñas que sí tienen altura del IGAC miden otra cosa (mediana de 6,5 m; una de cada cuatro pasa de 9,5): las estimadas se
+       reparten con esa misma distribución, con parecido entre vecinas para que haya cuadras más altas y más bajas. */
+    if (IG && !IG[b] && bKind[b] === 0 && cx < 7380 && cy < 4800 && r < 20 && (bH[b] === 4 || bH[b] === 7 || bH[b] === 10 || bH[b] === 13)) {
+      /* Al norte del río (San Judas, El Balso, La Popa) las casas medidas son más bajas: mediana de 4 m y casi ninguna pasa de 7. */
+      const nor = RIO && QN && alNorte(cx, cy), Q = nor ? QN : QH;
+      if (nor || (r < 12 && bH[b] <= 7)) { const u = clamp(.62 * hash2(cx * .37, cy * .53) + .38 * vnoise(cx / 110, cy / 110), 0, .999); let k = 0; while (Q[k + 1][0] < u) k++; const h = lerp(Q[k][1], Q[k + 1][1], (u - Q[k][0]) / (Q[k + 1][0] - Q[k][0] || 1)); bH[b] = Math.round((r < 4 ? Math.min(h, 5.5) : h) * 2) / 2; }
+    }
     if (n === 4 && bKind[b] === 0) {   /* casa de planta rectangular: se le asigna una cubierta */
       const ax = V[vo * 2 + 2] - V[vo * 2], ay = V[vo * 2 + 3] - V[vo * 2 + 1], bx = V[vo * 2 + 4] - V[vo * 2 + 2], by = V[vo * 2 + 5] - V[vo * 2 + 3], cx2 = V[vo * 2 + 6] - V[vo * 2 + 4], cy2 = V[vo * 2 + 7] - V[vo * 2 + 5], e0 = Math.hypot(ax, ay), e1 = Math.hypot(bx, by), e2 = Math.hypot(cx2, cy2), sh = Math.min(e0, e1), lg = Math.max(e0, e1);
       if (sh > 2.6 && lg < 30 && Math.abs(ax * bx + ay * by) < e0 * e1 * .22 && Math.abs(bx * cx2 + by * cy2) < e1 * e2 * .22 && Math.abs(e0 - e2) < e0 * .25 + .6) {
@@ -154,7 +241,8 @@ export async function loadWorld(say, mid) {
 
 /* color del suelo en un punto: usos del suelo mezclados con suavidad (y con el borde deformado, para que no se vean cuadros),
    bosque en las laderas, roca en lo más empinado */
-export const LCOL = [[88, 124, 58], [38, 80, 44], [108, 120, 88], [124, 124, 114], [78, 128, 62], [58, 100, 120], [98, 122, 56]];
+/* el «agua» de los usos del suelo (5) es el lecho ancho de cantos de los ríos (Chinchiná, Río Claro): gris, no azul; el agua la ponen los ríos */
+export const LCOL = [[88, 124, 58], [38, 80, 44], [108, 120, 88], [124, 124, 114], [78, 128, 62], [140, 138, 124], [98, 122, 56]];
 const lcc = [0, 0, 0];
 function landMix(x, y) {
   const fx = clamp(x / CELL - .5, 0, W.lx - 1.001), fy = clamp(y / CELL - .5, 0, W.ly - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * W.lx + i, L = W.LC;
@@ -264,15 +352,31 @@ export function sinkAt(P, d) { let dep = 0; if (P.sinks) for (const s of P.sinks
 function waysCross(A, B) { const na = A.length / 2, nb = B.length / 2;
   for (let i = 1; i < na; i++) { const ax = A[i * 2 - 2], ay = A[i * 2 - 1], rx = A[i * 2] - ax, ry = A[i * 2 + 1] - ay; for (let j = 1; j < nb; j++) { const bx = B[j * 2 - 2], by = B[j * 2 - 1], sx = B[j * 2] - bx, sy = B[j * 2 + 1] - by, den = rx * sy - ry * sx; if (Math.abs(den) < 1e-6) continue; const t = ((bx - ax) * sy - (by - ay) * sx) / den, u = ((bx - ax) * ry - (by - ay) * rx) / den; if (t > 0 && t < 1 && u > 0 && u < 1) return true; } }
   return false; }
+/* Puentes largos que el mapa trae como una sola recta y sin cota oficial: su perfil a mano. `a` y `b` son los extremos de la vía en el mapa
+   y `pf` son pares (fracción del largo, subida en metros sobre la cuerda tendida entre los dos extremos).
+   · Carrera 9 sobre la avenida del Ferrocarril (Pereira): sale a nivel de la calle 10, pasa sobre la avenida y la vía, y baja a la calle 12
+     entre dos calzadas de servicio (Street View, marzo de 2024). Con una sola subida para toda la recta quedaba 5 m en el aire en las dos puntas. */
+const PERFILES = [{ a: [3733, 3277], b: [3490, 3307], pf: [0, 0, .1, 1.4, .2, 2.6, .32, 3.8, .45, 3.8, .6, 2.7, .8, 1, 1, 0] }];
 /* Puentes. El relieve de 30 m no ve ni las quebradas ni los pasos elevados, así que cada puente se clasifica por lo que cruza:
    sobre una vaguada honda queda tendido de estribo a estribo; sobre otra calle o sobre la vía sube 6 m; sobre una quebrada, 1,4 m.
    Las calles que llegan a él suben en rampa (7 %). */
 function liftBridges(nn) {
-  const SL = .07, at = new Array(nn).fill(null), q = [];
+  const SL = .07, at = new Array(nn).fill(null), q = [], REAL = new Map(); if (typeof PPUENTES !== 'undefined') for (const r of PPUENTES.b) REAL.set(r[0] + ',' + r[1] + ',' + r[2] + ',' + r[3], r);
   for (const P of W.ways) { const N = P.nid; for (let k = 0; k < N.length; k++) if (N[k] >= 0) (at[N[k]] || (at[N[k]] = [])).push(P, k); }
   for (const P of W.ways) {
     if (!(P.fl & 2) || P.cls === 3 || P.cls === 4) continue; const n = P.length / 2, zA = gz(P[0], P[1]), zB = gz(P[n * 2 - 2], P[n * 2 - 1]), up2 = P.layer >= 2; let tot = 0, d = 0, drop = 0, what = 0;
     for (let k = 1; k < n; k++) tot += Math.hypot(P[k * 2] - P[k * 2 - 2], P[k * 2 + 1] - P[k * 2 - 1]);
+    /* puente con perfil a mano: sale a nivel de sus dos extremos y hace la joroba sobre lo que cruza (si pasa sobre la vía, la libra) */
+    if (P.hand && tot > 0) { const pf = P.hand; let dd = 0, top = 0;
+      for (let k = 0; k < n; k++) { if (k) dd += Math.hypot(P[k * 2] - P[k * 2 - 2], P[k * 2 + 1] - P[k * 2 - 1]); const f = dd / tot; let e = 2; while (e < pf.length - 2 && pf[e] < f) e += 2; const f0 = pf[e - 2], f1 = pf[e]; P.lift[k] = lerp(pf[e - 1], pf[e + 1], f1 > f0 ? clamp((f - f0) / (f1 - f0), 0, 1) : 0); if (P.lift[k] > top) top = P.lift[k]; }
+      const rc = W.railClear ? W.railClear(P, zA, zB, tot) : 0; if (rc > top && top > 0) for (let k = 0; k < n; k++) P.lift[k] *= rc / top;
+      P.real = true; P.over = true; q.push(P, 0, P, n - 1); continue; }
+    /* puente con cota oficial del tablero: su perfil real manda sobre la altura estimada */
+    const rec = REAL.get(P[0] + ',' + P[1] + ',' + P[n * 2 - 2] + ',' + P[n * 2 - 1]);
+    if (rec && tot > 0 && P.cls !== 5) { const pf = rec[4], rc = W.railClear ? W.railClear(P, zA, zB, tot) : 0; let dd = 0, top = 0;
+      for (let k = 0; k < n; k++) { if (k) dd += Math.hypot(P[k * 2] - P[k * 2 - 2], P[k * 2 + 1] - P[k * 2 - 1]); const f = dd / tot * 1000; let e = 2; while (e < pf.length - 2 && pf[e] < f) e += 2;
+        const f0 = pf[e - 2], f1 = pf[e], z = lerp(pf[e - 1], pf[e + 1], f1 > f0 ? clamp((f - f0) / (f1 - f0), 0, 1) : 0) / 10; P.lift[k] = z - lerp(zA, zB, dd / tot) - .35; if (rc > 0 && P.lift[k] < rc) P.lift[k] = rc; if (P.lift[k] > top) top = P.lift[k]; }
+      P.real = true; P.over = top > 3; q.push(P, 0, P, n - 1); W.realBridges = (W.realBridges || 0) + 1; continue; }
     for (let k = 1; k < n; k++) { d += Math.hypot(P[k * 2] - P[k * 2 - 2], P[k * 2 + 1] - P[k * 2 - 1]); drop = Math.max(drop, lerp(zA, zB, d / (tot || 1)) - gz(P[k * 2], P[k * 2 + 1])); const cw = crossesWhat(P[k * 2 - 2], P[k * 2 - 1], P[k * 2], P[k * 2 + 1], up2); what = Math.max(what, cw === 1 ? 3 : cw); }
     /* pasarela peatonal: a 5,6 m sobre la calle, con sus escaleras en los extremos (no arrastra rampas) */
     if (P.cls === 5) { const need = Math.max(drop >= 4.2 ? 0 : 5.6 - Math.max(0, drop), W.railClear ? W.railClear(P, zA, zB, tot) : 0); if (need > .3 && tot > 6) { P.lift.fill(need); P.foot = true; } continue; }
@@ -296,6 +400,29 @@ function junctions(NX, NA, NH, NCL) {
     for (let b = Math.max(0, ((y / CELL) | 0) - 1); b <= Math.min(W.ly - 1, ((y / CELL) | 0) + 1); b++) for (let a2 = Math.max(0, ((x / CELL) | 0) - 1); a2 <= Math.min(W.lx - 1, ((x / CELL) | 0) + 1); a2++) mask[b * W.lx + a2] = 1; }
 }
 /* distancia de un punto al borde del cruce más cercano (negativa dentro); deja el cruce en juncNear.j */
+/* ¿cae (x, y) dentro de la calzada de alguna calle a nivel? (para que el andén de una calle no pise el asfalto de otra donde se juntan en ángulo) */
+export function inRoad(x, y) {
+  const lx = W.lx, ly = W.ly, ci0 = clamp((x / CELL) | 0, 0, lx - 1), cj0 = clamp((y / CELL) | 0, 0, ly - 1);
+  for (let j = Math.max(0, cj0 - 1); j <= Math.min(ly - 1, cj0 + 1); j++) for (let i = Math.max(0, ci0 - 1); i <= Math.min(lx - 1, ci0 + 1); i++) {
+    const R = W.cellR[j * lx + i]; if (!R) continue;
+    for (let o = 0; o < R.length; o += RSZ) { if (R[o + 6] > 2 || (R[o + 8] & 2)) continue; const sx = R[o + 3] - R[o], sy = R[o + 4] - R[o + 1], t = clamp(((x - R[o]) * sx + (y - R[o + 1]) * sy) / (sx * sx + sy * sy || 1), 0, 1); if (Math.hypot(R[o] + sx * t - x, R[o + 1] + sy * t - y) < R[o + 7] - .3) return true; } }
+  return false;
+}
+/* ¿Pasa por (x, y), entre z + 0,25 y z + alto, la rampa o el tablero de otra calle? Para no dejar carros ni farolas atravesados por un puente. */
+let RAMP = null;
+export function rampOver(x, y, z, alto) {
+  if (!RAMP) { RAMP = new Map(); for (const P of W.ways) { const n = P.length / 2; for (let k = 0; k < n - 1; k++) { if (P.lift[k] < .3 && P.lift[k + 1] < .3) continue;
+    const ax = P[k * 2], ay = P[k * 2 + 1], bx = P[k * 2 + 2], by = P[k * 2 + 3], m = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 24)); let last = -1;
+    for (let q = 0; q <= m; q++) { const key = ((ax + (bx - ax) * q / m) / 32 | 0) * 4096 + ((ay + (by - ay) * q / m) / 32 | 0); if (key === last) continue; last = key; (RAMP.get(key) || RAMP.set(key, []).get(key)).push(P, k); } } } }
+  /* el tablero del viaducto César Gaviria (recto, 26,8 m de ancho) no cabe en la media calzada que le da el mapa */
+  { const V = M.viaducto; if (V && V.p) { const a = V.p[0], b = V.p[V.p.length - 1], sx = b[0] - a[0], sy = b[1] - a[1], l2 = sx * sx + sy * sy, t = ((x - a[0]) * sx + (y - a[1]) * sy) / l2;
+      if (t > 0 && t < 1 && Math.abs((x - a[0]) * sy - (y - a[1]) * sx) / Math.sqrt(l2) < 14.8) { const top = lerp(V.za, V.zb, t); if (top > z + .25 && top - 2.2 < z + alto) return true; } } }
+  const ci = x / 32 | 0, cj = y / 32 | 0;
+  for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) { const a = RAMP.get(i * 4096 + j); if (!a) continue;
+    for (let o = 0; o < a.length; o += 2) { const P = a[o], k = a[o + 1], ax = P[k * 2], ay = P[k * 2 + 1], sx = P[k * 2 + 2] - ax, sy = P[k * 2 + 3] - ay, t = clamp(((x - ax) * sx + (y - ay) * sy) / (sx * sx + sy * sy || 1), 0, 1), px = ax + sx * t, py = ay + sy * t;
+      if (Math.hypot(px - x, py - y) > P.hw + 1.3) continue; const top = gz(px, py) + lerp(P.lift[k], P.lift[k + 1], t); if (top > z + .25 && top < z + alto) return true; } }
+  return false;
+}
 export function juncNear(x, y) {
   let best = 99; juncNear.j = null; if (!W.juncMask[clamp((y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((x / CELL) | 0, 0, W.lx - 1)]) return best; const a = (x / 40) | 0, b = (y / 40) | 0;
   for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) { const L = W.juncGrid.get(i * 4096 + j); if (L) for (const q of L) { const J = W.junc[q], d = Math.hypot(J.x - x, J.y - y) - J.r; if (d < best) { best = d; juncNear.j = J; } } }

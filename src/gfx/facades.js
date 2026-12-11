@@ -98,23 +98,30 @@ export function facadeAtlas() {
 
 export function roofAtlas() {
   const S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d'), R = rng(77), B = 256;
-  /* 0 teja de barro: canales que bajan por el faldón, hiladas solapadas */
-  for (let x = 0; x < S; x += 16) { const g = c.createLinearGradient(x, 0, x + 16, 0); g.addColorStop(0, '#8f8a84'); g.addColorStop(.3, '#f6f2ec'); g.addColorStop(.62, '#ffffff'); g.addColorStop(1, '#7c7772'); c.fillStyle = g; c.fillRect(x, 0, 16, B); }
-  for (let y = 0; y < B; y += 32) for (let x = 0; x < S; x += 16) { const j = R(); c.fillStyle = `rgba(${j < .15 ? '60,70,40' : j < .5 ? '0,0,0' : '255,240,220'},${.05 + R() * .16})`; c.fillRect(x, y, 16, 32); c.fillStyle = 'rgba(0,0,0,.34)'; c.fillRect(x, y + 29, 16, 3); c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(x + 4, y, 8, 2); }
-  /* 1 zinc o fibrocemento ondulado, con solapes, óxido y parches */
-  for (let x = 0; x < S; x += 8) { const g = c.createLinearGradient(x, 0, x + 8, 0); g.addColorStop(0, '#a9a9a9'); g.addColorStop(.5, '#ffffff'); g.addColorStop(1, '#9c9c9c'); c.fillStyle = g; c.fillRect(x, B, 8, B); }
-  for (let y = B + 84; y < 2 * B; y += 86) { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(0, y, S, 3); c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(0, y + 3, S, 2); }
-  for (let x = 96; x < S; x += 104 + ((R() * 40) | 0)) { c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(x, B, 2, B); }
-  for (let k = 0; k < 46; k++) { const x = R() * S, y = B + R() * B, g = c.createRadialGradient(x, y, 2, x, y, 20 + R() * 46); g.addColorStop(0, `rgba(140,80,40,${.2 + R() * .3})`); g.addColorStop(1, 'rgba(140,80,40,0)'); c.fillStyle = g; c.fillRect(x - 70, Math.max(B, y - 70), 140, Math.min(140, 2 * B - Math.max(B, y - 70))); }
-  for (let k = 0; k < 14; k++) { c.fillStyle = `rgba(${R() < .5 ? '60,70,80' : '230,230,230'},.3)`; c.fillRect(R() * S, B + R() * (B - 50), 60 + R() * 80, 30 + R() * 20); }
+  /* Las filas 0, 1 y 3 se repiten a lo alto (el material de las cubiertas las despliega), así que todo lo que se pinta en ellas
+     da la vuelta por arriba y por abajo. Abajo en el lienzo es faldón abajo. */
+  const vuelta = (f, y0, sem) => { for (const dy of [-B, 0, B]) { c.save(); c.beginPath(); c.rect(0, y0, S, B); c.clip(); c.translate(0, dy); f(rng(sem)); c.restore(); } };   /* las tres pasadas, con la misma semilla */
+  /* 0 teja de barro (el atlas cubre 12 m: canal de 19 cm; la fila, 3,2 m: hiladas de 40 cm): canales que bajan por el faldón,
+     cada teja con su tono, la sombra del solape, líquenes y alguna teja repuesta */
+  for (let x = 0; x < S; x += 16) { const g = c.createLinearGradient(x, 0, x + 16, 0); g.addColorStop(0, '#6e6a66'); g.addColorStop(.22, '#d8d4ce'); g.addColorStop(.55, '#ffffff'); g.addColorStop(.85, '#b4b0aa'); g.addColorStop(1, '#6a6662'); c.fillStyle = g; c.fillRect(x, 0, 16, B); }
+  for (let y = 0; y < B; y += 32) for (let x = 0; x < S; x += 16) { const j = R(); c.fillStyle = `rgba(${j < .16 ? '50,62,40' : j < .55 ? '0,0,0' : '255,236,214'},${.05 + R() * .2})`; c.fillRect(x, y, 16, 32); c.fillStyle = 'rgba(0,0,0,.42)'; c.fillRect(x, y + 28, 16, 4); c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x + 4, y, 8, 3); }
+  vuelta(R => { for (let k = 0; k < 34; k++) { const x = R() * S, y = R() * B, r = 14 + R() * 44, g = c.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, `rgba(${R() < .6 ? '34,40,30' : '60,44,36'},${.16 + R() * .22})`); g.addColorStop(1, 'rgba(40,40,30,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); } }, 0, 311);
+  /* 1 lámina ondulada de fibrocemento o zinc (el atlas cubre 11 m: onda de 17 cm; la fila, 3,66 m: dos láminas de 1,83): cada
+     lámina con su edad —más clara, más oscura, oxidada o translúcida—, solapes, chorreras de mugre por los valles y musgo */
+  for (let x = 0; x < S; x += 16) { const g = c.createLinearGradient(x, 0, x + 16, 0); g.addColorStop(0, '#8e8e8e'); g.addColorStop(.5, '#ffffff'); g.addColorStop(1, '#8a8a8a'); c.fillStyle = g; c.fillRect(x, B, 16, B); }
+  for (let y = B; y < 2 * B; y += 128) for (let x = 0; x < S; x += 96) { const j = R(), w = Math.min(96, S - x);
+    c.fillStyle = j < .07 ? `rgba(150,84,44,${.3 + R() * .3})` : j < .11 ? 'rgba(226,240,226,.55)' : j < .2 ? `rgba(255,255,255,${.1 + R() * .14})` : `rgba(0,0,0,${R() * .16})`; c.fillRect(x, y, w, 128);
+    c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(x, y + 124, w, 4); c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(x, y, w, 2); c.fillStyle = 'rgba(0,0,0,.26)'; c.fillRect(x, y, 2, 128); }
+  vuelta(R => { for (let k = 0; k < 70; k++) { const x = ((R() * 64) | 0) * 16 + 6, y = B + R() * B, l = 30 + R() * 110, g = c.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, 'rgba(40,36,30,0)'); g.addColorStop(.3, `rgba(40,36,30,${.07 + R() * .13})`); g.addColorStop(1, 'rgba(40,36,30,0)'); c.fillStyle = g; c.fillRect(x, y, 5, l); }
+    for (let k = 0; k < 26; k++) { const x = R() * S, y = B + R() * B, r = 16 + R() * 40, g = c.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, `rgba(${R() < .5 ? '46,56,40' : '120,76,44'},${.14 + R() * .2})`); g.addColorStop(1, 'rgba(46,56,40,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); } }, B, 523);
   /* 2 plancha de concreto: manchas de humedad, juntas, parches de impermeabilizante */
   c.fillStyle = '#e9e7e2'; c.fillRect(0, 2 * B, S, B);
   for (let k = 0; k < 2600; k++) { c.fillStyle = R() < .5 ? 'rgba(80,76,70,.1)' : 'rgba(255,255,255,.2)'; const s = 2 + R() * 7; c.fillRect(R() * S, 2 * B + R() * B, s, s); }
   for (let k = 0; k < 30; k++) { const x = R() * S, y = 2 * B + R() * B, r = 16 + R() * 50, g = c.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, `rgba(${R() < .3 ? '40,60,40' : '50,48,44'},${.12 + R() * .2})`); g.addColorStop(1, 'rgba(50,48,44,0)'); c.fillStyle = g; c.fillRect(x - r, Math.max(2 * B, y - r), 2 * r, Math.min(2 * r, 3 * B - Math.max(2 * B, y - r))); }
   c.fillStyle = 'rgba(0,0,0,.14)'; for (let x = 0; x < S; x += 128) c.fillRect(x, 2 * B, 2, B); for (let k = 0; k < 6; k++) { c.fillStyle = `rgba(${R() < .5 ? '120,40,36' : '40,44,50'},.3)`; c.fillRect(R() * S, 2 * B + 20 + R() * (B - 90), 50 + R() * 90, 30 + R() * 40); }
-  /* 3 lámina industrial de junta alzada */
-  c.fillStyle = '#f0f0f0'; c.fillRect(0, 3 * B, S, B); for (let x = 0; x < S; x += 32) { c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(x, 3 * B, 3, B); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + 3, 3 * B, 3, B); }
-  for (let k = 0; k < 20; k++) { const x = R() * S; const g = c.createLinearGradient(0, 3 * B, 0, 4 * B); g.addColorStop(0, 'rgba(60,50,40,0)'); g.addColorStop(1, 'rgba(60,50,40,.18)'); c.fillStyle = g; c.fillRect(x, 3 * B, 10 + R() * 30, B); }
-  for (let x = 200; x < S; x += 330) { c.fillStyle = 'rgba(210,235,245,.75)'; c.fillRect(x, 3 * B + 40, 58, B - 80); }
+  /* 3 lámina industrial de junta alzada (el atlas cubre 14 m: una junta cada 44 cm; la fila, 4 m), con chorreras y alguna claraboya */
+  c.fillStyle = '#f0f0f0'; c.fillRect(0, 3 * B, S, B); for (let x = 0; x < S; x += 32) { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, 3 * B, 3, B); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + 3, 3 * B, 3, B); if (R() < .3) { c.fillStyle = `rgba(0,0,0,${.04 + R() * .08})`; c.fillRect(x, 3 * B, 32, B); } }
+  vuelta(R => { for (let k = 0; k < 30; k++) { const x = R() * S, y = 3 * B + R() * B, l = 40 + R() * 120, g = c.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, 'rgba(60,50,40,0)'); g.addColorStop(.4, `rgba(60,50,40,${.08 + R() * .12})`); g.addColorStop(1, 'rgba(60,50,40,0)'); c.fillStyle = g; c.fillRect(x, y, 8 + R() * 22, l); } }, 3 * B, 787);
+  for (let x = 224; x < S; x += 352) { c.fillStyle = 'rgba(210,235,245,.75)'; c.fillRect(x + 6, 3 * B + 48, 52, B - 96); }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }

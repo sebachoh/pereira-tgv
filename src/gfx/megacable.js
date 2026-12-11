@@ -42,18 +42,40 @@ export function buildMegacable() {
     const arm = new THREE.Mesh(new THREE.BoxGeometry(.7, .55, CABLE.gauge * 2 + 1.6), mSt); arm.position.set(x, top + .1, -y); arm.rotation.y = yaw; arm.castShadow = true; tw.add(arm);
     for (const sd of [1, -1]) { const sx = x + Math.sin(yaw) * CABLE.gauge * sd, sy = y - Math.cos(yaw) * CABLE.gauge * sd, sh = new THREE.Mesh(new THREE.BoxGeometry(4.4, .4, .3), mSt); sh.position.set(sx, hz[k] + .28, -sy); sh.rotation.y = yaw; tw.add(sh); } }
   g.add(mergeStatic(tw));
-  /* estaciones: caja metálica clara sobre pilotes de concreto, como las de verdad */
-  const tPan = tex(256, 256, (c, w, h) => { c.fillStyle = '#cfd2d4'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { c.fillStyle = `rgba(${x % 32 ? '255,255,255' : '60,66,72'},.1)`; c.fillRect(x, 0, 16, h); c.fillStyle = 'rgba(40,44,48,.28)'; c.fillRect(x, 0, 1.5, h); } c.fillStyle = '#2b3036'; c.fillRect(0, h - 30, w, 30); c.fillStyle = 'rgba(0,0,0,.15)'; c.fillRect(0, 0, w, 4); }); tPan.wrapS = THREE.RepeatWrapping;
-  const mPan = new THREE.MeshStandardMaterial({ map: tPan, roughness: .55, metalness: .35 }), mConc = new THREE.MeshStandardMaterial({ color: 0xb4b1a8, roughness: .9 }), Bx = new Geo(), Cn = new Geo();
+  /* Estaciones, como la de Olaya Herrera en Street View: caja blanca de paneles con una ventana corrida, levantada sobre pilotes
+     redondos de concreto; por el lado del cable, la bahía abierta y oscura con la polea motriz roja a la vista. */
+  const panel = (win, base) => tex(256, 256, (c, w, h) => { c.fillStyle = base || '#eceeee'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(60,70,80,.06)'; for (let k = 0; k < 40; k++) c.fillRect((k * 53) % w, (k * 97) % h, 64, 51);
+    c.strokeStyle = 'rgba(70,78,88,.4)'; c.lineWidth = 1.3; for (let x = 0; x <= w; x += 64) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 0; y <= h; y += 51.2) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    if (win) { c.fillStyle = '#1f2a33'; c.fillRect(0, 100, w, 34); c.fillStyle = 'rgba(150,195,225,.4)'; c.fillRect(0, 100, w, 13); c.fillStyle = '#dfe2e3'; for (let x = 0; x < w; x += 42.7) c.fillRect(x, 100, 3, 34); }
+    c.fillStyle = '#3a4048'; c.fillRect(0, h - 9, w, 9); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0, 0, w, 4); });
+  const tPan = panel(false), tWin = panel(true), tPanG = panel(false, '#1f8f74'), tWinG = panel(true, '#1f8f74'); tPan.wrapS = tWin.wrapS = tPanG.wrapS = tWinG.wrapS = THREE.RepeatWrapping;
+  /* la estación Terminal es otra cosa (Street View, Carrera 20): revestimiento verde sobre grandes machones rectangulares de concreto */
+  const mPanG = new THREE.MeshStandardMaterial({ map: tPanG, roughness: .6, metalness: .2 }), mWinG = new THREE.MeshStandardMaterial({ map: tWinG, roughness: .6, metalness: .2 }), BxG = new Geo(), BwG = new Geo();
+  const mPan = new THREE.MeshStandardMaterial({ map: tPan, roughness: .6, metalness: .12 }), mWin = new THREE.MeshStandardMaterial({ map: tWin, roughness: .6, metalness: .12 }), mConc = new THREE.MeshStandardMaterial({ color: 0xb4b1a8, roughness: .9 });
+  const mDark = new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: .8 }), mRed = new THREE.MeshStandardMaterial({ color: 0xc8231f, roughness: .45, metalness: .3 }), Bx = new Geo(), Bw = new Geo(), Cn = new Geo(), Dk = new Geo(), fit = new THREE.Group();
+  const pile = (x, y, z0, z1, r, yaw, sq) => { const c = new THREE.Mesh(sq ? new THREE.BoxGeometry(r * 3.4, z1 - z0, r * 2.2) : new THREE.CylinderGeometry(r, r, z1 - z0, 16), mConc); c.position.set(x, (z0 + z1) / 2, -y); if (sq) c.rotation.y = yaw; c.castShadow = true; fit.add(c); };
   for (const s of MEGA.stations) { let P = s.P.slice(); let ar = 0; for (let k = 0; k < P.length; k++) { const q = P[(k + 1) % P.length]; ar += P[k][0] * q[1] - q[0] * P[k][1]; } if (ar < 0) P.reverse();
-    const zg = Math.max(...P.map(p => gz(p[0], p[1]))), zb = Math.min(...P.map(p => gz(p[0], p[1]))) - 1.5, zf = zg + 4.6, zt = zg + 11.6; let cum = 0, bestL = 0, bk = 0;
-    for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); Bx.wall(a, b, zf, zt, cum / 6, 0, (cum + l) / 6, 1); cum += l; if (l > bestL) { bestL = l; bk = k; } Cn.box(a[0] + (b[0] - a[0]) * .08, a[1] + (b[1] - a[1]) * .08, (zb + zf) / 2, .8, .8, zf - zb, Math.atan2(b[1] - a[1], b[0] - a[0])); }
+    const verde = /Terminal/.test(s.n), zg = Math.max(...P.map(p => gz(p[0], p[1]))), zb = Math.min(...P.map(p => gz(p[0], p[1]))) - 1.5, zf = zg + 4.6, zt = zg + 11.6, cx = P.reduce((a, p) => a + p[0], 0) / P.length, cy = P.reduce((a, p) => a + p[1], 0) / P.length; let cum = 0, bestL = 0, bk = 0;
+    /* hacia dónde sale el cable: por ese lado (o por los dos, en una estación de paso) va la bahía abierta */
+    const outs = [s.k - 1, s.k + 1].filter(k => k >= 0 && k < n).map(k => { const dx = L[k][0] - L[s.k][0], dy = L[k][1] - L[s.k][1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; }), bay = new Set();
+    for (const d of outs) { let bb = -1, bd = .5; for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dot = (b[1] - a[1]) / l * d[0] - (b[0] - a[0]) / l * d[1]; if (l > 5 && dot > bd) { bd = dot; bb = k; } } if (bb >= 0) bay.add(bb); }
+    for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ex = (b[0] - a[0]) / (l || 1), ey = (b[1] - a[1]) / (l || 1);
+      (l > 9 && !bay.has(k) ? (verde ? BwG : Bw) : (verde ? BxG : Bx)).wall(a, b, zf, zt, cum / 6, 0, (cum + l) / 6, 1); cum += l; if (l > bestL && !bay.has(k)) { bestL = l; bk = k; }
+      /* pilotes: uno metido en cada esquina y los intermedios cada 8 m como mucho */
+      const m = Math.max(1, Math.round(l / 8)); for (let q = 0; q < m; q++) { const f = q / m, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f; pile(x + (cx - x) * .09, y + (cy - y) * .09, zb, zf, q ? .5 : .62, Math.atan2(ey, ex), verde); }
+      if (bay.has(k)) { const bw = Math.min(l * .78, 11), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, nx = ey, ny = -ex, o = .12;   /* vano oscuro y, asomando bajo él, la polea */
+        Dk.quad([mx - ex * bw / 2 + nx * o, my - ey * bw / 2 + ny * o, zf + .35], [mx + ex * bw / 2 + nx * o, my + ey * bw / 2 + ny * o, zf + .35], [mx + ex * bw / 2 + nx * o, my + ey * bw / 2 + ny * o, zt - 1.3], [mx - ex * bw / 2 + nx * o, my - ey * bw / 2 + ny * o, zt - 1.3], 0, 0, 1, 1);
+        const wx = mx + nx * 1.5, wy = my + ny * 1.5, wz = zg + 9.4, wheel = new THREE.Mesh(new THREE.TorusGeometry(2.25, .2, 8, 30).rotateX(Math.PI / 2), mRed); wheel.position.set(wx, wz, -wy); wheel.castShadow = true; fit.add(wheel);
+        for (let q = 0; q < 3; q++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(4.4, .12, .2), mRed); sp.position.set(wx, wz, -wy); sp.rotation.y = q * Math.PI / 3; fit.add(sp); }
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, 1.5, 12), mSt); hub.position.set(wx, wz + .6, -wy); fit.add(hub);
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(bw + 1, .5, 4.2), mSt); beam.position.set(mx + nx * 1.4, wz + 1.55, -(my + ny * 1.4)); beam.rotation.y = Math.atan2(ey, ex); beam.castShadow = true; fit.add(beam);
+        for (const sd of [-1, 1]) pile(mx + ex * (bw / 2 + .2) * sd + nx * 3.1, my + ey * (bw / 2 + .2) * sd + ny * 3.1, zb, wz + 1.3, .7, Math.atan2(ey, ex) + Math.PI / 2, verde); } }
     Cn.poly(P, zf, false); Cn.poly(P, zt, true); Cn.poly(P, zg + .15, true);
     /* rótulo en el lado más largo */
     const a = P[bk], b = P[(bk + 1) % P.length], l = bestL, ex = (b[0] - a[0]) / l, ey = (b[1] - a[1]) / l, mx = (a[0] + b[0]) / 2 + ey * .12, my = (a[1] + b[1]) / 2 - ex * .12, sw = Math.min(l * .8, 13);
     const ts = tex(1024, 128, (c, w, h) => { c.fillStyle = '#0f6b3c'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.font = '700 70px "Barlow Condensed","Arial Narrow",sans-serif'; c.fillText('MEGACABLE · ' + s.n.toUpperCase(), w / 2, h / 2 + 4, w - 40); });
-    const sg = new Geo(); sg.quad([mx - ex * sw / 2, my - ey * sw / 2, zt - 2.6], [mx + ex * sw / 2, my + ey * sw / 2, zt - 2.6], [mx + ex * sw / 2, my + ey * sw / 2, zt - 1.0], [mx - ex * sw / 2, my - ey * sw / 2, zt - 1.0], 0, 0, 1, 1); g.add(sg.mesh(new THREE.MeshStandardMaterial({ map: ts, roughness: .6 }), false)); }
-  g.add(Bx.mesh(mPan)); g.add(Cn.mesh(mConc));
+    const sg = new Geo(); sg.quad([mx - ex * sw / 2, my - ey * sw / 2, zt - 2.1], [mx + ex * sw / 2, my + ey * sw / 2, zt - 2.1], [mx + ex * sw / 2, my + ey * sw / 2, zt - .7], [mx - ex * sw / 2, my - ey * sw / 2, zt - .7], 0, 0, 1, 1); g.add(sg.mesh(new THREE.MeshStandardMaterial({ map: ts, roughness: .6 }), false)); }
+  g.add(Bx.mesh(mPan)); if (Bw.idx.length) g.add(Bw.mesh(mWin)); if (BxG.idx.length) g.add(BxG.mesh(mPanG)); if (BwG.idx.length) g.add(BwG.mesh(mWinG)); g.add(Cn.mesh(mConc)); if (Dk.idx.length) g.add(Dk.mesh(mDark, false)); g.add(mergeStatic(fit));
   /* cabinas */
   const N = Math.floor(2 * len / CABLE.gap), im = CABLE.cabins = new THREE.InstancedMesh(cabinGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4, metalness: .3, envMapIntensity: .8 }), N); im.frustumCulled = false; im.castShadow = true; g.add(im);
   G.scene.add(g); updateMegacable(0);

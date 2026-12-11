@@ -87,6 +87,7 @@ export function buildTrack() {
   for (let k = 1; k < NS - 1; k++) if (URB[k - 1] && URB[k + 1]) URB[k] = 1;
   const openAt = (s, r) => { for (let k = Math.max(0, Math.floor((s - r) / STEP)); k <= Math.min(NS - 1, Math.ceil((s + r) / STEP)); k++) OPEN[k] = 1; };
   for (const c of T.kept || []) openAt(c.s, c.hw + 5); for (const st of T.ST) openAt(st.s, 128);
+  for (let k = 0; k < NS; k++) if (T.FOSO[SI[k]]) OPEN[k] = 1;   /* en el foso el cerramiento son sus muros (gfx/foso.js) */
   const BEDN = [[-3.1, -1.0, .262, 0], [-3.1, -.28, .264, 0], [-2.82, -.28, .286, 0], [-2.72, -.62, .294, .6], [-1.85, -.2, .36, 1], [1.85, -.2, .64, 1], [2.72, -.62, .706, .6], [2.82, -.28, .714, 0], [3.1, -.28, .736, 0], [3.1, -1.0, .738, 0]];
   const bedColN = (k, q, col) => { if (q > 2 && q < 7) col.push(1, 1, 1); else col.push(1.5, 1.47, 1.4); };
   const tFence = tex(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(58,84,70,.95)'; c.lineWidth = 2; for (let k = -h; k < w + h; k += 13) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + h, h); c.moveTo(k, h); c.lineTo(k + h, 0); c.stroke(); } c.fillStyle = '#b4b1a6'; c.fillRect(0, 0, 24, h); c.fillStyle = '#3a5446'; c.fillRect(w - 7, 0, 7, h); c.fillRect(24, 0, w - 24, 7); });
@@ -102,7 +103,9 @@ export function buildTrack() {
     { const g = strip(k0, k1, RAILS, () => true, 1, false, (k, q, col) => { const c = (q % 6 === 2 || q % 6 === 3) ? steel : rust; col.push(c[0], c[1], c[2]); }); if (g) { g.deleteAttribute('uv'); add(g, mRail); } }
     add(strip(k0, k1, DECK.map((p, q) => [p[0], p[1], (q % 2) * .5, 1, p[4]]), k => kind(k) === 1, 4, true), mConc, true);
     /* túnel: solera aparte (va con la vía en placa), hastiales y bóveda */
-    add(strip(k0, k1, TUBE.map((p, q) => [p[0], p[1], q / (TUBE.length - 1), 0]), k => kind(k) === 2, 4.8, false), mLining, true);
+    add(strip(k0, k1, TUBE.map((p, q) => [p[0], p[1], q / (TUBE.length - 1), 0]), k => kind(k) === 2 && !T.FOSO[SI[k]], 4.8, false), mLining, true);   /* el cajón del foso tiene su propia sección */
+    /* falso túnel: en los primeros 40 m tras cada boca, donde hay poca tierra encima, la bóveda lleva por fuera su cáscara de concreto */
+    add(strip(k0, k1, TUBE.map((p, q) => [p[0] * 1.1, p[1] + (p[1] > 1 ? .45 : 0), q / (TUBE.length - 1) * 3, 0]).reverse(), k => kind(k) === 2 && !T.FOSO[SI[k]] && T.TUNS.some(r => SI[k] - r[0] < 9 || r[1] - SI[k] < 9), 4.8, false), mConc, true);
     add(strip(k0, k1, [[-4.25, -.2, 0, 0], [-2.75, -.2, .2, 0], [-2.75, -.42, .25, 0, 1], [2.75, -.42, .75, 0, 1], [2.75, -.2, .8, 0], [4.25, -.2, 1, 0]], k => kind(k) === 2, 4.8, true), mConc);
   }
   /* pilas de viaducto: fuste y cabecero */
@@ -138,6 +141,7 @@ function buildTunnels(group, mConc) {
   const gPortal = new THREE.ExtrudeGeometry(sh, { depth: 1.4, bevelEnabled: false }), gCap = new THREE.BoxGeometry(15, .5, 2.0);
   { const uv = gPortal.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) / 4, uv.getY(k) / 4); }
   for (const r of T.TUNS) {
+    if (r.foso) continue;   /* cajón bajo la calle: sin boca de ladera; sus dinteles y sus luces van con el foso */
     for (const [i, dir] of [[r[0], 1], [r[1], -1]]) {
       const m = new THREE.Mesh(gPortal, mConc); m.position.set(X[i], Z[i] + RAIL, -Y[i]); m.rotation.y = Math.PI - YAW[i] + (dir < 0 ? Math.PI : 0); m.translateZ(-.7); m.castShadow = true; m.receiveShadow = true; group.add(m);
       const c = new THREE.Mesh(gCap, mConc); c.position.set(X[i], Z[i] + RAIL + 10.1, -Y[i]); c.rotation.y = m.rotation.y; c.castShadow = true; group.add(c);
@@ -157,13 +161,21 @@ function buildStations(root, mConc, mSteel) {
     c.fillStyle = '#f2f0e8'; c.fillRect(0, 0, w * .035, h); c.fillStyle = '#e8bf2e'; c.fillRect(w * .075, 0, w * .075, h); c.fillStyle = 'rgba(120,90,0,.35)'; for (let y = 4; y < h; y += 10) for (let x = w * .08; x < w * .145; x += 9) c.fillRect(x, y, 4, 4); });
   const mPlat = new THREE.MeshStandardMaterial({ map: tPlat, roughness: .8, envMapIntensity: .3 }), mRoof = new THREE.MeshStandardMaterial({ color: 0x3c4046, roughness: .45, metalness: .5 }), mFascia = new THREE.MeshStandardMaterial({ color: 0xb8173f, roughness: .45, metalness: .2 }), mWhite = new THREE.MeshStandardMaterial({ color: 0xe9eaec, roughness: .5, metalness: .3 }), mWood = new THREE.MeshStandardMaterial({ color: 0x8a5a34, roughness: .7 });
   const mLamp = new THREE.MeshBasicMaterial({ color: 0xfff2d0 });
+  /* andén de la estación de salida (estacion.js pone lo demás): asfalto, bordillo claro, línea blanca y banda podotáctil */
+  const tPlat0 = tex(1024, 512, (c, w, h) => { const u = m => m / 5.72 * w; c.fillStyle = '#7d7f82'; c.fillRect(0, 0, w, h); speckle(c, 0, 0, w, h, 9000, ['rgba(28,28,30,.22)', 'rgba(150,150,150,.16)', 'rgba(96,92,86,.2)'], 1, 4);
+    for (let k = 0; k < 7; k++) { c.fillStyle = `rgba(${k % 2 ? '30,30,32' : '120,118,112'},.10)`; c.beginPath(); c.ellipse(u(1.6) + Math.random() * u(3.6), Math.random() * h, 60 + Math.random() * 130, 30 + Math.random() * 70, Math.random() * 3, 0, 7); c.fill(); }
+    c.fillStyle = '#cfccc3'; c.fillRect(0, 0, u(.34), h); speckle(c, 0, 0, u(.34), h, 500, ['rgba(90,86,80,.16)', 'rgba(250,248,240,.25)'], 1, 3); c.fillStyle = 'rgba(60,58,54,.5)'; for (let y = 0; y < h; y += h / 3) c.fillRect(0, y, u(.34), 2); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(u(.34), 0, 2, h);
+    c.fillStyle = '#f1efe6'; c.fillRect(u(.44), 0, u(.1), h); c.fillStyle = '#e4e0d2'; c.fillRect(u(.86), 0, u(.42), h); c.fillStyle = 'rgba(120,112,92,.55)'; for (let y = 5; y < h; y += 11) for (let x = u(.88); x < u(1.27); x += 11) { c.beginPath(); c.arc(x + 3, y, 3.1, 0, 7); c.fill(); } c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(u(.86) - 2, 0, 2, h); c.fillRect(u(1.28), 0, 2, h);
+    c.fillStyle = '#a9a69e'; c.fillRect(u(5.5), 0, u(.22), h); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(u(5.5) - 2, 0, 2, h); }), mPlat0 = new THREE.MeshStandardMaterial({ map: tPlat0, roughness: .85, envMapIntensity: .25 });
   const k2 = i => Math.round(i * 10 / STEP), stripI = (i0, i1, PR, m, cast, flat, vLen) => { const g = strip(k2(i0), k2(i1), PR, () => true, vLen || 3, flat); const o = new THREE.Mesh(g, m); o.castShadow = !!cast; o.receiveShadow = true; o.matrixAutoUpdate = false; group.add(o); };
   const gCol = new THREE.CylinderGeometry(.11, .11, 1, 10), gSeat = new THREE.BoxGeometry(1.8, .07, .5), gBack = new THREE.BoxGeometry(1.8, .45, .06), gLeg = new THREE.BoxGeometry(.06, .45, .45), gLamp = new THREE.BoxGeometry(1.2, .06, .16);
   const put = (g, m, x, y, z, yaw, sx, sy, sz, cast) => { const o = new THREE.Mesh(g, m); o.position.set(x, z, -y); o.rotation.y = -yaw; if (sx) o.scale.set(sx, sy, sz); o.castShadow = !!cast; o.receiveShadow = true; group.add(o); return o; };
   for (const st of T.ST) {
     const i0 = Math.max(1, st.i - 11), i1 = Math.min(n - 2, st.i + 11), a0 = Math.max(i0, st.i - 7), a1 = Math.min(i1, st.i + 7);
-    stripI(i0, i1, [[1.98, PH, 0, 0], [7.7, PH, 1, 0]], mPlat, false, false, 3);
+    const salida = st === T.ST[0];
+    stripI(i0, i1, [[1.98, PH, 0, 0], [7.7, PH, 1, 0]], salida ? mPlat0 : mPlat, false, false, 3);
     stripI(i0, i1, [[1.98, -1.3, 0, 0], [1.98, PH, .5, 0, 1], [7.7, PH, .5, 0], [7.7, -1.8, 1, 0]], mConc, true, true, 4);
+    if (salida) { root.add(mergeStatic(group)); group = new THREE.Group(); continue; }   /* la de salida se viste en estacion.js, al estilo de la SNCF */
     /* marquesina: losa fina inclinada hacia atrás con frente carmín */
     stripI(a0, a1, [[8.3, 4.2, 1, 0], [2.5, 4.62, 0, 0], [2.5, 4.8, 0, 0], [8.3, 4.38, 1, 0], [8.3, 4.2, 1, 0]], mRoof, true, true);
     stripI(a0, a1, [[2.46, 4.5, 0, 0], [2.46, 4.86, 1, 0]], mFascia, false, true);

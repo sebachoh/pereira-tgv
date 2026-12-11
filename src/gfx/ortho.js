@@ -29,16 +29,19 @@ vec4 orthoAt(vec2 w) {
   float a = a0 + a1; return vec4((c0 * a0 + c1 * a1) / max(a, 0.0001), a);
 }`;
 
-/* Hace que un material tome la foto donde la haya. modo 0: en toda su superficie · 1: solo en las caras horizontales (cubiertas). */
-export function orthoPatch(mat, modo, k) {
+/* Hace que un material tome la foto donde la haya. modo 0: en toda su superficie · 1: solo en las caras horizontales (cubiertas).
+   det: de cerca, la textura propia del material (tejas, láminas) modula la foto para que no se vea borrosa.
+   cerca: [r0, r1] en metros desde el punto de interés: dentro de r0 la foto no se pone y entra poco a poco hasta r1 (así las
+   cubiertas de alrededor del tren son tejados modelados y la foto queda para lo lejano). */
+export function orthoPatch(mat, modo, k, det, cerca) {
   const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey();
   mat.onBeforeCompile = (sh, r) => {
     prev.call(mat, sh, r); Object.assign(sh.uniforms, ORTHO.uni);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOrW;').replace('#include <project_vertex>', '#include <project_vertex>\nvOrW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n  { vec4 oc = orthoAt(vOrW.xz);${modo ? ' vec3 on = normalize(cross(dFdx(vOrW), dFdy(vOrW))); oc.a *= step(0.7, abs(on.y));' : ''} diffuseColor.rgb = mix(diffuseColor.rgb, oc.rgb, oc.a * ${k.toFixed(2)}); }`);
+      .replace('#include <color_fragment>', `#include <color_fragment>\n  { vec4 oc = orthoAt(vOrW.xz);${modo ? ' vec3 on = normalize(cross(dFdx(vOrW), dFdy(vOrW))); oc.a *= step(0.7, abs(on.y));' : ''} ${cerca ? ` oc.a *= smoothstep(${cerca[0].toFixed(1)}, ${cerca[1].toFixed(1)}, distance(vOrW.xz, uOrF.xy));` : ''} ${det ? ' float od = clamp(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) / 0.30, 0.72, 1.3); oc.rgb *= mix(od, 1.0, smoothstep(30.0, 150.0, length(vViewPosition)));' : ''} diffuseColor.rgb = mix(diffuseColor.rgb, oc.rgb, oc.a * ${k.toFixed(2)}); }`);
   };
-  mat.customProgramCacheKey = () => pk + '|foto' + modo + k; mat.needsUpdate = true;
+  mat.customProgramCacheKey = () => pk + '|foto' + modo + k + (det ? 'd' : '') + (cerca ? 'c' + cerca.join('-') : ''); mat.needsUpdate = true;
 }
 
 export function initOrtho() {
@@ -62,7 +65,7 @@ export function setOrtho(on, key, test) {
   if (!ORTHO.on) ORTHO.uni.uOrOn.value = 0;
 }
 
-let active = 0; const ready = [], SRC = new THREE.Texture(), POS = new THREE.Vector2();
+let active = 0, frame = 0; const ready = [], SRC = new THREE.Texture(), POS = new THREE.Vector2();
 
 function testTile(z, tx, ty) {   /* tesela de prueba: damero con su número, para comprobar el encaje sin gastar cuota */
   const c = new OffscreenCanvas(TS, TS), g = c.getContext('2d'); g.fillStyle = (tx + ty) & 1 ? '#7f9361' : '#a59a80'; g.fillRect(0, 0, TS, TS);
@@ -106,12 +109,12 @@ export function updateOrtho(fx, fy) {
     const a = A.pend[A.pend.length - 1], b = B.pend[B.pend.length - 1]; if (!a && !b) break;
     const L = !a || (b && b[0] <= a[0]) ? B : A, p = L.pend.pop(); if (L.load[p[1]] || L.tile[p[1]] !== p[2] + '/' + p[3]) continue; ask(L, p[1], p[2], p[3]);
   }
-  /* subir a la tarjeta gráfica: pocas por fotograma, y los niveles de detalle se rehacen una vez por mosaico */
-  const batch = []; while (ready.length && batch.length < 5) { const t = ready.shift(); if (t.L.tile[t.s] !== t.id) { t.bmp.close(); continue; } batch.push(t); }
-  batch.forEach((t, q) => {
-    const L = t.L; L.tex.generateMipmaps = !batch.some((o, p) => p > q && o.L === L);
-    SRC.image = t.bmp; G.renderer.copyTextureToTexture(POS.set((t.s % L.n) * TS, ((t.s / L.n) | 0) * TS), SRC, L.tex); t.bmp.close();
-    L.val[t.s] = 255; L.load[t.s] = 3; L.vt.needsUpdate = true; ORTHO.stat.done++;
-  });
-  for (const L of ORTHO.L) L.tex.generateMipmaps = true;
+  /* subir a la tarjeta gráfica: pocas por fotograma; los niveles de detalle del mosaico se rehacen de vez en cuando, no con cada tesela */
+  frame++; let up = 0;
+  while (ready.length && up < 3) { const t = ready.shift(), L = t.L; if (L.tile[t.s] !== t.id) { t.bmp.close(); continue; }
+    L.tex.generateMipmaps = false; SRC.image = t.bmp; G.renderer.copyTextureToTexture(POS.set((t.s % L.n) * TS, ((t.s / L.n) | 0) * TS), SRC, L.tex); L.tex.generateMipmaps = true; t.bmp.close();
+    L.val[t.s] = 255; L.load[t.s] = 3; L.vt.needsUpdate = true; L.dirty = true; ORTHO.stat.done++; up++; }
+  for (const L of ORTHO.L) if (L.dirty && (frame - (L.mipAt || 0) >= 12 || (!ready.length && !active))) {
+    const gl = G.renderer.getContext(), pr = G.renderer.properties.get(L.tex); if (!pr.__webglTexture) continue;
+    G.renderer.state.bindTexture(gl.TEXTURE_2D, pr.__webglTexture); gl.generateMipmap(gl.TEXTURE_2D); G.renderer.state.unbindTexture(); L.dirty = false; L.mipAt = frame; }
 }

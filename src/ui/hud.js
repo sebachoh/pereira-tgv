@@ -82,8 +82,9 @@ const v = new THREE.Vector3();
 export function drawLabels(ctx, cam3, cam, Wd, Hd, peaksOk) {
   const boxes = []; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   const hidden = l => { const dx = l[1] - cam.x, dy = l[2] - cam.y, dz = l[4] - cam.z, D = Math.hypot(dx, dy); for (let q = 1; q <= 18; q++) { const t = q * 700 / D; if (t > .96) break; if (gz(cam.x + dx * t, cam.y + dy * t) > cam.z + dz * t + 25) return true; } return false; };
+  const alto = cam.z - gz(cam.x, cam.y), hf = clamp(alto / 45, .32, 1);   /* a ras de calle los rótulos lejanos se amontonan tras los edificios */
   for (const l of M.labels) {
-    const k = l[3], K = LK[k], d = Math.hypot(l[1] - cam.x, l[2] - cam.y); if (d > K.r || (k === 3 && (d < 2500 || !peaksOk || hidden(l)))) continue;
+    const k = l[3], K = LK[k], d = Math.hypot(l[1] - cam.x, l[2] - cam.y); if (d > K.r * (k === 0 || k === 3 ? 1 : hf) || (k === 3 && (d < 2500 || !peaksOk || alto < 7 || hidden(l)))) continue;
     v.set(l[1], (k === 3 ? l[4] : gz(l[1], l[2])) + K.up, -l[2]).project(cam3); if (v.z > 1 || v.z < -1) continue; const x = (v.x * .5 + .5) * Wd, y = (-v.y * .5 + .5) * Hd; if (x < 40 || x > Wd - 40 || y < 60 || y > Hd - 40) continue;
     ctx.font = K.w + K.fs + 'px "Barlow Condensed","Arial Narrow",sans-serif'; const t = k === 0 ? l[0].toUpperCase() : k === 3 ? '▲ ' + l[0] + ' · ' + fmt(l[4]) + ' m' : l[0], w = ctx.measureText(t).width / 2 + 5;
     if (x - w < 4 || x + w > Wd - 4) continue; if (boxes.some(b => Math.abs(b[0] - x) < b[2] + w && Math.abs(b[1] - y) < 15)) continue; boxes.push([x, y, w]);
