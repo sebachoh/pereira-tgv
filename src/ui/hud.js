@@ -19,19 +19,26 @@ function whereNow() {
   for (const l of M.labels) { if (l[3] > 1) continue; const d = Math.hypot(l[1] - P.x, l[2] - P.y); if (l[3] === 0) { if (d < cd) { cd = d; cn = l; } } else if (d < bd) { bd = d; bn = l; } }
   return bn ? [bn[0], cn && cd < 9000 ? short(cn[0]) : ''] : cn ? [short(cn[0]), cd > 2500 ? 'a ' + (cd / 1000).toFixed(1).replace('.', ',') + ' km' : ''] : ['', ''];
 }
-export function updateHud(warp) {
-  const V = Math.abs(S.v) * 3.6;
-  $('#spd').textContent = Math.round(V); $('#lim').textContent = Math.round(S.lim || 0); $('#lim').classList.toggle('over', !!S.over);
+/* lo mismo para la cámara suelta del modo libre: la calle con nombre más cercana, o el barrio, o la ciudad */
+function whereAt(x, y) {
+  let bn = null, bd = 1400, cn = null, cd = 1e9, sn = null, sd = 70;
+  for (const l of M.labels) { const d = Math.hypot(l[1] - x, l[2] - y); if (l[3] === 0) { if (d < cd) { cd = d; cn = l; } } else if (l[3] === 1) { if (d < bd) { bd = d; bn = l; } } else if (l[3] === 4 && d < sd) { sd = d; sn = l; } }
+  return sn ? [sn[0], bn ? bn[0] : cn && cd < 9000 ? short(cn[0]) : ''] : bn ? [bn[0], cn && cd < 9000 ? short(cn[0]) : ''] : cn ? [short(cn[0]), cd > 2500 ? 'a ' + (cd / 1000).toFixed(1).replace('.', ',') + ' km' : ''] : ['', ''];
+}
+/* libre: la cámara del modo libre ({ x, y, z, v, pie }) o nada; con ella el velocímetro, la altitud y el lugar son los suyos, no los del tren */
+export function updateHud(warp, libre) {
+  const V = Math.abs(libre ? libre.v : S.v) * 3.6;
+  $('#spd').textContent = Math.round(V); $('#lim').textContent = libre ? '–' : Math.round(S.lim || 0); $('#lim').classList.toggle('over', !libre && !!S.over);
   const g = (S.grade || 0) * 1000, up = g > 1.5, dn = g < -1.5;
   $('#grade').innerHTML = (up ? '↗ ' : dn ? '↘ ' : '→ ') + Math.abs(g).toFixed(0) + '<small> ‰ ' + (up ? 'subiendo' : dn ? 'bajando' : 'a nivel') + '</small>';
   $('#incl').style.transform = 'rotate(' + clamp(-g * .5, -30, 30) + 'deg)';
-  $('#alt').innerHTML = fmt(S.z) + '<small> m s. n. m.</small>';
+  $('#alt').innerHTML = fmt(libre ? libre.z : S.z) + '<small> m s. n. m.</small>';
   const nx = S.next; $('#next').innerHTML = S.atStation ? short(S.atStation.n) + '<small> en el andén</small>' : nx ? short(nx.st.n) + '<small> a ' + (nx.d > 950 ? (nx.d / 1000).toFixed(1).replace('.', ',') + ' km' : fmt(Math.max(0, nx.d)) + ' m') + '</small>' : 'Fin de la línea';
   $('#km').innerHTML = (S.s / 1000).toFixed(2).replace('.', ',') + '<small> de ' + (T.len / 1000).toFixed(1).replace('.', ',') + ' km</small>';
   $('#pwr').style.height = Math.round((S.thr || 0) * 100) + '%'; $('#brk').style.height = Math.round((S.emer ? 1 : S.brk || 0) * 100) + '%';
-  $('#mode').textContent = (S.auto ? 'Piloto automático' : S.over ? 'Exceso de velocidad: frenando' : 'Conduces tú') + (warp > 1 ? ' · ×' + warp : '');
-  $('#mode').classList.toggle('warn', !S.auto && !!S.over); $('#btnAuto').setAttribute('aria-pressed', S.auto);
-  const wn = whereNow(); $('#place').innerHTML = (wn[0] || '—') + (wn[1] ? '<small> ' + wn[1] + '</small>' : '');
+  $('#mode').textContent = libre ? (libre.pie ? 'Modo libre · a pie' : 'Modo libre · volando') : (S.auto ? 'Piloto automático' : S.over ? 'Exceso de velocidad: frenando' : 'Conduces tú') + (warp > 1 ? ' · ×' + warp : '');
+  $('#mode').classList.toggle('warn', !libre && !S.auto && !!S.over); $('#btnAuto').setAttribute('aria-pressed', S.auto);
+  const wn = libre ? whereAt(libre.x, libre.y) : whereNow(); $('#place').innerHTML = (wn[0] || '—') + (wn[1] ? '<small> ' + wn[1] + '</small>' : '');
   const st = S.atStation; $('#banner').hidden = !st; if (st) { $('#bnName').textContent = st.n; $('#bnSub').textContent = st.sub + ' · ' + fmt(st.z) + ' m'; }
   $('#dirTxt').textContent = 'hacia ' + short(T.ST[S.dir > 0 ? T.ST.length - 1 : 0].n);
 }
@@ -66,14 +73,17 @@ function drawProf() {
   const a = prof._X((S.s - S.dir * LEN) / 10), b = prof._X(S.s / 10), y = prof._Y(S.z);
   c.strokeStyle = '#e8334a'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(a, prof._Y(at(S.s - S.dir * LEN, Pt).z)); c.lineTo(b, y); c.stroke(); c.fillStyle = '#e8334a'; c.beginPath(); c.arc(b, y, 3.6, 0, TAU); c.fill();
 }
-export function drawMaps(cam) {
+export function drawMaps(cam, libre) {
   const c = mctx; c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, MS, MS); c.drawImage(mbg, 0, 0, MS, MS);
   at(S.s - S.dir * LEN, Pt); at(S.s, P);
   c.strokeStyle = '#fff'; c.lineWidth = 3.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(MX(Pt.x), MY(Pt.y)); c.lineTo(MX(P.x), MY(P.y)); c.stroke();
   const x = MX(cam.x), y = MY(cam.y), a = cam.yaw; c.fillStyle = 'rgba(255,217,138,.3)'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, 26, a - Math.PI / 2 - .5, a - Math.PI / 2 + .5); c.fill();
   c.fillStyle = '#ffd98a'; c.beginPath(); c.arc(MX(P.x), MY(P.y), 2.6, 0, TAU); c.fill();
+  if (libre) { c.fillStyle = '#7fd4ff'; c.strokeStyle = '#0a1210'; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill(); c.stroke(); }   /* la cámara suelta */
   drawProf();
 }
+/* el punto del mapa (en metros) que se ha tocado en el minimapa */
+export function miniClick(e) { const r = mini.getBoundingClientRect(); return [mox + clamp((e.clientX - r.left) / r.width, 0, 1) * MS / mk, moy + (1 - clamp((e.clientY - r.top) / r.height, 0, 1)) * MS / mk]; }
 export function profClick(e) { const r = prof.getBoundingClientRect(); return clamp((e.clientX - r.left - 6) / (r.width - 12), 0, 1); }
 
 /* nombres sobre el paisaje: 0 ciudad · 1 barrio o vereda · 2 lugar · 3 cumbre · 4 calle · 5 río */

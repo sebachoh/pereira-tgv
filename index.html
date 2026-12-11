@@ -10,13 +10,13 @@
 </head>
 <body>
 <div class="stage" id="stage">
-  <canvas id="view" tabindex="0" role="application" aria-label="Vista 3D de la línea Pereira–Manizales con un tren TGV M. W o flecha arriba acelera, S o flecha abajo frena, espacio freno de emergencia, flechas izquierda y derecha giran la cámara, Q y E la inclinan, Z y X acercan y alejan, C cambia de cámara, R invierte la marcha, T cambia el ritmo, N la hora, M los nombres, P piloto automático, B bocina, H ayuda."></canvas>
+  <canvas id="view" tabindex="0" role="application" aria-label="Vista 3D de la línea Pereira–Manizales con un tren TGV M. W o flecha arriba acelera, S o flecha abajo frena, espacio freno de emergencia, flechas izquierda y derecha giran la cámara, Q y E la inclinan, Z y X acercan y alejan, C cambia de cámara, V suelta la cámara del tren para recorrer el mapa en modo libre (W A S D mueven, Q y E suben y bajan, las flechas giran, G a pie), R invierte la marcha, T cambia el ritmo, N la hora, M los nombres, P piloto automático, B bocina, H ayuda."></canvas>
   <canvas id="overlay" aria-hidden="true"></canvas>
   <div id="loading"><div class="ld"><p class="kicker">Ferrocarril de Caldas · Risaralda y Caldas</p><h1>Pereira en <em>TGV&nbsp;M</em></h1><p id="loadMsg">Cargando el mapa…</p><div class="bar"><i id="loadBar"></i></div></div></div>
 
   <div class="hud tl">
     <div class="seg" id="views" role="group" aria-label="Cámara">
-      <button type="button" data-v="chase" aria-pressed="true">Detrás</button><button type="button" data-v="cab" aria-pressed="false">Cabina</button><button type="button" data-v="aerial" aria-pressed="false">Aérea</button><button type="button" data-v="side" aria-pressed="false">Lateral</button><button type="button" data-v="seat" aria-pressed="false">Pasajero</button>
+      <button type="button" data-v="chase" aria-pressed="true">Detrás</button><button type="button" data-v="cab" aria-pressed="false">Cabina</button><button type="button" data-v="aerial" aria-pressed="false">Aérea</button><button type="button" data-v="side" aria-pressed="false">Lateral</button><button type="button" data-v="seat" aria-pressed="false">Pasajero</button><button type="button" data-v="free" aria-pressed="false" title="Suelta la cámara del tren y recorre el mapa volando o a pie (tecla V)">Libre</button>
     </div>
     <button type="button" class="hchip" id="btnTod"><span>Mañana</span></button>
     <button type="button" class="hchip" id="btnNames" aria-pressed="true">Nombres</button>
@@ -27,7 +27,7 @@
     <button type="button" class="hchip" id="btnFoto" aria-pressed="false" aria-expanded="false" aria-controls="foto" title="Foto aérea real de Pereira">Foto aérea</button>
     <button type="button" class="hchip" id="btnHelp" aria-expanded="false" aria-controls="help">Mandos</button>
   </div>
-  <div class="hud tr"><canvas id="mini" width="336" height="336" role="img" aria-label="Mapa de la línea con la posición del tren"></canvas></div>
+  <div class="hud tr"><canvas id="mini" width="336" height="336" role="img" aria-label="Mapa de la línea con la posición del tren. Un toque lleva allí la cámara en modo libre." title="Toca el mapa para ir allí en modo libre"></canvas></div>
 
   <div class="hud bl">
     <div class="glass speedo">
@@ -52,7 +52,7 @@
   </div>
   <div class="glass" id="banner" hidden><div id="bnName"></div><div id="bnSub"></div></div>
   <div class="glass" id="flash" role="status" hidden></div>
-  <div class="glass" id="focusHint" hidden>Haz clic en la vista para conducir con el teclado</div>
+  <div class="glass" id="focusHint" hidden>Haz clic en la vista para usar el teclado</div>
   <div class="touch"><button type="button" id="tThr" aria-label="Acelerar">Acelerar</button><button type="button" id="tBrk" aria-label="Frenar">Frenar</button></div>
   <div class="attr">Mapa © colaboradores de OpenStreetMap · alturas de Pereira: IGAC y AMCO, cartografía 1:1.000 (2021) · relieve: Terrain Tiles (Mapzen/AWS) · línea ficticia</div>
 
@@ -66,7 +66,11 @@
       <div><dt><kbd>←</kbd><kbd>→</kbd><kbd>A</kbd><kbd>D</kbd></dt><dd>Girar la cámara (o arrastrar)</dd></div>
       <div><dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Subir y bajar la cámara</dd></div>
       <div><dt><kbd>Z</kbd><kbd>X</kbd></dt><dd>Acercar y alejar (o la rueda)</dd></div>
-      <div><dt><kbd>C</kbd><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Cámaras: detrás, cabina, aérea, lateral, pasajero</dd></div>
+      <div><dt><kbd>C</kbd><kbd>1</kbd>–<kbd>6</kbd></dt><dd>Cámaras: detrás, cabina, aérea, lateral, pasajero, libre</dd></div>
+      <div><dt><kbd>V</kbd></dt><dd>Modo libre: soltar la cámara del tren y recorrer el mapa</dd></div>
+      <div class="sub"><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>En modo libre: avanzar, retroceder y moverse de lado (la rueda empuja)</dd></div>
+      <div class="sub"><dt><kbd>Q</kbd><kbd>E</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>En modo libre: subir, bajar y girar (o arrastrar para mirar)</dd></div>
+      <div class="sub"><dt><kbd>Mayús</kbd><kbd>G</kbd></dt><dd>En modo libre: ir más rápido · a pie o volando</dd></div>
       <div><dt><kbd>L</kbd></dt><dd>Ver los lugares de Pereira, uno tras otro</dd></div>
       <div><dt><kbd>T</kbd></dt><dd>Ritmo del viaje ×1 a ×4</dd></div>
       <div><dt><kbd>N</kbd><kbd>M</kbd><kbd>B</kbd><kbd>P</kbd></dt><dd>Hora, nombres, bocina, piloto automático</dd></div>
