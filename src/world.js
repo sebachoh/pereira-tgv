@@ -67,6 +67,9 @@ export function gzDraw(x, y) {
    un paso a nivel nunca baja tanto) */
 /* una explanada que rebaja el terreno para sus propias calles (calles: true; el intercambiador de la calle 17, glorieta.js) no cuenta */
 export const enTrinchera = (x, y) => { const z0 = gzRaw(x, y); if (z0 - gz(x, y) <= 3) return false; const P = W.pads; if (P) for (let k = 0; k < P.length; k++) { const p = P[k]; if (p.calles && x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1) return z0 - gzVia(x, y) > 3; } return true; };
+/* lo que la vía ha rebajado el relieve en (x, y): en una explanada con calles propias (la avenida de La Popa, popa.js, corre hasta 11 m
+   más honda que el relieve de 30 m) solo cuenta la explanación de la vía, no el rebaje de la propia explanada */
+export const rebajeVia = (x, y) => { const z0 = gzRaw(x, y), P = W.pads; if (P) for (let k = 0; k < P.length; k++) { const p = P[k]; if (p.calles && x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1) return z0 - gzVia(x, y); } return z0 - gz(x, y); };
 /* cuantiles de la altura real de las casas pequeñas de Pereira (IGAC): fracción acumulada, metros */
 const QH = [[0, 2.9], [.13, 3.5], [.29, 5], [.54, 7], [.74, 9.5], [.89, 12.5], [1, 14]];
 export const cellAt = (x, y) => clamp((y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((x / CELL) | 0, 0, W.lx - 1);
@@ -140,7 +143,7 @@ export async function loadWorld(say, mid, cauces) {
     const water = cls === 3 || cls === 4; let R = [], N = [];
     for (let k = 0; k < n0; k++, o += 4) { const x = dv.getUint16(o, true), y = dv.getUint16(o + 2, true); R.push(x, y); N.push(water || cls === 5 ? -1 : nid(x, y, hw, cls, k === 0 || k === n0 - 1 ? 1 : 2)); }
     const info = water ? null : bFind(R[0], R[1], R[n0 * 2 - 2], R[n0 * 2 - 1]);
-    if (!water && W.railFix) { const f = W.railFix(R, N, hw, fl); R = f.R; N = f.N; for (let k = 0; k < N.length; k++) if (N[k] >= 0) { NX[N[k] * 2] = R[k * 2]; NX[N[k] * 2 + 1] = R[k * 2 + 1]; } }
+    if (!water && W.railFix) { const f = W.railFix(R, N, hw, fl, cls); R = f.R; N = f.N; for (let k = 0; k < N.length; k++) if (N[k] >= 0) { NX[N[k] * 2] = R[k * 2]; NX[N[k] * 2 + 1] = R[k * 2 + 1]; } }
     /* puente largo con perfil a mano (PERFILES): se parte en los puntos del perfil para que el tablero pueda hacer la joroba */
     let hand = null; if ((fl & 2) && !water) for (const H of PERFILES) { const m = R.length / 2; if (Math.hypot(R[0] - H.a[0], R[1] - H.a[1]) > 3 || Math.hypot(R[m * 2 - 2] - H.b[0], R[m * 2 - 1] - H.b[1]) > 3) continue;
       const D = [0]; for (let k = 1; k < m; k++) D.push(D[k - 1] + Math.hypot(R[k * 2] - R[k * 2 - 2], R[k * 2 + 1] - R[k * 2 - 1])); const tot = D[m - 1], R2 = [], N2 = []; let e = 2;

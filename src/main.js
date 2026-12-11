@@ -26,8 +26,11 @@ import { prepEgoya, buildEgoya } from './gfx/egoya.js';
 import { prepPuentesFerro, buildPuentesFerro } from './gfx/puentesferro.js';
 import { GLO, padGlorieta, prepGlorieta, buildGlorieta } from './gfx/glorieta.js';
 import { FOSO, padFoso, buildFoso } from './gfx/foso.js';
+import { POPA, padPopa, prepPopa, buildPopa } from './gfx/popa.js';
 import { buildTalud6a } from './gfx/talud6a.js';
 import { buildIsletas } from './gfx/isletas.js';
+import { PAZ, prepPaz, buildPaz } from './gfx/paz.js';
+import { C8, prepCarrera8, buildCarrera8 } from './gfx/carrera8.js';
 import { buildArboles, updateArboles, ARB } from './gfx/arboles.js';
 import { buildEstacion, updateEstacion } from './gfx/estacion.js';
 import { buildGobernacion } from './gfx/gobernacion.js';
@@ -141,11 +144,11 @@ function goto(i, dir) { place(T.ST[i], dir || (i === T.ST.length - 1 ? -1 : 1));
 
 async function boot() {
   initScene(cv); initOrtho(); size(); new ResizeObserver(size).observe(cv);
-  await loadWorld(m => say(m, .15), () => { initTrack(); initGrade(); padVictoria(); padGlorieta(); padFoso(); }, prepRios); planCrossings();
+  await loadWorld(m => say(m, .15), () => { initTrack(); initGrade(); padVictoria(); padGlorieta(); padFoso(); padPopa(); }, prepRios); planCrossings();
   await say('Modelando el relieve', .3); await buildTerrain(say);
   { const tr = G.scene.getObjectByName('terreno'); if (tr) tr.traverse(o => { if (o.isMesh) o.renderOrder = -8; }); }   /* el relieve se pinta antes que nada: las trincheras de los pasos deprimidos se abren sobre él */
   await say('Tendiendo la vía', .56); buildTrack();
-  prepLandmarks(); prepMegacable(); prepMegabus(); prepOlaya(); prepAvenida(); prepVictoria(); prepEncuentro(); prepCentroVictoria(); prepExito(); prepEgoya(); prepPuentesFerro(); prepGlorieta(); await buildCity(say); buildRios(); initNear(); initVeg(); initProps(); buildLandmarks(); buildGobernacion(); buildOlaya(); buildEstacion(); buildAvenida(); buildVictoria(); buildEncuentro(); buildCentroVictoria(); buildExito(); buildEgoya(); buildPuentesFerro(); buildGlorieta(); buildFoso(); buildTalud6a(); buildIsletas(); buildMegacable(); buildMegabus(); buildArboles();
+  prepLandmarks(); prepMegacable(); prepMegabus(); prepOlaya(); prepAvenida(); prepVictoria(); prepEncuentro(); prepCentroVictoria(); prepExito(); prepEgoya(); prepPuentesFerro(); prepGlorieta(); prepPopa(); prepPaz(); prepCarrera8(); await buildCity(say); buildRios(); initNear(); initVeg(); initProps(); buildLandmarks(); buildGobernacion(); buildOlaya(); buildEstacion(); buildAvenida(); buildVictoria(); buildEncuentro(); buildCentroVictoria(); buildExito(); buildEgoya(); buildPuentesFerro(); buildGlorieta(); buildFoso(); buildPopa(); buildTalud6a(); buildIsletas(); buildPaz(); buildCarrera8(); buildMegacable(); buildMegabus(); buildArboles();
   await say('Sacando el tren de cocheras', .8); buildTrain(); buildInterior(); buildCabina();
   for (const m of mods) { await say(m.msg, m.p); await m.init({ onFrame, cam, rig }); }
   place(T.ST[0], 1); step(0, {}); updatePoses(); rig.yaw = at(S.s, P).yaw; applyTime(0); initMaps();
@@ -222,6 +225,6 @@ function cullAdd(root, maxOf) { const walk = o => { if (o.userData.cull) { CULL.
     for (const ch of o.children) walk(ch); }; walk(root); }
 function cullRun() { const p = G.camera.position; for (const e of CULL) { const v = e.c.distanceTo(p) - e.r < e.max; if (e.o.visible !== v) e.o.visible = v; } }
 const dbg = { free: null };
-window.TGV = { dbg, PLACES, place: i => { placeI = i; setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, setView, at, get ready() { return ready; }, time: t => { G.target = t; G.tod = t; }, warp: n => { warp = n; } };
+window.TGV = { dbg, PLACES, place: i => { placeI = i; setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, setView, at, get ready() { return ready; }, time: t => { G.target = t; G.tod = t; }, warp: n => { warp = n; } };
 requestAnimationFrame(frame);
 boot().catch(e => { fatal('No se pudo arrancar: ' + (e && e.message || e)); console.error(e); });

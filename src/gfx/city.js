@@ -2,7 +2,7 @@
    y los 69 000 edificios en volumen sencillo (los cercanos se sustituyen por los detallados, ver near.js). */
 import * as THREE from 'three';
 import { clamp, lerp, hash2 } from '../util.js';
-import { W, gz, gzRaw, gzDraw, M, CHUNK, CELL, juncNear, nearRoad, sinkAt, inRoad, enTrinchera } from '../world.js';
+import { W, gz, gzRaw, gzDraw, M, CHUNK, CELL, juncNear, nearRoad, sinkAt, inRoad, enTrinchera, rebajeVia } from '../world.js';
 import { T, nearest, near as railNear, RAIL, atGrade, CLR, dFoso } from '../track.js';
 import { G } from './scene.js';
 import { lin, wallStyle, roofStyle } from './style.js';
@@ -98,7 +98,7 @@ function buildRoads(group) {
       if (!W.gm[clamp((y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((x / CELL) | 0, 0, W.lx - 1)]) continue; const high = bridge || pts[q * 6 + 5] > 1.5;
       if (!high && enTrinchera(x, y)) { cut[q] = 2; continue; }   /* la calle no baja a la trinchera de la vía: se corta en su borde (2: tampoco se dibuja el tramo que llega hasta ese punto) */
       /* encima de un túnel, junto a la boca, basta con que el eje o un borde empiece a caer hacia la trinchera: si no, la calzada entra en la bóveda */
-      if (!high) { const nt = nearest(x, y, hw + 9); if (nt && nt.tun) { const lx = -pts[q * 6 + 3] * hw, ly = pts[q * 6 + 2] * hw; if (Math.max(gzRaw(x, y) - gz(x, y), gzRaw(x + lx, y + ly) - gz(x + lx, y + ly), gzRaw(x - lx, y - ly) - gz(x - lx, y - ly)) > .5) { cut[q] = 2; continue; } } }
+      if (!high) { const nt = nearest(x, y, hw + 9); if (nt && nt.tun) { const lx = -pts[q * 6 + 3] * hw, ly = pts[q * 6 + 2] * hw; if (Math.max(rebajeVia(x, y), rebajeVia(x + lx, y + ly), rebajeVia(x - lx, y - ly)) > .5) { cut[q] = 2; continue; } } }
       const nr = nearest(x, y, hw + CLR + 3); if (!nr) continue; const yw = T.YAW[nr.i], par = Math.abs(pts[q * 6 + 2] * Math.sin(yw) + pts[q * 6 + 3] * Math.cos(yw)) > .8;
       if (!high && T.FOSO[nr.i] && dFoso(x, y) < hw + (par ? 3.5 : 3.95)) { cut[q] = 2; continue; }   /* el foso de la vía: nada llega hasta su muro (ni la calzada ni su andén se descuelgan dentro) */
       if (!atGrade(nr.i)) continue;
@@ -125,14 +125,14 @@ function buildRoads(group) {
     const strip = (b, oL, oR, dzL, dzR, uOf, vs, skip) => { let prev = -1;
       const pair = (q, uv) => { const x = pts[q * 6], y = pts[q * 6 + 1], lx = -pts[q * 6 + 3], ly = pts[q * 6 + 2], v = pts[q * 6 + 4] / vs; b.pos.push(x + lx * oL, zAt(q, oL) + dzL(q), -(y + ly * oL), x + lx * oR, zAt(q, oR) + dzR(q), -(y + ly * oR)); b.uv.push(uv[0], v, uv[1], v); };
       for (let q = 0; q < n - 1; q++) { if (skip(q)) { prev = -1; continue; } const uv = uOf(q); if (uv[0] !== prev) { pair(q, uv); prev = uv[0]; } pair(q + 1, uv); const a = b.pos.length / 3 - 4; b.idx.push(a, a + 1, a + 3, a, a + 3, a + 2); } };
-    const zero = () => 0, own = UC(ck), isCut = q => (cut[q] && cut[q + 1]) || cut[q] === 2 || cut[q + 1] === 2, anyCut = cut.some(v => v);
+    const zero = () => 0, own = P.uOwn || UC(ck), isCut = q => (cut[q] && cut[q + 1]) || cut[q] === 2 || cut[q + 1] === 2, anyCut = cut.some(v => v);
     const plain = ck === 'av' || ck === 'main' || ck === 'one' ? PLAINA : PLAIN;   /* junto al cruce, sin marcas: asfalto en las vías principales, concreto en las de barrio */
     strip(buf(key, layer), hw, -hw, zero, zero, q => (jd[q] < 2.6 || jd[q + 1] < 2.6 ? plain : own), 12, isCut);
     /* andenes: uno por lado, levantados sobre su bordillo y rebajados al llegar al cruce; ninguno del lado de la vía */
     if (r.cls <= 2 && !bridge && urban && !(r.fl & 8) && maxL < .3) { const kerb = railNear(mx, my) < 320, b = buf(key, 0), rise = q => .04 + .13 * (jd[q] <= .5 ? 0 : jd[q] >= 3.5 ? 1 : (jd[q] - .5) / 3);
       for (const sd of [1, -1]) { const ov = new Int8Array(n).fill(-1);   /* cerca de un cruce: ¿pisa este tramo de andén la calzada de otra calle? */
         const over = q => { if (ov[q] < 0) { ov[q] = 0; if (jd[q] < 45 || jd[q + 1] < 45) { let tx = pts[q * 6 + 2] + pts[q * 6 + 8], ty = pts[q * 6 + 3] + pts[q * 6 + 9]; const l = Math.hypot(tx, ty) || 1, o = sd * (hw + .95); tx /= l; ty /= l; ov[q] = inRoad((pts[q * 6] + pts[q * 6 + 6]) / 2 - ty * o, (pts[q * 6 + 1] + pts[q * 6 + 7]) / 2 + tx * o) ? 1 : 0; } } return ov[q] === 1; };
-        const SA = r.P.sinAnden, sk = q => isCut(q) || (jd[q] < .3 && jd[q + 1] < .3) || rs[q] === sd || rs[q + 1] === sd || pts[q * 6 + 5] < -.1 || pts[q * 6 + 11] < -.1 || over(q) || (SA && SA(pts[q * 6], pts[q * 6 + 1]));   /* SA: ramales entre muros (glorieta.js) */
+        const SA = r.P.sinAnden, SS = r.P.sinAndenSeg, sk = q => isCut(q) || (jd[q] < .3 && jd[q + 1] < .3) || rs[q] === sd || rs[q + 1] === sd || pts[q * 6 + 5] < -.1 || pts[q * 6 + 11] < -.1 || over(q) || (SA && SA(pts[q * 6], pts[q * 6 + 1])) || (SS && SS(pts[q * 6], pts[q * 6 + 1], pts[q * 6 + 6], pts[q * 6 + 7]));   /* SA: ramales entre muros (glorieta.js); SS: lo mismo mirando el tramo entero (carrera8.js) */
         strip(b, sd * (hw + (sd > 0 ? 1.9 : 0)), sd * (hw + (sd > 0 ? 0 : 1.9)), rise, rise, () => (sd > 0 ? [WALK[1], WALK[0]] : WALK), 12, sk);
         if (kerb) strip(b, sd * hw, sd * hw, sd > 0 ? rise : zero, sd > 0 ? zero : rise, () => [WALK[0], WALK[0] + .004], 12, sk); } }
     /* cebras: donde la calle entra a un cruce con una vía principal */
@@ -163,7 +163,8 @@ function buildRoads(group) {
       for (let q = 0; q < n; q++) { const x = pts[q * 6], y = pts[q * 6 + 1], lx = -pts[q * 6 + 3] * half, ly = pts[q * 6 + 2] * half, zg = gz(x, y), zc = zAt(q, 0); R.push([x + lx, y + ly, x - lx, y - ly, zc, zc - zg, pts[q * 6 + 4], x, y, zg]); }
       const Q = (a, b2, c, d2) => { const o = b.pos.length / 3; for (const p of [a, b2, c, d2]) b.pos.push(p[0], p[2], -p[1]); b.idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
       for (let q = 0; q < n - 1; q++) { const a = R[q], c = R[q + 1]; if ((a[5] < .7 && c[5] < .7) || (anyCut && isCut(q))) continue; const span = bridge && (a[5] > 2.2 || c[5] > 2.2), la = span ? a[4] - 1.05 : a[9] - .4, lc2 = span ? c[4] - 1.05 : c[9] - .4;
-        for (const s of [0, 2]) Q([a[s], a[s + 1], la], [c[s], c[s + 1], lc2], [c[s], c[s + 1], c[4] + PH], [a[s], a[s + 1], a[4] + PH]);
+        for (const s of [0, 2]) { if (!bridge && W.sinPretil && W.sinPretil((a[s] + c[s]) / 2, (a[s + 1] + c[s + 1]) / 2)) continue;   /* ese costado lo resuelve otro (el parque de la Paz: andén y talud) */
+          Q([a[s], a[s + 1], la], [c[s], c[s + 1], lc2], [c[s], c[s + 1], c[4] + PH], [a[s], a[s + 1], a[4] + PH]); }
         if (span) Q([a[0], a[1], la], [a[2], a[3], la], [c[2], c[3], lc2], [c[0], c[1], lc2]); }
       /* pasarela peatonal: escalera en cada extremo, bajando hacia fuera */
       if (bridge && r.cls === 5 && maxL > 3 && !P.noStair) for (const [q, sg, on] of [[0, -1, r.a === 0], [n - 1, 1, r.b === np - 1]]) { if (!on) continue; const a = R[q], tx = pts[q * 6 + 2] * sg, ty = pts[q * 6 + 3] * sg, D = a[5] * 1.75, fx = a[7] + tx * D, fy = a[8] + ty * D, zf = gz(fx, fy) + .1, w = hw + .35, lx = -ty * w, ly = tx * w;
@@ -229,6 +230,7 @@ function buildZones(group) {
   for (let z = 0; z < W.nz; z++) {
     const t = W.zT[z], n = W.zN[z], o = W.zO[z] * 2, b = B[t] || B[0], pts = []; for (let k = 0; k < n; k++) pts.push(new THREE.Vector2(ZV[o + k * 2], ZV[o + k * 2 + 1]));
     if (pts.length > 2 && pts[0].distanceTo(pts[n - 1]) < .01) pts.pop(); if (pts.length < 3) continue;
+    if (W.sinZona) { let cx = 0, cy = 0; for (const p of pts) { cx += p.x; cy += p.y; } if (W.sinZona(cx / pts.length, cy / pts.length)) continue; }   /* esa zona la dibuja otro con su propio suelo (el parque de la Paz) */
     /* ejes para ajustar la textura: la arista más larga */
     let ex = 1, ey = 0, bl = 0; for (let k = 0; k < pts.length; k++) { const q = pts[(k + 1) % pts.length], dx = q.x - pts[k].x, dy = q.y - pts[k].y, l = Math.hypot(dx, dy); if (l > bl) { bl = l; ex = dx / l; ey = dy / l; } }
     let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const p of pts) { const u = p.x * ex + p.y * ey, v = -p.x * ey + p.y * ex; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }

@@ -159,7 +159,13 @@ export const atGrade = i => !T.TUN[i] && (T.FOSO[i] === 1 || (T.GAP[i] <= ELEV &
 export const CLR = 3.6;   /* del eje de la vía al borde de una calzada paralela, como poco */
 /* Una calle que pasa cerca de la vía a ras de suelo: se le añaden puntos (para poder cortarla con precisión)
    y, si corre en paralelo demasiado pegada, se aparta de lado hasta dejar libre el corredor. */
-function railFix(R, N, hw, fl) {
+/* Calzadas que el mapa trae a un lado y a otro de la vía y han de ir enteras por uno: [primer índice, último, clase, lado (-1: a la
+   izquierda del sentido de la vía), hasta cuántos metros al otro lado se recogen].
+   Junto al parque de la Paz la avenida del Ferrocarril hace la curva con unos 90 m de radio; la vía, que no puede, la corta por dentro y
+   la calzada norte quedaba 135 m al sur de ella, con un paso a nivel en cada punta (PK 0,73 y 0,86). Ahora va al norte de la vía en todo
+   el tramo, arrimada a ella por el borde del parque: una calzada a cada lado de la vía, como en el resto de la avenida, y ningún cruce. */
+const LADO = [[72, 87, 0, -1, 12]];   /* ni un punto antes: en el 71 la calzada sur pasa a 11 m y se vendría también */
+function railFix(R, N, hw, fl, cls) {
   const n = R.length / 2; let close = false; for (let k = 0; k < n && !close; k++) close = near(R[k * 2], R[k * 2 + 1]) < 60;
   if (!close) return { R, N };   /* también los puentes: un viaducto de carretera paralelo a la vía ha de quedar a su lado, no encima */
   const D = [], DN = [];
@@ -169,7 +175,11 @@ function railFix(R, N, hw, fl) {
   }
   const m = D.length / 2, sh = new Float32Array(m), ux = new Float32Array(m), uy = new Float32Array(m); let any = false;
   for (let q = 0; q < m; q++) {
-    const x = D[q * 2], y = D[q * 2 + 1], r = nearest(x, y, hw + CLR + 4); if (!r || !atGrade(r.i)) continue;
+    const x = D[q * 2], y = D[q * 2 + 1], pide = cls === 0 && !(fl & 2), r = nearest(x, y, hw + CLR + (pide ? 14 : 4)); if (!r || !atGrade(r.i)) continue;
+    if (pide) { const f = LADO.find(f => r.i >= f[0] && r.i <= f[1]);
+      if (f) { const yw = T.YAW[r.i], c = Math.cos(yw), sn = Math.sin(yw), l = ((x - T.X[r.i]) * c - (y - T.Y[r.i]) * sn) * f[3], w = hw + CLR;   /* l: metros hacia el lado pedido */
+        if (l < w && l > -f[4]) { ux[q] = c; uy[q] = -sn; sh[q] = (w - l) * f[3]; any = true; } continue; }
+      if (r.d > hw + CLR + 4) continue; }
     const a = Math.max(0, q - 1), b = Math.min(m - 1, q + 1), tx = D[b * 2] - D[a * 2], ty = D[b * 2 + 1] - D[a * 2 + 1], tl = Math.hypot(tx, ty) || 1, yw = T.YAW[r.i], c = Math.cos(yw), sn = Math.sin(yw);
     if (Math.abs(tx * sn + ty * c) / tl < .8) continue;   /* la cruza: no se toca */
     const lat = (x - T.X[r.i]) * c - (y - T.Y[r.i]) * sn; ux[q] = c; uy[q] = -sn; if (Math.abs(lat) < 1) continue;   /* montada sobre el eje: se quitará */

@@ -76,7 +76,7 @@ function cellProps(c) {
   if (ids) for (const id of ids) {
     const r = W.roads[id]; if (r.cls > 2 || (r.fl & 2) || r.P.sinks) continue; const P = r.P, mid = (r.a + r.b) >> 1, lc = W.LC[clamp((P[mid * 2 + 1] / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((P[mid * 2] / CELL) | 0, 0, W.lx - 1)], urban = lc === 2 || lc === 3 || lc === 4;
     const lit = (r.fl & 4) || (urban && r.cls <= 2) || r.cls === 0, park = urban && r.cls >= 1 && r.hw >= 2.6 && !(r.fl & 8) && !r.P.bus; if (!lit && !park) continue;
-    let dl = hash2(id * .37, 1.1) * 30, dc = hash2(id * .71, 2.3) * 6, sideL = id & 1 ? 1 : -1, dpz = hash2(id * .53, 7.7) * 30, prevP = null, run = 0;
+    let dl = hash2(id * .37, 1.1) * 30, dc = hash2(id * .71, 2.3) * 6, sideL = P.ladoFarola || (id & 1 ? 1 : -1), dpz = hash2(id * .53, 7.7) * 30, prevP = null, run = 0;
     const pole = urban && r.cls === 2 && r.hw >= 2.4 && !(r.fl & 8), sideP = -sideL;   /* calles de barrio: postes y cables por la acera contraria a las farolas */
     for (let k = r.a; k < r.b; k++) {
       const x0 = P[k * 2], y0 = P[k * 2 + 1], dx = P[k * 2 + 2] - x0, dy = P[k * 2 + 3] - y0, len = Math.hypot(dx, dy); if (len < .5) { run += len; continue; } const ex = dx / len, ey = dy / len, yaw = Math.atan2(ex, ey);
@@ -84,7 +84,7 @@ function cellProps(c) {
       /* cota de la calzada a d metros del punto y a o metros del eje (derecha > 0): el mismo plano entre bordes que dibuja la ciudad */
       const road = (d, o) => { const cx = x0 + ex * d, cy = y0 + ey * d, L = up(d), zp = lerp(gz(cx - ey * r.hw, cy + ex * r.hw), gz(cx + ey * r.hw, cy - ex * r.hw), clamp((o + r.hw) / (2 * r.hw), 0, 1)); return lerp(zp, gz(cx, cy), Math.min(1, L)) + L + dqAt(r, run + d); };
       if (lit) { for (; dl < len; dl += r.cls === 0 ? 30 : 38) { const o = (r.hw + 1.1) * sideL, x = x0 + ex * dl + ey * o, y = y0 + ey * dl - ex * o; const sl = sideL; if (r.hw > 6) sideL = -sideL; if (nearest(x, y, 6) || enTrinchera(x, y) || (P.sinFarola && P.sinFarola(x, y))) continue; const z = gz(x, y) + up(dl) + dqAt(r, run + dl); if (rampOver(x, y, z, 9.5)) continue; lamps.push(x, y, z, yaw + (sl > 0 ? 0 : Math.PI), sl); } dl -= len; }
-      if (pole) { for (; dpz < len; dpz += 36) { const o = (r.hw + 1.35) * sideP, x = x0 + ex * dpz + ey * o, y = y0 + ey * dpz - ex * o; if (nearest(x, y, 9) || up(dpz) > .6 || enTrinchera(x, y) || rampOver(x, y, gz(x, y), 10.5)) { prevP = null; continue; } const cur = [x, y, gz(x, y) + dqAt(r, run + dpz), ex, ey]; poles.push(x, y, cur[2], yaw + (sideP > 0 ? 0 : Math.PI)); if (prevP) cable(prevP, cur); prevP = cur; } dpz -= len; }
+      if (pole) { for (; dpz < len; dpz += 36) { const o = (r.hw + 1.35) * sideP, x = x0 + ex * dpz + ey * o, y = y0 + ey * dpz - ex * o; if (nearest(x, y, 9) || up(dpz) > .6 || enTrinchera(x, y) || (P.sinPoste && P.sinPoste(x, y)) || rampOver(x, y, gz(x, y), 10.5)) { prevP = null; continue; } const cur = [x, y, gz(x, y) + dqAt(r, run + dpz), ex, ey]; poles.push(x, y, cur[2], yaw + (sideP > 0 ? 0 : Math.PI)); if (prevP) cable(prevP, cur); prevP = cur; } dpz -= len; }
       if (park) { for (; dc < len; dc += 6.4) { const hk = hash2(id * 1.3 + k * .7, dc * .37); if (hk > .14) continue; const sd = hk < .07 ? 1 : -1, o = (r.hw - 1.05) * sd, x = x0 + ex * dc + ey * o, y = y0 + ey * dc - ex * o; if (nearest(x, y, 7) || enTrinchera(x, y) || (P.sinAnden && P.sinAnden(x, y))) continue; const z = road(dc, o) + .1; if (rampOver(x, y, z, 2.8)) continue; cars.push(x, y, z, yaw + (sd > 0 ? 0 : Math.PI), hk * 60); } dc -= len; }
       run += len;
     }

@@ -40,7 +40,7 @@ function eje(s) {
 /* a o metros del eje, a la derecha de la marcha (sg = 1) o a la izquierda (sg = -1) */
 const lado = (e, o, sg) => [e[0] + e[3] * o * sg, e[1] - e[2] * o * sg];
 /* ¿cae dentro de una casa que se dibuja, o a menos de un metro de su muro? */
-function enCasa(x, y) {
+export function enCasa(x, y) {
   const li = clamp((x / CELL) | 0, 0, W.lx - 1), lj = clamp((y / CELL) | 0, 0, W.ly - 1);
   for (let j = Math.max(0, lj - 1); j <= Math.min(W.ly - 1, lj + 1); j++) for (let i = Math.max(0, li - 1); i <= Math.min(W.lx - 1, li + 1); i++) { const lc = j * W.lx + i;
     for (let k = W.bStart[lc]; k < W.bStart[lc + 1]; k++) { const b = W.bIdx[k]; if (W.bHide[b]) continue; const r = W.bR[b] + 1.6; if (Math.abs(x - W.bCx[b]) > r || Math.abs(y - W.bCy[b]) > r) continue;
@@ -49,9 +49,9 @@ function enCasa(x, y) {
 }
 /* ¿pisa una calle con su andén, o un sendero? La calle que va debajo de la propia vía no cuenta: de ella no se dibuja nada */
 const bajoVia = c => !!nearest(c.px, c.py, 3.6);
-function enCalle(x, y) { const c = nearRoad(x, y, 4, 14); if (c && c.d < c.hw + 2.5 && !bajoVia(c)) return true; const p = nearRoad(x, y, 6, 6); return !!p && p.d < p.hw + 1 && !bajoVia(p); }
-const treeNear = (x, y, r) => { const li = clamp((x / CELL) | 0, 0, W.lx - 1), lj = clamp((y / CELL) | 0, 0, W.ly - 1); for (let j = Math.max(0, lj - 1); j <= Math.min(W.ly - 1, lj + 1); j++) for (let i = Math.max(0, li - 1); i <= Math.min(W.lx - 1, li + 1); i++) { const P = W.cellPT[j * W.lx + i]; if (P) for (let k = 0; k < P.length; k += 2) if (Math.hypot(P[k] - x, P[k + 1] - y) < r) return true; } return false; };
-const forceTree = (x, y, h, sp) => { x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2; const ci = Math.min(W.ly - 1, (y / CELL) | 0) * W.lx + Math.min(W.lx - 1, (x / CELL) | 0); (W.cellPT[ci] || (W.cellPT[ci] = [])).push(x, y); (W.forceTree = W.forceTree || new Map()).set(Math.round(x * 2) + '_' + Math.round(y * 2), { sp, h }); };
+export function enCalle(x, y) { const c = nearRoad(x, y, 4, 14); if (c && c.d < c.hw + 2.5 && !bajoVia(c)) return true; const p = nearRoad(x, y, 6, 6); return !!p && p.d < p.hw + 1 && !bajoVia(p); }
+export const treeNear = (x, y, r) => { const li = clamp((x / CELL) | 0, 0, W.lx - 1), lj = clamp((y / CELL) | 0, 0, W.ly - 1); for (let j = Math.max(0, lj - 1); j <= Math.min(W.ly - 1, lj + 1); j++) for (let i = Math.max(0, li - 1); i <= Math.min(W.lx - 1, li + 1); i++) { const P = W.cellPT[j * W.lx + i]; if (P) for (let k = 0; k < P.length; k += 2) if (Math.hypot(P[k] - x, P[k + 1] - y) < r) return true; } return false; };
+export const forceTree = (x, y, h, sp) => { x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2; const ci = Math.min(W.ly - 1, (y / CELL) | 0) * W.lx + Math.min(W.lx - 1, (x / CELL) | 0); (W.cellPT[ci] || (W.cellPT[ci] = [])).push(x, y); (W.forceTree = W.forceTree || new Map()).set(Math.round(x * 2) + '_' + Math.round(y * 2), { sp, h }); };
 
 /* Las franjas libres de una sección. A: del cerramiento a la primera casa o calle. B (solo en la ladera): si esa calle queda a menos de
    13 m, es que corre junto a la vía, y B es lo que hay al otro lado de ella hasta el siguiente obstáculo.
@@ -109,7 +109,7 @@ function siembra(sec) {
 const azar = sd => () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
 const repetida = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
 /* el manto: hojas anchas en tres pasadas (sombra, cuerpo, luz) con claros y sombras de bulto; se repite cada 5 m */
-function texManto() {
+export function texManto() {
   return repetida(tex(512, 512, (c, w, h) => { const R = azar(977);
     c.fillStyle = '#1b3a1a'; c.fillRect(0, 0, w, h);
     /* cada cosa se repite al otro lado del borde para que la textura case consigo misma */

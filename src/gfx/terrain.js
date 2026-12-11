@@ -4,12 +4,12 @@
 import * as THREE from 'three';
 import { orthoPatch } from './ortho.js';
 import { clamp, lerp, smooth, vnoise, hash2 } from '../util.js';
-import { W, gz, gzRaw, gzBare, groundColor, CHUNK } from '../world.js';
+import { W, gz, gzRaw, gzBare, gzDraw, groundColor, CHUNK } from '../world.js';
 import { T } from '../track.js';
 import { G } from './scene.js';
 
 const NQ = 32, FN = 40, FS = CHUNK / FN;   /* cuadros de 30 m por pieza · cuadros de 6 m por celda fina */
-export const TERR = { mat: null, far: null, nfine: 0, fine: [], hide: null, hideTex: null, uni: { uTH: { value: null }, uTG: { value: new THREE.Vector2(1, 1) } } };
+export const TERR = { mat: null, far: null, nfine: 0, fine: [], hide: null, hideTex: null, bocas: null, uni: { uTH: { value: null }, uTG: { value: new THREE.Vector2(1, 1) } } };
 const lin = v => Math.pow(clamp(v, 0, 1), 2.2);
 
 /* ruido que se repite sin costuras: rojo, manchas grandes; verde, medianas; azul, grano fino */
@@ -24,26 +24,49 @@ function detailTexture() {
   }
   const t = new THREE.DataTexture(d, s, s, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
-/* bocas de túnel: el terreno no se dibuja dentro de un cilindro alrededor del eje, para que la boca quede abierta */
+/* Bocas de túnel: el terreno no se dibuja dentro de un cilindro alrededor del eje, para que el hueco quede abierto. El recorte va desde
+   cada boca hasta donde la tierra ya tapa la bóveda, y también por dentro allí donde el terreno que se dibuja (la malla de 6 m, que
+   redondea las laderas, o la que una explanada rebaja bajo su suelo fino) se mete en el hueco. Sigue el eje por cuerdas de menos de
+   medio metro de flecha (una sola cuerda larga, en curva, dejaba pasar el terreno por un costado), sin tope de número: con seis
+   ranuras fijas, el cajón del foso dejó sin recorte las dos bocas de La Popa. Los tramos van agrupados por túnel, y lejos de todos
+   cada píxel solo paga una distancia por túnel. */
 function portals() {
-  const A = [], B = [], cover = i => gzRaw(T.X[i], T.Y[i]) - T.Z[i];
-  for (const r of T.TUNS) for (const [i0, dir] of [[r[0], 1], [r[1], -1]]) {
-    let k = 1; while (k < 12 && i0 + dir * k > r[0] && i0 + dir * k < r[1] && cover(i0 + dir * k) < 8.8) k++;   /* hasta donde la tierra ya tapa la bóveda */
-    const b = i0 + dir * k, f = .05 * dir;   /* empieza medio metro dentro de la boca */
-    A.push(new THREE.Vector3(T.X[i0] + (T.X[i0 + dir] - T.X[i0]) * .05, T.Z[i0] + 2.4, -(T.Y[i0] + (T.Y[i0 + dir] - T.Y[i0]) * .05))); B.push(new THREE.Vector3(T.X[b], T.Z[b] + 2.4, -T.Y[b]));
+  const A = [], B = [], GR = [], cover = i => gzRaw(T.X[i], T.Y[i]) - T.Z[i], n = T.n;
+  const P = (i, f) => { const j = Math.min(n - 1, i + 1); return [lerp(T.X[i], T.X[j], f), lerp(T.Y[i], T.Y[j], f), lerp(T.Z[i], T.Z[j], f)]; };
+  /* ¿se mete el terreno dibujado en la sección de la bóveda (6,5 m en clave, 4,25 m de medio ancho) entre i e i + 1? */
+  const dentro = i => { for (const f of [0, .5]) { const q = P(i, f), a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), tx = T.X[b] - T.X[a], ty = T.Y[b] - T.Y[a], l = Math.hypot(tx, ty) || 1;
+    for (let o = -4; o <= 4; o += 2) if (gzDraw(q[0] - ty / l * o, q[1] + tx / l * o) - q[2] < 7.4 - .17 * o * o) return true; } return false; };
+  const cuerda = (p, q) => { A.push(new THREE.Vector3(p[0], p[2] + 2.4, -p[1])); B.push(new THREE.Vector3(q[0], q[2] + 2.4, -q[1])); };
+  for (const r of T.TUNS) {
+    const g0 = A.length, m = new Uint8Array(r[1] - r[0] + 1), lim = [];
+    for (const [i0, dir] of [[r[0], 1], [r[1], -1]]) { let k = 1; while (k < 12 && i0 + dir * k > r[0] && i0 + dir * k < r[1] && cover(i0 + dir * k) < 8.8) k++;   /* hasta donde la tierra ya tapa la bóveda */
+      lim.push(i0 + dir * k); for (let q = 0; q <= k; q++) m[i0 + dir * q - r[0]] = 1; }
+    if (r.foso) {   /* el cajón va bajo la calle, entre muros: solo sus dos bocas, como siempre */
+      for (const [i0, dir, b] of [[r[0], 1, lim[0]], [r[1], -1, lim[1]]]) cuerda(P(dir > 0 ? i0 : i0 - 1, dir > 0 ? .05 : .95), P(b, 0));
+    } else {
+      for (let i = r[0]; i < r[1]; i++) if (dentro(i)) { m[i - r[0]] = m[i + 1 - r[0]] = 1; if (i > r[0]) m[i - 1 - r[0]] = 1; if (i + 2 <= r[1]) m[i + 2 - r[0]] = 1; }
+      for (let a = r[0]; a <= r[1]; a++) { if (!m[a - r[0]]) continue; let b = a; while (b < r[1] && m[b + 1 - r[0]]) b++;
+        if (b > a) { /* un tramo seguido, de a a b: empieza medio metro dentro de la boca, si la toca */
+          const pt = i => i === r[0] ? P(i, .05) : i === r[1] ? P(i - 1, .95) : P(i, 0); let s = a;
+          while (s < b) { let e = s + 1; const p0 = pt(s);
+            for (;;) { if (e >= b) break; const p1 = pt(e + 1), L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1; let dev = 0; for (let i = s + 1; i <= e; i++) dev = Math.max(dev, Math.abs((T.X[i] - p0[0]) * (p1[1] - p0[1]) - (T.Y[i] - p0[1]) * (p1[0] - p0[0])) / L); if (dev > .5) break; e++; }
+            const p1 = pt(e), L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]) || 1, k = s > a ? 1.5 / L : 0;   /* las cuerdas siguientes se solapan metro y medio: sin cuña entre dos */
+            cuerda([p0[0] - (p1[0] - p0[0]) * k, p0[1] - (p1[1] - p0[1]) * k, p0[2] - (p1[2] - p0[2]) * k], p1); s = e; } }
+        a = b; } }
+    if (A.length > g0) { const c = new THREE.Vector3(); let R = 0; for (let k = g0; k < A.length; k++) c.add(A[k]).add(B[k]); c.multiplyScalar(.5 / (A.length - g0)); for (let k = g0; k < A.length; k++) R = Math.max(R, c.distanceTo(A[k]), c.distanceTo(B[k])); GR.push({ a: g0, b: A.length, s: new THREE.Vector4(c.x, c.y, c.z, R + 7) }); }
   }
-  while (A.length < 6) { A.push(new THREE.Vector3(0, -9999, 0)); B.push(new THREE.Vector3(1, -9999, 0)); }
-  return { A: A.slice(0, 6), B: B.slice(0, 6) };
+  TERR.bocas = { A, B, GR };
+  return { A, B, GR };
 }
 function material() {
-  const det = detailTexture(), pt = portals(), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, envMapIntensity: .3 });
+  const det = detailTexture(), pt = portals(), NB = pt.A.length, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, envMapIntensity: .3 });
   m.onBeforeCompile = sh => {
-    sh.uniforms.uDet = { value: det }; sh.uniforms.uPA = { value: pt.A }; sh.uniforms.uPB = { value: pt.B }; sh.uniforms.uTH = TERR.uni.uTH; sh.uniforms.uTG = TERR.uni.uTG;
+    sh.uniforms.uDet = { value: det }; if (NB) { sh.uniforms.uPA = { value: pt.A }; sh.uniforms.uPB = { value: pt.B }; sh.uniforms.uPG = { value: pt.GR.map(g => g.s) }; } sh.uniforms.uTH = TERR.uni.uTH; sh.uniforms.uTG = TERR.uni.uTG;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; attribute vec2 aCell; uniform sampler2D uTH; uniform vec2 uTG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nif (aCell.x + aCell.y > 0.5 && texture2D(uTH, (aCell + .5) / uTG).r > .5) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D uDet; uniform vec3 uPA[6]; uniform vec3 uPB[6];')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D uDet;' + (NB ? ` uniform vec3 uPA[${NB}]; uniform vec3 uPB[${NB}]; uniform vec4 uPG[${pt.GR.length}];` : ''))
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-  for (int k = 0; k < 6; k++) { vec3 ab = uPB[k] - uPA[k], ap = vWp - uPA[k]; float tt = dot(ap, ab) / dot(ab, ab); if (tt > 0.0 && tt < 1.0 && length(ap - ab * tt) < 5.9) discard; }`)
+` + pt.GR.map((g, q) => `  if (distance(vWp, uPG[${q}].xyz) < uPG[${q}].w) for (int k = ${g.a}; k < ${g.b}; k++) { vec3 ab = uPB[k] - uPA[k], ap = vWp - uPA[k]; float tt = dot(ap, ab) / dot(ab, ab); if (tt > 0.0 && tt < 1.0 && length(ap - ab * tt) < 5.9) discard; }`).join('\n'))
       .replace('#include <map_fragment>', `
   { vec2 q = vWp.xz; float dist = length(vViewPosition);
     vec3 t1 = texture2D(uDet, q / 310.0).rgb, t2 = texture2D(uDet, q / 43.0).rgb, t3 = texture2D(uDet, q / 6.1).rgb;
@@ -58,7 +81,7 @@ function material() {
 export async function buildTerrain(say) {
   const nx = W.nx, ny = W.ny, H = W.H, group = new THREE.Group(); group.name = 'terreno';
   { const hd = TERR.hide = new Uint8Array(W.gx * W.gy), ht = TERR.hideTex = new THREE.DataTexture(hd, W.gx, W.gy, THREE.RedFormat, THREE.UnsignedByteType); ht.magFilter = ht.minFilter = THREE.NearestFilter; ht.needsUpdate = true; TERR.uni.uTH.value = ht; TERR.uni.uTG.value.set(W.gx, W.gy); }
-  const mat = TERR.mat = material(), LO = { pos: [], nor: [], col: [], cell: [], idx: [] };
+  const LO = { pos: [], nor: [], col: [], cell: [], idx: [] };
   /* celdas de 240 m por las que pasa la vía: ahí va la malla fina */
   const gx = W.gx, gy = W.gy, cor = W.cor = new Uint8Array(gx * gy);
   for (let i = 0; i < T.n; i++) { const a0 = clamp(Math.floor((T.X[i] - 52) / CHUNK), 0, gx - 1), a1 = clamp(Math.floor((T.X[i] + 52) / CHUNK), 0, gx - 1), b0 = clamp(Math.floor((T.Y[i] - 52) / CHUNK), 0, gy - 1), b1 = clamp(Math.floor((T.Y[i] + 52) / CHUNK), 0, gy - 1); for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) cor[b * gx + a] = 1; }
@@ -66,6 +89,7 @@ export async function buildTerrain(say) {
   if (W.pads) for (const p of W.pads) for (let b = clamp(Math.floor(p.y0 / CHUNK), 0, gy - 1); b <= clamp(Math.floor(p.y1 / CHUNK), 0, gy - 1); b++) for (let a = clamp(Math.floor(p.x0 / CHUNK), 0, gx - 1); a <= clamp(Math.floor(p.x1 / CHUNK), 0, gx - 1); a++) cor[b * gx + a] = 1;
   /* y las de los ríos que se ven desde el tren: el cauce excavado tampoco cabe en la malla de 30 m */
   if (W.rioCor) for (const k of W.rioCor) cor[k] = 1;
+  const mat = TERR.mat = material();   /* ya con W.cor: el recorte de los túneles pregunta por el terreno tal como se dibuja */
   /* distancia de cada pieza a la vía, en piezas; y qué piezas tienen ciudad */
   const cx = Math.ceil((nx - 1) / NQ), cy = Math.ceil((ny - 1) / NQ), dist = new Int16Array(cx * cy).fill(999), q = [], city = new Uint8Array(cx * cy), CS = NQ * 30;
   for (let i = 0; i < T.n; i += 3) { const a = clamp((T.X[i] / CS) | 0, 0, cx - 1), b = clamp((T.Y[i] / CS) | 0, 0, cy - 1), k = b * cx + a; if (dist[k]) { dist[k] = 0; q.push(k); } }
