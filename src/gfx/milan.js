@@ -1,5 +1,6 @@
-/* Barrio Milán, en Dosquebradas: la Torre Santa María de Milán, los conjuntos de la diagonal 25F (Reservas de Milán, Coomnes, Terrazas de
-   Milán) y las manzanas de casas. El centro comercial Único, que cae dentro del barrio, va aparte y en detalle (comercios.js).
+/* Barrio Milán, en Dosquebradas: la Torre Santa María de Milán, los conjuntos de la diagonal 25F (Reservas de Milán, Terrazas de
+   Milán) y las manzanas de casas. El centro comercial Único y el conjunto Coomnes, que caen dentro del barrio, van aparte y en detalle
+   (comercios.js y coomnes.js).
 
    De dónde sale cada cosa:
    · lindero del barrio, plantas, calles de servicio, canchas, piscinas y parqueaderos: OpenStreetMap (milandata.js, de tools/milan.py);
@@ -7,7 +8,7 @@
    · alturas y colores: la vista de calle de la diagonal 25F y la foto aérea (Esri World Imagery). La torre es blanca con franjas beis,
      balcones de vidrio azul y un zócalo comercial color ladrillo (unos 24 pisos contados en la foto); Reservas de Milán son bloques
      blancos de 5 pisos con franjas verde azuladas; las casas son de dos y tres pisos, de colores, con cubierta de fibrocemento.
-   Aproximado: los pisos de Coomnes y Terrazas de Milán (no hay vista de calle de su costado: 5, como sus vecinos), el color de cada
+   Aproximado: los pisos de Terrazas de Milán (no hay vista de calle de su costado: 5, como sus vecinos), el color de cada
    casa (sale de una paleta) y las fachadas, que van por estilo (bloques.js) y no una a una.
    El mapa traía todo esto como cajas genéricas; aquí se ocultan y cada edificio se levanta sobre su planta. Lo que pisaría la vía del
    tren (que es ficticia) no se levanta, igual que hace city.js con las cajas del mapa. */
@@ -18,17 +19,17 @@ import { G } from './scene.js';
 import { ring } from './landmarks.js';
 import { box, cyl } from './victoria.js';
 import { MILAN as D } from './milandata.js';
+import { COO_IDS, COO_PARQ, enCoomnes } from './coomnes.js';
 import { Obra, Mascara, cancha, caja, corrido, centro, areaP, bbox, dentro, dlinea, hash, suelo } from './bloques.js';
 
 export const MIL = { ready: false, n: 0, tri: 0 };
 
 /* número de OSM → ficha (n pisos, e estilo, r cubierta, col tinte, c pieza especial) */
-const RES = { n: 5, e: 'res', r: 'fib', pp: .5 }, COO = { n: 5, e: 'res', r: 'fib', pp: .5, col: [1, .97, .9] }, TER = { n: 5, e: 'apt', r: 'fib', pp: .5 };
+const RES = { n: 5, e: 'res', r: 'fib', pp: .5 }, TER = { n: 5, e: 'apt', r: 'fib', pp: .5 };
 const ED = {
   1552131730: { n: 24, e: 'tor', r: 'losa', torre: 1, nom: 'Torre Santa María de Milán' },
   1552131728: { n: 3, e: 'con', r: 'losa' }, 1552131727: { n: 2, e: 'bla', r: 'met' },
   1550519862: RES, 1550518314: RES, 1550518315: RES, 1550518316: RES, 1550518317: RES, 1552124015: RES, 1552124016: RES, 1552124017: RES, 1552124018: RES,
-  1552340674: COO, 1552340677: COO, 1552340678: COO,
   1550519858: TER, 1550519860: TER, 1552131725: TER,
   185336437: { n: 2, e: 'nav', r: 'gris' }, 1551717229: { n: 2, e: 'nav', r: 'met' }
 };
@@ -70,7 +71,7 @@ export function buildMilan() {
   if (!MIL.ready) return;
   const O = new Obra('milan'), S = O.S, M = O.M; let fuera = 0;
   /* 1. edificios */
-  for (const o of D.edif) { if (UNICO.has(o.id)) continue; if (enVia(o.P)) { fuera++; continue; } const sp = ficha(o);
+  for (const o of D.edif) { if (UNICO.has(o.id) || COO_IDS.has(o.id)) continue; if (enVia(o.P)) { fuera++; continue; } const sp = ficha(o);
     if (sp.c === 'cub') { O.cobertizo(o.P, sp); continue; }
     const r = O.edificio(o.P, o.H, sp, Math.abs(o.id) % 97); MIL.n++;
     if (sp.torre) {   /* remate de la torre: cuarto de ascensores, tanque y pararrayos */
@@ -80,6 +81,7 @@ export function buildMilan() {
 
   /* 2. calles de servicio de los conjuntos (las que el mapa no trae) y senderos */
   for (const v of D.vias) {
+    if (v.P.some(p => enCoomnes(p[0], p[1]))) continue;   /* las de Coomnes las hace coomnes.js */
     if (v.k === 'v') { let near = 0; for (const p of v.P) { const r = nearRoad(p[0], p[1], 2, 7); if (r && r.d < r.hw + 1.5) near++; } if (near > v.P.length * .6) continue; O.cinta(v.P, 2.6, .07, S.asf, 4); }
     else O.cinta(v.P, 1, .09, S.con, 2);
   }
@@ -90,7 +92,7 @@ export function buildMilan() {
   D.pisc.forEach((p, k) => { O.losa(ANDEN[k], [p.P.slice().reverse()], .07, S.con, 2.5, null, 4); O.losa(p.P, null, .03, S.agua, 4, null, 6); });
   for (const o of D.parques) O.losa(o.P, null, .05, S.pas, 6, null, 7);
   let nc = 0;
-  for (const o of D.parq) { if (o.id === 540511623 || o.id === 540511625) continue; const cj = caja(o.P), dv = [-cj.uy, cj.ux]; O.losa(o.P, null, .06, S.par, [5, 16], null, 6, cj);
+  for (const o of D.parq) { if (o.id === 540511623 || o.id === 540511625 || o.id === COO_PARQ) continue; const cj = caja(o.P), dv = [-cj.uy, cj.ux]; O.losa(o.P, null, .06, S.par, [5, 16], null, 6, cj);
     for (let j = Math.floor(-cj.W / 2 / 16) - 1; j <= Math.ceil(cj.W / 2 / 16); j++) for (const [off, sg] of [[2.5, 1], [13.5, -1]]) for (let i = Math.floor(-cj.L / 2 / 2.5) - 1; i <= Math.ceil(cj.L / 2 / 2.5); i++) { const p = cj.pt(i * 2.5 + 1.25, j * 16 + off), h = hash(o.id * .01 + i * 7.3 + j * 3.1 + off); if (h > .6 || !dentro(p[0], p[1], o.P) || dlinea(p[0], p[1], o.P, true) < 2.4 || enEdificio(p[0], p[1], 2.5)) continue; O.carro(p, [dv[0] * sg, dv[1] * sg], Math.floor(h * 97)); nc++; } }
 
   const g = O.fin(); G.scene.add(g); MIL.group = g; MIL.tri = O.tri; MIL.carros = nc; MIL.fuera = fuera;
