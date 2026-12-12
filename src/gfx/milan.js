@@ -1,5 +1,5 @@
 /* Barrio Milán, en Dosquebradas: la Torre Santa María de Milán, los conjuntos de la diagonal 25F (Reservas de Milán, Coomnes, Terrazas de
-   Milán), el centro comercial Único y las manzanas de casas.
+   Milán) y las manzanas de casas. El centro comercial Único, que cae dentro del barrio, va aparte y en detalle (comercios.js).
 
    De dónde sale cada cosa:
    · lindero del barrio, plantas, calles de servicio, canchas, piscinas y parqueaderos: OpenStreetMap (milandata.js, de tools/milan.py);
@@ -30,7 +30,7 @@ const ED = {
   1550519862: RES, 1550518314: RES, 1550518315: RES, 1550518316: RES, 1550518317: RES, 1552124015: RES, 1552124016: RES, 1552124017: RES, 1552124018: RES,
   1552340674: COO, 1552340677: COO, 1552340678: COO,
   1550519858: TER, 1550519860: TER, 1552131725: TER,
-  318161613: { n: 2, e: 'bla', r: 'met', pp: 1.4 }, 185336437: { n: 2, e: 'nav', r: 'gris' }, 1551717229: { n: 2, e: 'nav', r: 'met' }
+  185336437: { n: 2, e: 'nav', r: 'gris' }, 1551717229: { n: 2, e: 'nav', r: 'met' }
 };
 /* la paleta de las casas */
 const COL = [[1, 1, 1], [.97, .93, .8], [.98, .85, .45], [.96, .7, .52], [.62, .85, .68], [.58, .78, .93], [.95, .62, .66], [.86, .5, .36], [.85, .68, .3], [.8, .8, .78], [1, 1, 1], [.95, .9, .75], [.45, .7, .75], [.97, .93, .8]];
@@ -50,6 +50,7 @@ const enEdificio = (x, y, m) => { for (let k = 0; k < BB.length; k++) { const b 
 /* ¿pisaría la vía? (fuera de túnel) */
 function enVia(P) { const n = P.length; for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5)); for (let q = 0; q < m; q++) { const r = nearest(a[0] + (b[0] - a[0]) * q / m, a[1] + (b[1] - a[1]) * q / m, 7.5); if (r && !r.tun) return true; } } const c = centro(P), r = nearest(c[0], c[1], 7.5); return !!(r && !r.tun); }
 const ANDEN = D.pisc.map(p => corrido(p.P, 2.6));
+const UNICO = new Set([318161613, 1551741191, 1551741192, 1551741193, 1551743831]);   /* el centro comercial Único, sus dos parqueaderos, sus carpas y su caseta los hace comercios.js */
 
 export function prepMilan() {
   if (!W.cellPT || !W.bHide || !D.edif.length) return;
@@ -69,7 +70,7 @@ export function buildMilan() {
   if (!MIL.ready) return;
   const O = new Obra('milan'), S = O.S, M = O.M; let fuera = 0;
   /* 1. edificios */
-  for (const o of D.edif) { if (enVia(o.P)) { fuera++; continue; } const sp = ficha(o);
+  for (const o of D.edif) { if (UNICO.has(o.id)) continue; if (enVia(o.P)) { fuera++; continue; } const sp = ficha(o);
     if (sp.c === 'cub') { O.cobertizo(o.P, sp); continue; }
     const r = O.edificio(o.P, o.H, sp, Math.abs(o.id) % 97); MIL.n++;
     if (sp.torre) {   /* remate de la torre: cuarto de ascensores, tanque y pararrayos */
@@ -89,7 +90,7 @@ export function buildMilan() {
   D.pisc.forEach((p, k) => { O.losa(ANDEN[k], [p.P.slice().reverse()], .07, S.con, 2.5, null, 4); O.losa(p.P, null, .03, S.agua, 4, null, 6); });
   for (const o of D.parques) O.losa(o.P, null, .05, S.pas, 6, null, 7);
   let nc = 0;
-  for (const o of D.parq) { const cj = caja(o.P), dv = [-cj.uy, cj.ux]; O.losa(o.P, null, .06, S.par, [5, 16], null, 6, cj);
+  for (const o of D.parq) { if (o.id === 540511623 || o.id === 540511625) continue; const cj = caja(o.P), dv = [-cj.uy, cj.ux]; O.losa(o.P, null, .06, S.par, [5, 16], null, 6, cj);
     for (let j = Math.floor(-cj.W / 2 / 16) - 1; j <= Math.ceil(cj.W / 2 / 16); j++) for (const [off, sg] of [[2.5, 1], [13.5, -1]]) for (let i = Math.floor(-cj.L / 2 / 2.5) - 1; i <= Math.ceil(cj.L / 2 / 2.5); i++) { const p = cj.pt(i * 2.5 + 1.25, j * 16 + off), h = hash(o.id * .01 + i * 7.3 + j * 3.1 + off); if (h > .6 || !dentro(p[0], p[1], o.P) || dlinea(p[0], p[1], o.P, true) < 2.4 || enEdificio(p[0], p[1], 2.5)) continue; O.carro(p, [dv[0] * sg, dv[1] * sg], Math.floor(h * 97)); nc++; } }
 
   const g = O.fin(); G.scene.add(g); MIL.group = g; MIL.tri = O.tri; MIL.carros = nc; MIL.fuera = fuera;

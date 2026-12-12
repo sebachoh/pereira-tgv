@@ -204,6 +204,8 @@ function buildRoads(group) {
   for (const [k, b] of LAY) { const layer = k % 8, g = new THREE.BufferGeometry(); if (!b.idx.length) continue; g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); if (layer !== 4 && layer !== 7) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
     if (layer === 7) { g.setIndex(b.idx); g.computeBoundingSphere(); for (const [mt, ro] of [[mHole, -7], [mDig, -6]]) { const m = new THREE.Mesh(g, mt); m.matrixAutoUpdate = false; m.renderOrder = ro; group.add(m); } continue; }
     g.setIndex(b.pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(b.idx, 1) : new THREE.Uint16BufferAttribute(b.idx, 1));
+    /* el agua no es de sombreado plano como las calzadas (lleva mapa de normales): sin normales propias salía negra */
+    if (layer === 3) { const nr = new Float32Array(b.pos.length); for (let q = 1; q < nr.length; q += 3) nr[q] = 1; g.setAttribute('normal', new THREE.BufferAttribute(nr, 3)); }
     const m = new THREE.Mesh(free(g), layer === 4 ? mBridge : layer === 3 ? mWater : mats[layer]); m.receiveShadow = true; m.castShadow = layer === 4; m.matrixAutoUpdate = false; m.renderOrder = layer === 3 ? 1 : layer === 4 ? 0 : 2 + layer; group.add(m); }
 }
 
