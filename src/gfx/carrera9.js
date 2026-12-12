@@ -296,7 +296,7 @@ function piezas(X) {
   { const s0 = 592.4, dl = 5.2, ne = [.08, .08, .09], F = marcoEje(s0, -(Fd(-1, 595) - .1)), z = gt(F.a[0], F.a[1]) + ZA - .05;
     for (let u = 0; u <= dl + .01; u += .16) caja(BL, F, u - .018, u + .018, -.018, .018, z + .05, z + 2.4, ne); for (const zz of [.05, 1.2, 2.36]) caja(BL, F, 0, dl, -.025, .025, z + zz, z + zz + .06, ne); for (const u of [0, dl / 2, dl]) caja(BL, F, u - .05, u + .05, -.05, .05, z, z + 2.5, ne); }
   /* 7. el puente peatonal: losa entre dos vigas rojas, una columna en cada andén y escaleras en Y (hacia el oriente al norte, hacia el occidente al sur) */
-  { const q = at(PUENTE), a = pt(PUENTE, 0), zr = gt(a[0], a[1]) + ZC, zt = zr + 5.7, FN = marcoEje(PUENTE, 0), FS = { a, tx: -q[2], ty: -q[3], nx: q[3], ny: -q[2] }, rojo = [.6, .2, .17], verde = [.13, .25, .2], oX = HW + 3.3, o0 = HW + .5, o1 = o0 + 1.3, o2 = o1 + .1, o3 = o2 + 1.3;
+  { const q = at(PUENTE), a = pt(PUENTE, 0), zr = gt(a[0], a[1]) + ZC, zt = zr + 5.7, FN = marcoEje(PUENTE, 0), FS = { a, tx: -q[2], ty: -q[3], nx: q[3], ny: -q[2] }, rojo = [.4, .11, .1], verde = [.1, .22, .17], oX = HW + 3.3, o0 = HW + .5, o1 = o0 + 1.3, o2 = o1 + .1, o3 = o2 + 1.3;
     caja(BL, FN, -1.15, 1.15, -oX, oX, zt - .28, zt, con);
     const viga = (u, oa, ob) => { caja(BL, FN, u, u + .25, oa, ob, zt - .8, zt + .25, rojo); caja(BL, FN, u + .08, u + .17, oa, ob, zt + .98, zt + 1.04, verde); for (let o = oa + .1; o < ob; o += 1.1) caja(BL, FN, u + .1, u + .15, o, o + .05, zt + .25, zt + 1, verde); };
     viga(1.05, -oX, o0); viga(1.05, o1, oX); viga(-1.3, -oX, -o1); viga(-1.3, -o0, oX); for (const o of [-oX, oX - .2]) caja(BL, FN, -1.3, 1.3, o, o + .2, zt - .8, zt + 1.04, rojo);

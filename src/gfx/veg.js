@@ -85,6 +85,7 @@ function plant(ci) {
     const r = nearest(x, y, 9); if (r && !r.tun && r.z + RAIL - gzRaw(x, y) < 14) return false;
     if (W.noWild) for (const Q of W.noWild) { let c = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) if ((Q[i][1] > y) !== (Q[j][1] > y) && x < (Q[j][0] - Q[i][0]) * (y - Q[i][1]) / (Q[j][1] - Q[i][1]) + Q[i][0]) c = !c; if (c) return false; }   /* parques modelados a mano: solo lo sembrado */
     if (W.noTree) for (const t of W.noTree) if (Math.abs(x - t[0]) < t[2] && Math.abs(y - t[1]) < t[2]) return false;
+    if (W.sinMonte) for (const m of W.sinMonte) if (m.en(x, y)) return false;   /* lo construido en los conjuntos de bloques.js (UTP, Milán) */
     const rd = nearRoad(x, y, 6, 14); if (rd && rd.d < rd.hw + (urban ? 2.6 : 1.6)) return false;
     for (const z of zones) if (Math.abs(x - W.zCx[z]) < W.zR[z] && Math.abs(y - W.zCy[z]) < W.zR[z] && inZone(z, x, y)) return false;
     for (let j = Math.max(0, lj - 1); j <= Math.min(W.ly - 1, lj + 1); j++) for (let i = Math.max(0, li - 1); i <= Math.min(W.lx - 1, li + 1); i++) { const lc = j * W.lx + i; for (let k = W.bStart[lc]; k < W.bStart[lc + 1]; k++) { const bb = W.bIdx[k], rr = W.bR[bb] + 1.5; if (Math.abs(x - W.bCx[bb]) < rr && Math.abs(y - W.bCy[bb]) < rr && (inPoly(bb, x, y) || Math.hypot(x - W.bCx[bb], y - W.bCy[bb]) < 2.5)) return false; } }

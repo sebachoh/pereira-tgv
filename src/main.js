@@ -32,6 +32,8 @@ import { buildIsletas } from './gfx/isletas.js';
 import { PAZ, prepPaz, buildPaz } from './gfx/paz.js';
 import { C8, prepCarrera8, buildCarrera8 } from './gfx/carrera8.js';
 import { C9, prepCarrera9, buildCarrera9 } from './gfx/carrera9.js';
+import { CAMPUS, padUTP, prepUTP, buildUTP } from './gfx/utp.js';
+import { MIL, prepMilan, buildMilan } from './gfx/milan.js';
 import { buildArboles, updateArboles, ARB } from './gfx/arboles.js';
 import { buildEstacion, updateEstacion } from './gfx/estacion.js';
 import { buildGobernacion } from './gfx/gobernacion.js';
@@ -49,7 +51,7 @@ window.addEventListener('unhandledrejection', e => fatal('Algo falló: ' + (e.re
 const cv = $('#view'), ov = $('#overlay'), octx = ov.getContext('2d');
 const VIEWS = { chase: { az: 0, el: 12, dist: 54, fov: 56, up: 3.2, tgt: 9 }, cab: { fov: 66 }, aerial: { az: 24, el: 32, dist: 340, fov: 46, up: 4, tgt: 90 }, side: { az: 97, el: 5, dist: 62, fov: 48, up: 3, tgt: 60 }, seat: { fov: 62 }, free: { fov: 62 }, place: { fov: 50 } };
 /* lugares que se pueden ir a ver de cerca: la cámara gira a su alrededor y la ciudad se detalla allí */
-const PLACES = [{ n: 'Antigua Estación del Ferrocarril', x: 2805, y: 2898, h: 7, d: 75 }, { n: 'Gobernación de Risaralda', x: 2902, y: 2925, h: 8, d: 120 }, { n: 'Megacable · Olaya Herrera', x: 2706, y: 2920, h: 9, d: 85 }, { n: 'Centro Comercial Victoria', x: 3030, y: 3172, h: 10, d: 150 }, { n: 'Parque Egoyá y letras de Pereira', x: 3040, y: 3104, h: 5, d: 95 }, { n: 'Éxito Victoria', x: 3236, y: 3180, h: 8, d: 190 }, { n: 'Puente atirantado de la calle 13', x: 3427, y: 3014, h: 9, d: 120 }, { n: 'Talud de la carrera 6.ª', x: 4128, y: 3436, h: 7, d: 105 }, { n: 'Catedral de Nuestra Señora de la Pobreza', x: 2796, y: 3553, h: 17, d: 125 }, { n: 'Plaza de Bolívar', x: 2876, y: 3521, h: 5, d: 120 }, { n: 'Bolívar Desnudo', x: 2893.5, y: 3514.5, h: 6, d: 24 }, { n: 'Viaducto César Gaviria Trujillo', x: 3795, y: 3790, h: 22, d: 430 }];
+const PLACES = [{ n: 'Antigua Estación del Ferrocarril', x: 2805, y: 2898, h: 7, d: 75 }, { n: 'Gobernación de Risaralda', x: 2902, y: 2925, h: 8, d: 120 }, { n: 'Megacable · Olaya Herrera', x: 2706, y: 2920, h: 9, d: 85 }, { n: 'Centro Comercial Victoria', x: 3030, y: 3172, h: 10, d: 150 }, { n: 'Parque Egoyá y letras de Pereira', x: 3040, y: 3104, h: 5, d: 95 }, { n: 'Éxito Victoria', x: 3236, y: 3180, h: 8, d: 190 }, { n: 'Puente atirantado de la calle 13', x: 3427, y: 3014, h: 9, d: 120 }, { n: 'Talud de la carrera 6.ª', x: 4128, y: 3436, h: 7, d: 105 }, { n: 'Catedral de Nuestra Señora de la Pobreza', x: 2796, y: 3553, h: 17, d: 125 }, { n: 'Plaza de Bolívar', x: 2876, y: 3521, h: 5, d: 120 }, { n: 'Bolívar Desnudo', x: 2893.5, y: 3514.5, h: 6, d: 24 }, { n: 'Viaducto César Gaviria Trujillo', x: 3795, y: 3790, h: 22, d: 430 }, { n: 'Universidad Tecnológica de Pereira', x: 3613, y: 1436, h: 8, d: 170 }, { n: 'UTP · Biblioteca y Planetario', x: 3480, y: 1115, h: 8, d: 170 }, { n: 'UTP · Bellas Artes y Jardín Botánico', x: 3400, y: 800, h: 10, d: 210 }, { n: 'Milán · Torre Santa María y Coomnes', x: 5100, y: 5110, h: 30, d: 230 }];
 let placeI = 0;
 const rig = { view: 'chase', az: 0, el: 0, zoom: 1, yaw: 0 }, cam = { x: 0, y: 0, z: 0, yaw: 0 }, keys = new Set(), touch = { thr: false, brk: false }, P = {}, Pc = {};
 const TOD = [[9.6, 'Mañana'], [17.55, 'Atardecer'], [20, 'Noche'], [6.15, 'Amanecer']]; let todI = 0;
@@ -182,11 +184,11 @@ function goto(i, dir) { place(T.ST[i], dir || (i === T.ST.length - 1 ? -1 : 1));
 
 async function boot() {
   initScene(cv); initOrtho(); size(); new ResizeObserver(size).observe(cv);
-  await loadWorld(m => say(m, .15), () => { initTrack(); initGrade(); padVictoria(); padGlorieta(); padFoso(); padPopa(); }, prepRios); planCrossings();
+  await loadWorld(m => say(m, .15), () => { initTrack(); initGrade(); padVictoria(); padGlorieta(); padFoso(); padPopa(); padUTP(); }, prepRios); planCrossings();
   await say('Modelando el relieve', .3); await buildTerrain(say);
   { const tr = G.scene.getObjectByName('terreno'); if (tr) tr.traverse(o => { if (o.isMesh) o.renderOrder = -8; }); }   /* el relieve se pinta antes que nada: las trincheras de los pasos deprimidos se abren sobre él */
   await say('Tendiendo la vía', .56); buildTrack();
-  prepLandmarks(); prepMegacable(); prepMegabus(); prepOlaya(); prepAvenida(); prepVictoria(); prepEncuentro(); prepCentroVictoria(); prepExito(); prepEgoya(); prepPuentesFerro(); prepGlorieta(); prepPopa(); prepPaz(); prepCarrera8(); prepCarrera9(); await buildCity(say); buildRios(); initNear(); initVeg(); initProps(); buildLandmarks(); buildGobernacion(); buildOlaya(); buildEstacion(); buildAvenida(); buildVictoria(); buildEncuentro(); buildCentroVictoria(); buildExito(); buildEgoya(); buildPuentesFerro(); buildGlorieta(); buildFoso(); buildPopa(); buildTalud6a(); buildIsletas(); buildPaz(); buildCarrera8(); buildCarrera9(); buildMegacable(); buildMegabus(); buildArboles();
+  prepLandmarks(); prepMegacable(); prepMegabus(); prepOlaya(); prepAvenida(); prepVictoria(); prepEncuentro(); prepCentroVictoria(); prepExito(); prepEgoya(); prepPuentesFerro(); prepGlorieta(); prepPopa(); prepPaz(); prepCarrera8(); prepCarrera9(); prepUTP(); prepMilan(); await buildCity(say); buildRios(); initNear(); initVeg(); initProps(); buildLandmarks(); buildGobernacion(); buildOlaya(); buildEstacion(); buildAvenida(); buildVictoria(); buildEncuentro(); buildCentroVictoria(); buildExito(); buildEgoya(); buildPuentesFerro(); buildGlorieta(); buildFoso(); buildPopa(); buildTalud6a(); buildIsletas(); buildPaz(); buildCarrera8(); buildCarrera9(); buildUTP(); buildMilan(); buildMegacable(); buildMegabus(); buildArboles();
   await say('Sacando el tren de cocheras', .8); buildTrain(); buildInterior(); buildCabina();
   for (const m of mods) { await say(m.msg, m.p); await m.init({ onFrame, cam, rig }); }
   place(T.ST[0], 1); step(0, {}); updatePoses(); rig.yaw = at(S.s, P).yaw; applyTime(0); initMaps();
@@ -267,6 +269,6 @@ function cullAdd(root, maxOf) { const walk = o => { if (o.userData.cull) { CULL.
     for (const ch of o.children) walk(ch); }; walk(root); }
 function cullRun() { const p = G.camera.position; for (const e of CULL) { const v = e.c.distanceTo(p) - e.r < e.max; if (e.o.visible !== v) e.o.visible = v; } }
 const dbg = { free: null };
-window.TGV = { dbg, fly, flyTo, PLACES, place: i => { placeI = i; setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, setView, at, get ready() { return ready; }, time: t => { G.target = t; G.tod = t; }, warp: n => { warp = n; } };
+window.TGV = { dbg, fly, flyTo, PLACES, place: i => { placeI = i; setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, CAMPUS, MIL, setView, at, get ready() { return ready; }, time: t => { G.target = t; G.tod = t; }, warp: n => { warp = n; } };
 requestAnimationFrame(frame);
 boot().catch(e => { fatal('No se pudo arrancar: ' + (e && e.message || e)); console.error(e); });
