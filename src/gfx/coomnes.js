@@ -44,7 +44,7 @@ export const COO_PARQ = 1452387827;
 const ZP = 1434.75;                                              /* cota del conjunto: la de la calle frente al portón */
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* un lado de a a b: s a lo largo, e hacia la derecha (el exterior, en una planta antihoraria) */
-function lado(a, b) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [d[1], -d[0]]; return { a, b, L, d, n, pt: (s, e) => [a[0] + d[0] * s + n[0] * (e || 0), a[1] + d[1] * s + n[1] * (e || 0)] }; }
+export function lado(a, b) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [d[1], -d[0]]; return { a, b, L, d, n, pt: (s, e) => [a[0] + d[0] * s + n[0] * (e || 0), a[1] + d[1] * s + n[1] * (e || 0)] }; }
 const tira = (F, s0, s1, e0, e1) => [F.pt(s0, e0), F.pt(s0, e1), F.pt(s1, e1), F.pt(s1, e0)];
 /* la cara de una planta que mira hacia dir (entre las largas) */
 function cara(P, dir) { let m = 0, best = null; const n = P.length; for (let k = 0; k < n; k++) m = Math.max(m, Math.hypot(P[(k + 1) % n][0] - P[k][0], P[(k + 1) % n][1] - P[k][1])); for (let k = 0; k < n; k++) { const F = lado(P[k], P[(k + 1) % n]); if (F.L < m * .6) continue; const q = F.n[0] * dir[0] + F.n[1] * dir[1]; if (!best || q > best.q) best = { q, F }; } return best.F; }
@@ -94,10 +94,10 @@ function plataforma(x, y, z) {
 const rgb = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const C = { crema: rgb('#f0e2b8'), blanco: rgb('#f5f4ee'), hueso: rgb('#e9e4d4'), verde: rgb('#2a8f4c'), verdeP: rgb('#35893f'), verdeO: rgb('#2c6a40'), verdeC: rgb('#9fd3a6'), gris: rgb('#a3a199'), amar: rgb('#e2b318'), bloque: rgb('#f0efe8'), cremaP: rgb('#f1e4b4'), lomo: [.5, .5, .51], techo: [.66, .66, .67] };
 const rep = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
-const CURSIVA = '"Brush Script MT", "Segoe Script", "Lucida Handwriting", "URW Chancery L", "Z003", cursive', PALO = 'Arial, Helvetica, sans-serif';
+export const CURSIVA = '"Brush Script MT", "Segoe Script", "Lucida Handwriting", "URW Chancery L", "Z003", cursive', PALO = 'Arial, Helvetica, sans-serif';
 
 /* ───────── calcas: puertas, ventanas y letreros, cada uno a su tamaño real, con su luz de noche ───────── */
-class Lienzo {
+export class Lienzo {
   constructor(w, h) { const mk = () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; }; this.w = w; this.h = h; this.cv = mk(); this.ce = mk(); this.c = this.cv.getContext('2d'); this.e = this.ce.getContext('2d'); this.e.fillStyle = '#000'; this.e.fillRect(0, 0, w, h); this.x = 3; this.y = 3; this.rh = 0; this.R = {}; this.m = {}; }
   /* k: nombre; wm × hm: tamaño en metros; ppm: puntos por metro */
   add(k, wm, hm, ppm, draw) {
@@ -269,8 +269,8 @@ function moto(O, M, p, dir, col) {
 }
 /* carro: carrocería de perfil extruido, cabina con sus vidrios, ruedas, luces y placa amarilla. k: color; uno de cada tres es de portón trasero */
 const PINT = [[.82, .82, .8], [.5, .52, .55], [.2, .22, .25], [.035, .035, .04], [.46, .05, .04], [.05, .12, .34], [.6, .55, .43], [.86, .6, .02]], TAXI = 7, VIDRIO = [.03, .045, .06], GOMA = [.025, .025, .03];
-function auto(O, M, p, dir, k) {
-  const B = O.buf(M.pintura), z0 = suelo(p[0], p[1]), lf = [-dir[1], dir[0]], col = PINT[k % PINT.length], corto = k === TAXI || hash(p[0] * 1.7 + p[1]) < .36, hz = corto ? 1.08 : 1;
+export function auto(O, M, p, dir, k, z) {
+  const B = O.buf(M.pintura), z0 = z === undefined ? suelo(p[0], p[1]) : z, lf = [-dir[1], dir[0]], col = PINT[k % PINT.length], corto = k === TAXI || hash(p[0] * 1.7 + p[1]) < .36, hz = corto ? 1.08 : 1;
   const P = (x, y, z) => [p[0] + dir[0] * x + lf[0] * y, p[1] + dir[1] * x + lf[1] * y, z0 + (z > .5 ? .5 + (z - .5) * hz : z)];
   const W2 = .86, wb = .83, wt = .7, b0 = [corto ? -1.95 : -1.55, .95], b1 = [1, .98], t0 = [corto ? -1.72 : -1, 1.43], t1 = [.25, 1.44], LW = [[-2.05, .22], [-2.08, .5], [-2, .88], b0, b1, [1.9, .82], [2.08, .55], [2.05, .22]];
   for (const sy of [-1, 1]) for (let i = 1; i < LW.length - 1; i++) B.tri(P(LW[0][0], sy * W2, LW[0][1]), P(LW[i][0], sy * W2, LW[i][1]), P(LW[i + 1][0], sy * W2, LW[i + 1][1]), null, col);

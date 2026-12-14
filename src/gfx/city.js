@@ -127,7 +127,8 @@ function buildRoads(group) {
       for (let q = 0; q < n - 1; q++) { if (skip(q)) { prev = -1; continue; } const uv = uOf(q); if (uv[0] !== prev) { pair(q, uv); prev = uv[0]; } pair(q + 1, uv); const a = b.pos.length / 3 - 4; b.idx.push(a, a + 1, a + 3, a, a + 3, a + 2); } };
     const zero = () => 0, own = P.uOwn || UC(ck), isCut = q => (cut[q] && cut[q + 1]) || cut[q] === 2 || cut[q + 1] === 2, anyCut = cut.some(v => v);
     const plain = ck === 'av' || ck === 'main' || ck === 'one' ? PLAINA : PLAIN;   /* junto al cruce, sin marcas: asfalto en las vías principales, concreto en las de barrio */
-    strip(buf(key, layer), hw, -hw, zero, zero, q => (jd[q] < 2.6 || jd[q + 1] < 2.6 ? plain : own), 12, isCut);
+    { const SC = P.sinCalzada;   /* la calzada de este tramo la tiende otro módulo con su propia sección (circunvalar.js) */
+      strip(buf(key, layer), hw, -hw, zero, zero, q => (jd[q] < 2.6 || jd[q + 1] < 2.6 ? plain : own), 12, SC ? q => isCut(q) || (SC(pts[q * 6], pts[q * 6 + 1]) && SC(pts[q * 6 + 6], pts[q * 6 + 7])) : isCut); }
     /* andenes: uno por lado, levantados sobre su bordillo y rebajados al llegar al cruce; ninguno del lado de la vía */
     if (r.cls <= 2 && !bridge && urban && !(r.fl & 8) && maxL < .3) { const kerb = railNear(mx, my) < 320, b = buf(key, 0), rise = q => .04 + .13 * (jd[q] <= .5 ? 0 : jd[q] >= 3.5 ? 1 : (jd[q] - .5) / 3);
       for (const sd of [1, -1]) { const ov = new Int8Array(n).fill(-1);   /* cerca de un cruce: ¿pisa este tramo de andén la calzada de otra calle? */
