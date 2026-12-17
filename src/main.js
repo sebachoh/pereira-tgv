@@ -42,6 +42,7 @@ import { MOV, padMovich, prepMovich, buildMovich } from './gfx/movich.js';
 import { ENE, prepEnergia, buildEnergia } from './gfx/energia.js';
 import { NUDO, padNudo, prepNudo, buildNudo } from './gfx/nudo.js';
 import { buildArboles, updateArboles, ARB } from './gfx/arboles.js';
+import { MAT, prepMatecana, buildMatecana } from './gfx/matecana.js';
 import { buildEstacion, updateEstacion } from './gfx/estacion.js';
 import { buildGobernacion } from './gfx/gobernacion.js';
 import { buildInterior, INT, screenText, interiorLight, reflejoSala } from './gfx/interior.js';
@@ -59,7 +60,7 @@ const cv = $('#view'), ov = $('#overlay'), octx = ov.getContext('2d');
 const VIEWS = { chase: { az: 0, el: 12, dist: 54, fov: 56, up: 3.2, tgt: 9 }, cab: { fov: 66 }, aerial: { az: 24, el: 32, dist: 340, fov: 46, up: 4, tgt: 90 }, side: { az: 97, el: 5, dist: 62, fov: 48, up: 3, tgt: 60 }, seat: { fov: 62 }, free: { fov: 62 }, place: { fov: 50 } };
 /* lugares que se pueden ir a ver de cerca: la cámara gira a su alrededor y la ciudad se detalla allí */
 const PLACES = [{ n: 'Antigua Estación del Ferrocarril', x: 2805, y: 2898, h: 7, d: 75 }, { n: 'Gobernación de Risaralda', x: 2902, y: 2925, h: 8, d: 120 }, { n: 'Megacable · Olaya Herrera', x: 2706, y: 2920, h: 9, d: 85 }, { n: 'Centro Comercial Victoria', x: 3030, y: 3172, h: 10, d: 150 }, { n: 'Parque Egoyá y letras de Pereira', x: 3040, y: 3104, h: 5, d: 95 }, { n: 'Éxito Victoria', x: 3236, y: 3180, h: 8, d: 190 }, { n: 'Puente atirantado de la calle 13', x: 3427, y: 3014, h: 9, d: 120 }, { n: 'Talud de la carrera 6.ª', x: 4128, y: 3436, h: 7, d: 105 }, { n: 'Catedral de Nuestra Señora de la Pobreza', x: 2796, y: 3553, h: 17, d: 125 }, { n: 'Plaza de Bolívar', x: 2876, y: 3521, h: 5, d: 120 }, { n: 'Bolívar Desnudo', x: 2893.5, y: 3514.5, h: 6, d: 24 }, { n: 'Viaducto César Gaviria Trujillo', x: 3795, y: 3790, h: 22, d: 430 }, { n: 'Universidad Tecnológica de Pereira', x: 3613, y: 1436, h: 8, d: 170 }, { n: 'UTP · Biblioteca y Planetario', x: 3480, y: 1115, h: 8, d: 170 }, { n: 'UTP · Bellas Artes y Jardín Botánico', x: 3400, y: 800, h: 10, d: 210 }, { n: 'Milán · Torre Santa María y Coomnes', x: 5100, y: 5110, h: 30, d: 230 }, { n: 'Dosquebradas · Centro Comercial Único', x: 4737, y: 5150, h: 6, d: 95 }, { n: 'Dosquebradas · Centro Comercial El Progreso', x: 5683, y: 5912, h: 7, d: 105 },
-  { n: 'Dosquebradas · Conjunto Residencial Coomnes', x: 5092, y: 5012, h: 7, d: 95 }, { n: 'Parque Arboleda y avenida Circunvalar', x: 4082, y: 2700, h: 14, d: 95 }, { n: 'Hotel Movich Pereira', x: 3180, y: 2912, h: 20, d: 115 }, { n: 'Energía de Pereira · Torre Central', x: 3030, y: 3240, h: 26, d: 135 }, { n: 'Dosquebradas · Intercambiador de La Popa', x: 3932, y: 4188, h: 18, d: 170 }];
+  { n: 'Dosquebradas · Conjunto Residencial Coomnes', x: 5092, y: 5012, h: 7, d: 95 }, { n: 'Parque Arboleda y avenida Circunvalar', x: 4082, y: 2700, h: 14, d: 95 }, { n: 'Hotel Movich Pereira', x: 3180, y: 2912, h: 20, d: 115 }, { n: 'Energía de Pereira · Torre Central', x: 3030, y: 3240, h: 26, d: 135 }, { n: 'Dosquebradas · Intercambiador de La Popa', x: 3932, y: 4188, h: 18, d: 170 }, { n: 'Aeropuerto Internacional Matecaña', x: -1930, y: 3600, h: 40, d: 330 }];
 let placeI = 0;
 const rig = { view: 'chase', az: 0, el: 0, zoom: 1, yaw: 0 }, cam = { x: 0, y: 0, z: 0, yaw: 0 }, keys = new Set(), touch = { thr: false, brk: false }, P = {}, Pc = {};
 const TOD = [[9.6, 'Mañana'], [17.55, 'Atardecer'], [20, 'Noche'], [6.15, 'Amanecer']]; let todI = 0;
@@ -73,6 +74,7 @@ function setView(v) { if (!VIEWS[v]) return; if (v === 'free' && rig.view !== 'f
 /* Modo libre: la cámara se suelta del tren y recorre el mapa, volando o a pie. El tren sigue a lo suyo (con piloto automático)
    o se detiene (si lo llevabas tú); el detalle de la ciudad, las sombras y la foto aérea pasan a seguir a la cámara. */
 const fly = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, v: 0, pie: false, push: 0, fx: 0, fy: 0, antes: 'chase' };
+const FLY_X0 = -3640;   /* por el occidente la cámara libre llega hasta el anexo del aeropuerto (gfx/matecana.js) */
 const suelo = (x, y) => Math.max(gz(x, y), gzDraw(x, y));
 function flyStart() {
   const dentro = rig.view === 'cab' || rig.view === 'seat'; G.camera.getWorldDirection(v1);
@@ -83,7 +85,7 @@ function flyStart() {
 /* lleva la cámara libre a d metros de un punto y h metros por encima, mirándolo, sin cambiar el rumbo */
 function flyTo(x, y, d, h) {
   if (rig.view !== 'free') setView('free'); const g = suelo(x, y);
-  fly.x = clamp(x - Math.sin(fly.yaw) * d, 30, W.lx * CELL - 30); fly.y = clamp(y - Math.cos(fly.yaw) * d, 30, W.ly * CELL - 30); fly.z = Math.max(g + h, suelo(fly.x, fly.y) + 2);
+  fly.x = clamp(x - Math.sin(fly.yaw) * d, FLY_X0, W.lx * CELL - 30); fly.y = clamp(y - Math.cos(fly.yaw) * d, 30, W.ly * CELL - 30); fly.z = Math.max(g + h, suelo(fly.x, fly.y) + 2);
   fly.pitch = clamp(Math.atan2(g + 2 - fly.z, Math.max(1, d)), -1.5, 1.2); fly.vx = fly.vy = fly.vz = fly.push = 0; fly.pie = false;
 }
 function flyStep(dt) {
@@ -96,7 +98,7 @@ function flyStep(dt) {
   fly.push *= Math.exp(-dt * 3); if (Math.abs(fly.push) < .01) fly.push = 0;
   const sy = Math.sin(fly.yaw), cy = Math.cos(fly.yaw), cp = fly.pie ? 1 : Math.cos(fly.pitch), sp = fly.pie ? 0 : Math.sin(fly.pitch), e = 1 - Math.exp(-dt * 7);
   fly.vx += ((sy * cp * f + cy * l) * vmax - fly.vx) * e; fly.vy += ((cy * cp * f - sy * l) * vmax - fly.vy) * e; fly.vz += ((sp * f + u * .7) * vmax - fly.vz) * e;
-  fly.x = clamp(fly.x + fly.vx * dt, 30, W.lx * CELL - 30); fly.y = clamp(fly.y + fly.vy * dt, 30, W.ly * CELL - 30);
+  fly.x = clamp(fly.x + fly.vx * dt, FLY_X0, W.lx * CELL - 30); fly.y = clamp(fly.y + fly.vy * dt, 30, W.ly * CELL - 30);
   const g = suelo(fly.x, fly.y); if (fly.pie) fly.z += (g + 1.7 - fly.z) * (1 - Math.exp(-dt * 9)); else fly.z = clamp(fly.z + fly.vz * dt, g + 1.5, 9000);
   fly.v = Math.hypot(fly.vx, fly.vy, fly.pie ? 0 : fly.vz);
   /* dónde se detalla la ciudad: delante de la cámara, en el punto del suelo al que mira (o un poco por delante si mira al horizonte) */
@@ -193,15 +195,15 @@ function goto(i, dir) { place(T.ST[i], dir || (i === T.ST.length - 1 ? -1 : 1));
 async function boot() {
   initScene(cv); initOrtho(); size(); new ResizeObserver(size).observe(cv);
   await loadWorld(m => say(m, .15), () => { initTrack(); initGrade(); padVictoria(); padGlorieta(); padFoso(); padPopa(); padUTP(); padComercios(); padCoomnes(); padMovich(); padNudo(); }, prepRios); planCrossings();
-  await say('Modelando el relieve', .3); await buildTerrain(say);
+  await say('Modelando el relieve', .3); await buildTerrain(say); prepMatecana();
   { const tr = G.scene.getObjectByName('terreno'); if (tr) tr.traverse(o => { if (o.isMesh) o.renderOrder = -8; }); }   /* el relieve se pinta antes que nada: las trincheras de los pasos deprimidos se abren sobre él */
   await say('Tendiendo la vía', .56); buildTrack();
-  prepLandmarks(); prepMegacable(); prepMegabus(); prepOlaya(); prepAvenida(); prepVictoria(); prepEncuentro(); prepCentroVictoria(); prepExito(); prepEgoya(); prepPuentesFerro(); prepGlorieta(); prepPopa(); prepPaz(); prepCarrera8(); prepCarrera9(); prepUTP(); prepMilan(); prepComercios(); prepCoomnes(); prepArboleda(); prepCircunvalar(); prepMovich(); prepEnergia(); prepNudo(); await buildCity(say); buildRios(); initNear(); initVeg(); initProps(); buildLandmarks(); buildGobernacion(); buildOlaya(); buildEstacion(); buildAvenida(); buildVictoria(); buildEncuentro(); buildCentroVictoria(); buildExito(); buildEgoya(); buildPuentesFerro(); buildGlorieta(); buildFoso(); buildPopa(); buildTalud6a(); buildIsletas(); buildPaz(); buildCarrera8(); buildCarrera9(); buildUTP(); buildMilan(); buildComercios(); buildCoomnes(); buildArboleda(); buildCircunvalar(); buildMovich(); buildEnergia(); buildNudo(); buildMegacable(); buildMegabus(); buildArboles();
+  prepLandmarks(); prepMegacable(); prepMegabus(); prepOlaya(); prepAvenida(); prepVictoria(); prepEncuentro(); prepCentroVictoria(); prepExito(); prepEgoya(); prepPuentesFerro(); prepGlorieta(); prepPopa(); prepPaz(); prepCarrera8(); prepCarrera9(); prepUTP(); prepMilan(); prepComercios(); prepCoomnes(); prepArboleda(); prepCircunvalar(); prepMovich(); prepEnergia(); prepNudo(); await buildCity(say); buildRios(); initNear(); initVeg(); initProps(); buildLandmarks(); buildGobernacion(); buildOlaya(); buildEstacion(); buildAvenida(); buildVictoria(); buildEncuentro(); buildCentroVictoria(); buildExito(); buildEgoya(); buildPuentesFerro(); buildGlorieta(); buildFoso(); buildPopa(); buildTalud6a(); buildIsletas(); buildPaz(); buildCarrera8(); buildCarrera9(); buildUTP(); buildMilan(); buildComercios(); buildCoomnes(); buildArboleda(); buildCircunvalar(); buildMovich(); buildEnergia(); buildNudo(); buildMatecana(); buildMegacable(); buildMegabus(); buildArboles();
   await say('Sacando el tren de cocheras', .8); buildTrain(); buildInterior(); buildCabina();
   for (const m of mods) { await say(m.msg, m.p); await m.init({ onFrame, cam, rig }); }
   place(T.ST[0], 1); step(0, {}); updatePoses(); rig.yaw = at(S.s, P).yaw; applyTime(0); initMaps();
   { let left = 1, n0 = 0; const t0 = performance.now(); while (left > 0 && performance.now() - t0 < 20000) { left = updateNear(poses[0].cx, poses[0].cy, 50) + updateVeg(poses[0].cx, poses[0].cy, 50); n0 = Math.max(n0, left); await say('Detallando las casas del barrio', .86 + .12 * (1 - left / (n0 || 1))); } }
-  cullAdd(TRK.group, () => 6000); cullAdd(CITY.group, o => (o.material.vertexColors ? 13000 : o.renderOrder === 1 ? 9000 : o.renderOrder === 0 ? 6000 : 4500)); cullAdd(PROPS.group, o => (o.geometry.boundingSphere && o.geometry.boundingSphere.radius > 600 ? 0 : 1800));
+  cullAdd(TRK.group, () => 6000); if (MAT.group) cullAdd(MAT.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); cullAdd(CITY.group, o => (o.material.vertexColors ? 13000 : o.renderOrder === 1 ? 9000 : o.renderOrder === 0 ? 6000 : 4500)); cullAdd(PROPS.group, o => (o.geometry.boundingSphere && o.geometry.boundingSphere.radius > 600 ? 0 : 1800));
   /* lo que no se mueve no se recorre en cada fotograma: miles de piezas fijas menos que revisar */
   for (const n of ['terreno', 'cordillera', 'via', 'ciudad', 'hitos', 'megacable', 'megabus', 'cerca', 'vegetacion']) { const o = G.scene.getObjectByName(n); if (o) { o.updateMatrixWorld(true); o.matrixWorldAutoUpdate = false; } }
   await say('Preparando los materiales', .99); camera(0); try { G.renderer.compile(G.scene, G.camera); } catch (_) { /* se compilarán al vuelo */ }
@@ -277,6 +279,6 @@ function cullAdd(root, maxOf) { const walk = o => { if (o.userData.cull) { CULL.
     for (const ch of o.children) walk(ch); }; walk(root); }
 function cullRun() { const p = G.camera.position; for (const e of CULL) { const v = e.c.distanceTo(p) - e.r < e.max; if (e.o.visible !== v) e.o.visible = v; } }
 const dbg = { free: null };
-window.TGV = { dbg, fly, flyTo, PLACES, place: i => { placeI = i; setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, CAMPUS, MIL, CCS, COO, ARBO, CIRC, MOV, ENE, NUDO, setView, at, get ready() { return ready; }, time: t => { G.target = t; G.tod = t; }, warp: n => { warp = n; } };
+window.TGV = { dbg, fly, flyTo, PLACES, place: i => { placeI = i; setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, CAMPUS, MIL, CCS, COO, ARBO, CIRC, MOV, ENE, NUDO, MAT, setView, at, get ready() { return ready; }, time: t => { G.target = t; G.tod = t; }, warp: n => { warp = n; } };
 requestAnimationFrame(frame);
 boot().catch(e => { fatal('No se pudo arrancar: ' + (e && e.message || e)); console.error(e); });
