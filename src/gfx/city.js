@@ -189,7 +189,7 @@ function buildRoads(group) {
   for (const J of W.junc) { const nr = W.gm[clamp((J.y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((J.x / CELL) | 0, 0, W.lx - 1)] ? nearest(J.x, J.y, J.r + 3.5) : null; if (nr && atGrade(nr.i)) continue;
     /* junto al foso de la vía, losa y corona se recortan en su muro en vez de descolgarse dentro */
     const fos = T.foso ? dFoso(J.x, J.y) : 99; if (fos < 4.3) continue; const saca = fos > J.r + 7.2 ? null : p => { for (let it = 0; it < 10 && dFoso(p[0], p[1]) < 3.95; it++) { p[0] = lerp(p[0], J.x, .18); p[1] = lerp(p[1], J.y, .18); } return p; };
-    const key = keyOf(J.x, J.y), b = buf(key, 5), R1 = J.r + 1.1, NS = 14, o = b.pos.length / 3, zc = gz(J.x, J.y), zOf = (x, y) => (J.lift > .5 ? zc : gz(x, y)) + J.lift + .1;
+    const key = keyOf(J.x, J.y), b = buf(key, 5), R1 = J.r + 1.1, NS = 14, o = b.pos.length / 3, zc = gz(J.x, J.y), zOf = (x, y) => (J.lift > .5 || J.plano ? zc : gz(x, y)) + J.lift + .1;   /* J.plano: cruce al pie de un muro (nudo.js): el disco no trepa por él */
     const PJ = J.cls <= 1 ? PLAINA : PLAIN; b.pos.push(J.x, zOf(J.x, J.y), -J.y); b.uv.push((PJ[0] + PJ[1]) / 2, J.y / 12);
     for (let k = 0; k < NS; k++) { const a = k / NS * Math.PI * 2, p = [J.x + Math.cos(a) * R1, J.y + Math.sin(a) * R1]; if (saca) saca(p); const x = p[0], y = p[1]; b.pos.push(x, zOf(x, y), -y); b.uv.push(lerp(PJ[0], PJ[1], .5 + Math.cos(a) * .5), y / 12); }
     for (let k = 0; k < NS; k++) b.idx.push(o, o + 1 + k, o + 1 + (k + 1) % NS);
