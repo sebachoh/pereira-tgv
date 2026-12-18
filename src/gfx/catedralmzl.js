@@ -14,14 +14,24 @@
      con pórtico de tres ojivas, ventanal de tres rosas en arco de medio punto y hastial de arquillos; ábside de tres
      caras con su portón de madera claveteado; reloj solo en la torre nororiental; atrio en terraza con balaustrada, seis
      esculturas y dos tramos de gradas paralelos a la fachada; palmas de cera a los costados.
-   · La plaza baja unos siete metros de la carrera 22 a la 21: terraza alta de adoquín, gradería central entre los dos murales
-     cerámicos, piso inclinado de franjas y el Bolívar Cóndor sobre su pilón, delante del mural occidental.
-   · Los vecinos: el mapa se queda sin edificios justo al occidente y al norte de la plaza, así que aquí van, con la huella de
-     OpenStreetMap y fachadas genéricas, el costado occidental, la manzana del noroccidente, la Licorera y la Gobernación.
+   · La plaza (la octava, de Héctor Jaramillo Botero, 1983-1987) es un solo nivel casi llano rodeado de escalinatas, medido
+     en Street View y en la foto aérea: terraza alta de adoquín junto a la carrera 22, gradería de dieciséis gradas (3,7 m)
+     partida en tres tramos por los dos cuerpos de los murales cerámicos de Guillermo Botero (7,8 × 3,9 m entre machones de
+     hormigón), gradas que doblan en L hacia las dos calles peatonales, piso de hormigón con cintas de ladrillo cada dos
+     metros que sigue por las tres gradas del norte y por la calzada de la carrera 21, y rampas entre muretes en las
+     peatonales. Bolívar Cóndor (Arenas Betancourt, 1991): pilón de 12,54 m (cifra publicada, y es lo que dan las fotos),
+     flecha de acero con la máscara colgada al noroccidente, nichos y el bronce encima. Tres astas frente a la Licorera,
+     Adán y Eva frente al banco, tótem turístico y mástiles de reflectores.
+   · Los vecinos: el mapa se queda sin edificios al occidente y al norte de la plaza, y la manzana del oriente le quedaba
+     hundida hasta doce metros por el relieve de 30 m. Aquí van, con la huella de OpenStreetMap: el costado occidental (art
+     déco, moderno de ventana corrida y dos republicanos), la manzana del noroccidente, la Licorera, la Gobernación (tres
+     pisos, portada de doble altura, balaustrada con remates) y el costado oriental (Edificio Alejandro Gutiérrez con su
+     teja, el banco de los setenta con sus dos torres, la casa pequeña y el art déco azul de la esquina).
    Estimado: el despiece de vanos y tracerías, el fondo de galerías y pórticos, la forma del cimborrio bajo la aguja (desde
      la plaza lo tapa el hastial), las cubiertas (la foto aérea de la zona es vieja y oblicua), el dibujo de los murales
-     y de las esculturas (son figuras sencillas, no copias), la posición del pilón (a ±5 m) y el perfil de la plaza, que se
-     dedujo de las fotos: el relieve de 30 m del mapa no distingue la gradería.
+     y de las esculturas (son figuras sencillas, no copias), la posición del pilón (a ±2 m), el alto del bronce (~8,8 m en
+     las fotos; se publican 13,5 m «de altura total», que no cuadran con el pilón de 12,54 m), las fachadas de los vecinos
+     (genéricas, salvo la de la Gobernación, figurada) y la pendiente de la manzana oriental (un 5 % supuesto).
    El templo se modela entero. Tras el sismo del 10 de agosto de 2026 la torre nororiental quedó inclinada sobre la nave
    y está apuntalada mientras se desmonta; aquí figura como estaba antes y como se piensa reconstruir. */
 import * as THREE from 'three';
@@ -52,20 +62,33 @@ const tabla = T => v => { if (v <= T[0][0]) return T[0][1]; for (let k = 1; k < 
 const HN = 8.8, HT = 11.75, UT = 21.7, VN = 29.2, VB = 28.6, VS = 29.2, VA = -27.6, RET = .6, HE = 26.9, HR = 34.7, HL = 10.7, HB = 16.7;
 
 /* ───────── el suelo: calles en rampa del sur (carrera 23) al norte (carrera 21) y la plaza hundida entre sus gradas ───────── */
-const sCalle = tabla([[-40, .5], [-31.5, -.1], [0, -1.4], [34.6, -4.3], [46.5, -4.6], [107.5, -11.3], [116, -11.6], [186, -12.3]]);
-const sPlaza = tabla([[46.5, -4.6], [58, -5.3], [70, -9.4], [107.5, -11.3]]);
-const UW = -31, UE = 29.5, BANCA = 6.05, V0P = 46.5, V1P = 107.5, VG0 = 58, VG1 = 70;   /* bordes de la plaza, ancho de sus gradas laterales y gradería */
-const enPlaza = (u, v) => (v <= V0P || v >= V1P ? 0 : clamp(Math.min(u - UW, UE - u) / BANCA, 0, 1));
-const cota = (u, v) => { const s = sCalle(v), w = enPlaza(u, v); return w ? s + (sPlaza(v) - s) * w : s; };
+const sCalle = tabla([[-40, .5], [-31.5, -.1], [0, -1.4], [34.6, -4.3], [46.5, -4.6], [55, -5.3], [107.5, -10], [116, -10.1], [186, -12.3]]);
+/* La plaza: piso casi llano (cae medio metro hacia sus desagües del norte) entre la gradería del sur (16 gradas), las gradas de
+   los costados, que mueren contra las calles peatonales en rampa y doblan en escuadra con la gradería, y tres gradas al norte,
+   hacia la carrera 21. UW-UE: bordes; UA-UB: piso; VG0-VG1: gradería; VM: plano de los murales; VN0-V1P: gradas del norte */
+const UW = -32, UE = 32, BANCA = 6, UA = UW + BANCA, UB = UE - BANCA, V0P = 46.5, VG0 = 55, VG1 = 63.5, VM = 62, VN0 = 106, V1P = 107.5;
+const NG = 16, RG = 3.7 / NG, TV = (VG1 - VG0) / NG, TU = .45, RN = .5 / 3, TN = .5, UP0 = 9.45, UM0 = 11.9, UM1 = 19.7, UP1 = 21.9;   /* gradas: cuántas, contrahuella y huellas · machones y murales */
+const fPlaza = v => -9 - .5 * clamp((v - VG1) / (VN0 - VG1), 0, 1);
+const enPlaza = (u, v) => u > UW && u < UE && v > VG0 && v < V1P;
+/* la pieza que se pisa en (u, v): tipo, número de grada y cota a lo largo de v */
+const pieza = (u, v) => { const au = Math.abs(u); if (v < VG1 && au > UP0 && au < UP1) return { t: 'cuerpo', n: 0, h: () => sCalle(VG0) };
+  const du = Math.max(UA - u, u - UB, 0), a = Math.ceil(du / TU - 1e-9);
+  if (v > VN0) { if (du > 0) return { t: 'calle', n: 0, h: sCalle }; const n = Math.min(3, Math.ceil((v - VN0) / TN - 1e-9)), z = fPlaza(VN0) - n * RN; return { t: 'norte', n, h: () => z }; }
+  const n = Math.max(a, v < VG1 ? Math.ceil((VG1 - v) / TV - 1e-9) : 0); if (!n) return { t: 'piso', n: 0, h: fPlaza };
+  const hs = x => fPlaza(Math.max(x, VG1)) + n * RG; return hs(v) < sCalle(v) - 1e-6 ? { t: 'grada', n, h: hs } : { t: 'calle', n: 0, h: sCalle }; };
+const alto = (u, v) => (enPlaza(u, v) ? pieza(u, v).h(v) : sCalle(v));
+/* el relieve va por debajo, con la misma forma sin escalones: la malla de 6 m no los sigue */
+const cota = (u, v) => { if (!enPlaza(u, v)) return sCalle(v) - .05 * Math.max(0, u - 39.5); const du = Math.max(UA - u, u - UB, 0), dv = Math.max(VG1 - v, 0), b = Math.min(fPlaza(v), sCalle(V1P) + (V1P - v) / 15); return Math.min(sCalle(v), b + RG * Math.max(du / TU, dv / TV)); };
 
 export function padCatedralMzl() {
-  const B = 14, RR = [[-41, -40, 39.5, 116], [-112, 38, 39.5, 186]];   /* templo y plaza · manzanas del occidente y del norte de la plaza */
+  /* templo y plaza · manzanas del occidente y del norte · manzana del oriente (el relieve de 30 m la hundía hasta doce metros: aquí baja un 5 % hacia el oriente) */
+  const B = 14, RR = [[-41, -40, 39.5, 116], [-112, 38, 39.5, 186], [39.5, 40, 103, 108]];
   const f = hondo => (x, y, z) => { const q = aUV(x, y), u = q[0], v = q[1]; let d = 1e9, cu = u, cv = v; for (const r of RR) { const e = Math.max(r[0] - u, u - r[2], r[1] - v, v - r[3], 0); if (e < d) { d = e; cu = clamp(u, r[0], r[2]); cv = clamp(v, r[1], r[3]); } } if (d >= B) return z;
     let h = ZF + cota(cu, cv);
-    /* bajo la gradería y el piso de la plaza el relieve se hunde: la malla de 6 m no sigue sus quiebros y asomaría */
-    if (hondo) h -= 1.2 * clamp((v - VG0) / 3, 0, 1) * clamp((106 - v) / 6, 0, 1) * clamp((u - UW - BANCA) / 6, 0, 1) * clamp((UE - BANCA - u) / 6, 0, 1);
+    /* bajo las gradas y el piso de la plaza el relieve se hunde: la malla de 6 m no sigue sus quiebros y asomaría */
+    if (hondo) h -= 1.2 * clamp((v - VG0) / 3, 0, 1) * clamp((V1P - v) / 3, 0, 1) * clamp((u - UW) / 3, 0, 1) * clamp((UE - u) / 3, 0, 1);
     const t = 1 - d / B; return z + (h - z) * t * t * (3 - 2 * t); };
-  const E = [xy(-112 - B, -40 - B), xy(39.5 + B, -40 - B), xy(39.5 + B, 186 + B), xy(-112 - B, 186 + B)];
+  const E = [xy(-112 - B, -40 - B), xy(103 + B, -40 - B), xy(103 + B, 186 + B), xy(-112 - B, 186 + B)];
   (W.pads = W.pads || []).push({ x0: Math.min(...E.map(p => p[0])), y0: Math.min(...E.map(p => p[1])), x1: Math.max(...E.map(p => p[0])), y1: Math.max(...E.map(p => p[1])), top: f(false), cut: f(true), calles: true });
   CMZ.pad = true;
 }
@@ -73,10 +96,16 @@ export function padCatedralMzl() {
 export function prepCatedralMzl() {
   if (!W.cellPT || !W.bHide || !CMZ.pad) return; let nh = 0;
   const Q = [[-22.5, -32], [22.5, -32], [22.5, 35.5], [-22.5, 35.5]].map(p => xy(p[0], p[1]));
-  for (let b = 0; b < W.nb; b++) { const x = W.bCx[b], y = W.bCy[b]; if (Math.abs(x - C0[0]) < 70 && Math.abs(y - C0[1]) < 70 && dentro(x, y, Q)) { W.bHide[b] = 1; nh++; } }
-  /* ni árboles del mapa ni monte en el atrio y la plaza; el pedestal genérico del Bolívar Cóndor sobra: aquí va con su pilón */
-  const L = [[-33.5, -33], [32, -33], [32, 107.5], [-33.5, 107.5]].map(p => xy(p[0], p[1])), L2 = [[-110, 41], [39, 41], [39, 184], [-110, 184]].map(p => xy(p[0], p[1])), LL = L.concat(L2), m = new Mascara(Math.min(...LL.map(p => p[0])) - 2, Math.min(...LL.map(p => p[1])) - 2, Math.max(...LL.map(p => p[0])) + 2, Math.max(...LL.map(p => p[1])) + 2, 2); m.poli(L, 0); m.poli(L2, 0); m.aplica();
-  if (M.mon) M.mon = M.mon.filter(e => !/Bol[ií]var C[oó]ndor/.test(e[0]));
+  const QE = [[37, 41], [103, 41], [103, 108], [37, 108]].map(p => xy(p[0], p[1]));   /* la manzana oriental se rehace entera */
+  for (let b = 0; b < W.nb; b++) { const x = W.bCx[b], y = W.bCy[b]; if (Math.abs(x - C0[0]) < 140 && Math.abs(y - C0[1]) < 140 && (dentro(x, y, Q) || dentro(x, y, QE))) { W.bHide[b] = 1; nh++; } }
+  /* ni árboles del mapa ni monte en el atrio y la plaza; los pedestales genéricos del Bolívar Cóndor y de Adán y Eva sobran: aquí van los de verdad */
+  const L = [[-33.5, -33], [32, -33], [32, 107.5], [-33.5, 107.5]].map(p => xy(p[0], p[1])), L2 = [[-110, 41], [39, 41], [39, 184], [-110, 184]].map(p => xy(p[0], p[1])), L3 = [[37.5, 41.5], [102.5, 41.5], [102.5, 107.5], [37.5, 107.5]].map(p => xy(p[0], p[1])), LL = L.concat(L2, L3), m = new Mascara(Math.min(...LL.map(p => p[0])) - 2, Math.min(...LL.map(p => p[1])) - 2, Math.max(...LL.map(p => p[0])) + 2, Math.max(...LL.map(p => p[1])) + 2, 2); m.poli(L, 0); m.poli(L2, 0); m.poli(L3, 0); m.aplica();
+  if (M.mon) M.mon = M.mon.filter(e => !/Bol[ií]var C[oó]ndor|Ad[aá]n y Eva/.test(e[0]));
+  /* la carrera 21 pierde su asfalto frente a la plaza: allí la calzada es el mismo piso de franjas, que tiende este módulo */
+  if (W.roads) { const enZ = (x, y) => { const q = aUV(x, y); return q[0] > -33 && q[0] < 30 && q[1] > 107 && q[1] < 118; }, vistos = new Set();
+    W.roads.forEach(r => { const Q = r.P; if (vistos.has(Q)) return; for (let k = r.a; k < r.b; k++) { const x0 = Q[k * 2], y0 = Q[k * 2 + 1], x1 = Q[k * 2 + 2], y1 = Q[k * 2 + 3], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4)); let toca = false;
+      for (let i = 0; i <= n && !toca; i++) toca = enZ(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n);
+      if (toca) { vistos.add(Q); for (const nom of ['sinCalzada', 'sinAnden']) { const prev = Q[nom]; Q[nom] = (x, y) => (prev && prev(x, y)) || enZ(x, y); } break; } } }); CMZ.vias = vistos.size; }
   CMZ.ocultos = nh; CMZ.ready = true;
 }
 
@@ -150,18 +179,32 @@ function calcas() {
   A.pon('friso', 512, 170, (c, w, h, t) => { const R = rnd(17), s = w / 23.5; piedra(c, t, R, 0, 0, w, h);
     for (let i = -10; i <= 10; i++) { const x = w / 2 + i * 1.07 * s, yR = h * Math.abs(x - w / 2) / (w / 2); c.fillStyle = t.v('#48443b', '#000000'); c.fillRect(x - s * .2, yR + s * .5, s * .4, s * 1.0); }
     roseta(c, t, R, w / 2, h - s * 2.3, s * .95, 6); c.strokeStyle = t.p(CLARO); c.lineWidth = s * .6; c.beginPath(); c.moveTo(0, h); c.lineTo(w / 2, 0); c.lineTo(w, h); c.stroke(); c.fillStyle = t.p(CLARO); c.fillRect(0, h - s * .4, w, s * .4); });
-  /* murales cerámicos de la gradería (7,5 × 3,6 m): figuras sencillas, a la manera de los que hay */
-  const mural = sem => (c, w, h, t) => { const R = rnd(sem), P = t.p, g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, P('#c8743c')); g.addColorStop(1, P('#a8482a')); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.fillStyle = P('#e8dcc0'); c.fillRect(0, 0, w, 7); c.fillStyle = P('#5c2a1c'); c.fillRect(0, h - 12, w, 12);
-    const COL = ['#f1ebdc', '#e9dcc0', '#f1ebdc', '#e3b53a', '#2a2622', '#f1ebdc', '#d9c9a0', '#7c2a20'], PIEL = ['#e8d8bc', '#c9a27e', '#f1ebdc'];
-    c.fillStyle = P('#f2c84a'); c.beginPath(); c.arc(w * (.1 + R() * .1), h * .26, h * .13, 0, 7); c.fill();
-    for (let k = 0; k < 11; k++) { const x = w * (.06 + k * .085 + R() * .02), s = h * (.5 + R() * .16), yb = h - 12, col = COL[(R() * COL.length) | 0], a1 = .78 + R() * .2, a2 = .5 + R() * .4, piel = PIEL[(R() * 3) | 0];
-      if (k === (sem % 2 ? 2 : 4) || k === (sem % 2 ? 7 : 9)) { c.fillStyle = P('#f1ebdc'); c.beginPath(); c.ellipse(x, yb - s * .55, s * .42, s * .2, 0, 0, 7); c.fill(); c.fillRect(x - s * .34, yb - s * .5, s * .08, s * .5); c.fillRect(x + s * .26, yb - s * .5, s * .08, s * .5); c.beginPath(); c.moveTo(x + s * .3, yb - s * .62); c.lineTo(x + s * .52, yb - s * 1.02); c.lineTo(x + s * .66, yb - s * .92); c.lineTo(x + s * .44, yb - s * .5); c.fill(); continue; }
-      c.fillStyle = P(col); c.beginPath(); c.moveTo(x - s * .16, yb); c.lineTo(x - s * .11, yb - s * .62); c.lineTo(x + s * .11, yb - s * .62); c.lineTo(x + s * .16, yb); c.fill();
-      c.strokeStyle = P(col); c.lineWidth = s * .06; c.beginPath(); c.moveTo(x - s * .1, yb - s * .58); c.lineTo(x - s * .26, yb - s * a1); c.moveTo(x + s * .1, yb - s * .58); c.lineTo(x + s * .26, yb - s * a2); c.stroke();
-      c.fillStyle = P(piel); c.beginPath(); c.arc(x, yb - s * .72, s * .09, 0, 7); c.fill(); }
-    c.strokeStyle = 'rgba(40,20,12,.25)'; c.lineWidth = 1; for (let x = 0; x < w; x += 17) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 0; y < h; y += 17) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } };
-  A.pon('mural1', 512, 244, mural(31)); A.pon('mural2', 512, 244, mural(42));
+  /* murales cerámicos de la gradería (Guillermo Botero, 1987; 7,8 × 3,9 m): fondo salmón despiezado en baldosa, figuras de colores y
+     rombos sueltos. Dibujo sencillo, a la manera de los que hay: en el occidental (Preludio de lanzas llaneras) un caballo blanco
+     encabritado entre otros dos y un grupo de llaneros; en el oriental (Vientos de libertad) dos grupos con los brazos en alto y tres bustos */
+  const fondoM = (c, w, h, t, R) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, t.p('#bf6248')); g.addColorStop(1, t.p('#a84a3a')); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (let k = 0; k < 500; k++) { c.fillStyle = R() < .5 ? 'rgba(90,30,20,.10)' : 'rgba(240,170,140,.10)'; c.fillRect(R() * w, R() * h, 3 + R() * 9, 2 + R() * 5); }
+    c.strokeStyle = 'rgba(70,25,18,.22)'; c.lineWidth = 1; for (let x = 0; x < w; x += 16) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 0; y < h; y += 16) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    c.fillStyle = t.p('#7c2f28'); for (let k = 0; k < 26; k++) { const x = R() * w, y = R() * h * .8, a = 4 + R() * 3; c.beginPath(); c.moveTo(x, y - a * 1.8); c.lineTo(x + a, y); c.lineTo(x, y + a * 1.8); c.lineTo(x - a, y); c.closePath(); c.fill(); } };
+  const persona = (c, t, x, yb, hh, ropa, brazos) => { const w = hh * .26; c.fillStyle = t.p(ropa); c.beginPath(); c.moveTo(x - w * .55, yb); c.lineTo(x - w * .5, yb - hh * .78); c.lineTo(x + w * .5, yb - hh * .78); c.lineTo(x + w * .55, yb); c.closePath(); c.fill();
+    c.lineCap = 'round'; c.strokeStyle = t.p(ropa); c.lineWidth = w * .34; c.beginPath(); if (brazos) { c.moveTo(x - w * .45, yb - hh * .74); c.lineTo(x - w * .95, yb - hh * 1.02); c.moveTo(x + w * .45, yb - hh * .74); c.lineTo(x + w * .9, yb - hh * 1.05); } else { c.moveTo(x - w * .5, yb - hh * .74); c.lineTo(x - w * .7, yb - hh * .4); c.moveTo(x + w * .5, yb - hh * .74); c.lineTo(x + w * .7, yb - hh * .42); } c.stroke();
+    c.fillStyle = t.p('#e3b98f'); c.beginPath(); c.ellipse(x, yb - hh * .87, w * .3, hh * .09, 0, 0, 7); c.fill(); c.fillStyle = t.p('#2c211c'); c.beginPath(); c.ellipse(x, yb - hh * .93, w * .31, hh * .045, 0, 0, 7); c.fill(); };
+  const caballo = (c, t, x, yb, s, col) => { c.fillStyle = t.p(col); c.strokeStyle = t.p(col); c.lineCap = 'round'; c.save(); c.translate(x, yb); c.scale(s, s);
+    c.beginPath(); c.ellipse(0, -58, 34, 19, -.95, 0, 7); c.fill(); c.lineWidth = 15; c.beginPath(); c.moveTo(-16, -80); c.lineTo(-30, -118); c.stroke(); c.beginPath(); c.ellipse(-40, -124, 15, 7.5, .5, 0, 7); c.fill();
+    c.lineWidth = 6.5; c.beginPath(); c.moveTo(14, -36); c.lineTo(20, -8); c.lineTo(15, 0); c.moveTo(24, -42); c.lineTo(34, -14); c.lineTo(30, -2); c.moveTo(-22, -84); c.lineTo(-44, -76); c.lineTo(-50, -62); c.moveTo(-16, -74); c.lineTo(-36, -62); c.lineTo(-38, -46); c.stroke();
+    c.lineWidth = 5; c.beginPath(); c.moveTo(26, -44); c.quadraticCurveTo(46, -40, 44, -14); c.stroke(); c.restore(); };
+  A.pon('mural1', 512, 256, (c, w, h, t) => { const R = rnd(31); fondoM(c, w, h, t, R);
+    caballo(c, t, 150, h - 26, 1.25, '#3a2a24'); caballo(c, t, 62, h - 30, 1.0, '#c9a15a'); caballo(c, t, 110, h - 18, 1.5, '#f1ece2');
+    let k = 0; for (const x of [215, 243, 268, 296, 322]) persona(c, t, x, h - 22 - (k % 2) * 8, 150 + (k % 3) * 14, ['#2f3b3a', '#3f5f8f', '#c7a23a', '#31523e', '#7a3a2c'][k++ % 5], false);
+    c.fillStyle = t.p('#3f7f8f'); c.beginPath(); c.moveTo(352, 96); c.lineTo(436, 70); c.lineTo(470, 128); c.lineTo(372, 150); c.closePath(); c.fill(); c.fillStyle = t.p('#2c5f86'); c.beginPath(); c.moveTo(360, 60); c.lineTo(410, 44); c.lineTo(436, 70); c.lineTo(352, 96); c.closePath(); c.fill(); c.fillStyle = t.p('#e9d9b8'); c.beginPath(); c.moveTo(436, 70); c.lineTo(486, 96); c.lineTo(470, 128); c.closePath(); c.fill();
+    for (const [x, y, col] of [[376, 196, '#4a2f25'], [430, 204, '#35251f'], [470, 190, '#5a3a2a']]) { c.fillStyle = t.p(col); c.beginPath(); c.ellipse(x, y, 30, 20, 0, 0, 7); c.fill(); } persona(c, t, 400, h - 16, 70, '#c7a23a', false); persona(c, t, 452, h - 14, 64, '#3f5f8f', false); });
+  A.pon('mural2', 512, 256, (c, w, h, t) => { const R = rnd(42), ROP = ['#d9b23a', '#3f8a5a', '#d97a2c', '#2f6f9a', '#c7482c', '#7fa83a', '#e3c24a', '#2f8a8a']; fondoM(c, w, h, t, R);
+    let k = 0; for (const x of [40, 74, 106, 140, 172]) persona(c, t, x, h - 20 - (k % 2) * 10, 150 + (k % 3) * 12, ROP[k++ % 8], true); for (const x of [372, 404, 438, 470]) persona(c, t, x, h - 20 - (k % 2) * 10, 152 + (k % 3) * 12, ROP[k++ % 8], true);
+    let j = 0; for (const [x, y, e] of [[232, 150, 1], [272, 134, 1.15], [314, 152, 1]]) { c.fillStyle = t.p('#2c211c'); c.beginPath(); c.ellipse(x, y - 8 * e, 25 * e, 30 * e, 0, 0, 7); c.fill(); c.fillStyle = t.p('#edd2ac'); c.beginPath(); c.ellipse(x, y, 19 * e, 25 * e, 0, 0, 7); c.fill();
+      c.fillStyle = t.p(['#3f8a5a', '#d9b23a', '#2f6f9a'][j++]); c.beginPath(); c.moveTo(x - 30 * e, y + 70 * e); c.lineTo(x - 22 * e, y + 24 * e); c.lineTo(x + 22 * e, y + 24 * e); c.lineTo(x + 30 * e, y + 70 * e); c.closePath(); c.fill(); } });
+  /* tótem turístico de la esquina de la plaza: marco pardo y tablero verde */
+  A.pon('totem', 64, 128, (c, w, h, t) => { c.fillStyle = t.p('#5b4636'); c.fillRect(0, 0, w, h); c.fillStyle = t.p('#3f7a4c'); c.fillRect(4, 6, w - 8, h - 26); c.fillStyle = t.p('#e9f0e4'); c.fillRect(8, 11, w - 22, 7); c.fillRect(8, 21, w - 34, 2.5);
+    c.fillStyle = t.p('#8fbf8a'); c.fillRect(8, 30, w - 16, 34); c.fillStyle = t.p('#2f5f3c'); for (let k = 0; k < 4; k++) c.fillRect(11 + k * 11, 46 - (k % 2) * 8, 8, 16 + (k % 2) * 8); c.fillStyle = t.p('#cfe3c8'); for (let y = 70; y < h - 26; y += 6) c.fillRect(8, y, w - 16 - (y % 12 ? 10 : 0), 2); });
   /* portón del ábside (5 × 8 m), claveteado */
   A.pon('puertaS', 128, 206, (c, w, h, t) => { const R = rnd(18), s = w / 5; piedra(c, t, R, 0, 0, w, h); ojiva(c, w / 2, h, s * 4.9, s * 7.95, .52); c.fillStyle = t.p(CLARO); c.fill(); ojiva(c, w / 2, h, s * 4.2, s * 7.45, .52); c.fillStyle = t.p('#7e5235'); c.fill();
     c.save(); ojiva(c, w / 2, h, s * 4.2, s * 7.45, .52); c.clip(); c.fillStyle = 'rgba(30,16,8,.28)'; for (let x = 8; x < w; x += 9) c.fillRect(x, 0, 1.5, h); for (const m of [.4, 2.5, 4.6, 6.0]) { c.fillStyle = 'rgba(30,16,8,.3)'; c.fillRect(0, h - s * m - 5, w, 5); c.fillStyle = t.p('#b89a6a'); for (let x = 6; x < w; x += 9) c.fillRect(x, h - s * m - 4, 2.5, 2.5); } c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(w / 2 - 1, 0, 2, h); c.restore(); });
@@ -189,20 +232,22 @@ function calcas() {
   A.pon('clerestorio', 64, 192, (c, w, h, t) => { const R = rnd(24), s = w / 2, cx = w / 2; ojiva(c, cx, h, w - 2, h - 2, .62); c.fillStyle = t.p(CLARO); c.fill(); ojiva(c, cx, h - s * .12, w - 12, h - 14, .62); c.fillStyle = t.p('#c3bcaa'); c.fill(); lanceta(c, t, R, cx - s * .36, h - s * .3, s * .56, s * 3.7, 0); lanceta(c, t, R, cx + s * .36, h - s * .3, s * .56, s * 3.7, 0); roseta(c, t, R, cx, h - s * 4.55, s * .42, 4); });
   A.pon('ventA', 64, 112, (c, w, h, t) => { const arco = (m) => { c.beginPath(); c.moveTo(m, h); c.lineTo(m, w / 2); c.arc(w / 2, w / 2, w / 2 - m, Math.PI, 0); c.lineTo(w - m, h); c.closePath(); }; arco(1); c.fillStyle = t.p(CLARO); c.fill(); arco(7); c.fillStyle = t.v('#2a3038', '#ffcf7a'); c.fill(); c.save(); c.clip(); c.strokeStyle = t.p('#bdb6a4'); c.lineWidth = 1.5; for (let k = -10; k < 20; k++) { c.beginPath(); c.moveTo(k * 9, h); c.lineTo(k * 9 + h, 0); c.moveTo(k * 9, 0); c.lineTo(k * 9 + h, h); c.stroke(); } c.restore(); });
   A.pon('puertaL', 72, 104, (c, w, h, t) => { ojiva(c, w / 2, h, w - 2, h - 2, .6); c.fillStyle = t.p(CLARO); c.fill(); ojiva(c, w / 2, h, w - 16, h - 12, .6); c.fillStyle = t.p('#4a3524'); c.fill(); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(w / 2 - 1, h * .25, 2, h); });
-  /* frente de la Gobernación de Caldas hacia la plaza (34,3 × 11,8 m): siete calles, portal central y balcones (figurado) */
-  A.pon('gob', 768, 264, (c, w, h, t) => { const R = rnd(25), s = w / 34.3, Y = m => h - m * s, bay = 4.9 * s; c.fillStyle = t.p('#ece3cb'); c.fillRect(0, 0, w, h);
-    c.fillStyle = 'rgba(70,60,40,.10)'; for (let m = .55; m < 5.3; m += .55) c.fillRect(0, Y(m), w, 1.5);
-    for (let k = 0; k < 7; k++) { const cx = (k + .5) * bay, mid = k === 3, aw = (mid ? 3.0 : 1.8) * s, ah = (mid ? 4.7 : 3.4) * s, yb = Y(mid ? 0 : 1.0);
-      const arco = (ww, hh, yy) => { c.beginPath(); c.moveTo(cx - ww / 2, yy); c.lineTo(cx - ww / 2, yy - hh + ww / 2); c.arc(cx, yy - hh + ww / 2, ww / 2, Math.PI, 0); c.lineTo(cx + ww / 2, yy); c.closePath(); };
-      arco(aw + s * .5, ah + s * .25, yb); c.fillStyle = t.p('#f8f4e8'); c.fill(); arco(aw, ah, yb); c.fillStyle = mid ? t.p('#4a3624') : t.v('#2a3138', R() < .5 ? '#ffd08a' : '#000000'); c.fill();
-      if (!mid) { c.save(); arco(aw, ah, yb); c.clip(); c.strokeStyle = t.p('#d8d2c2'); c.lineWidth = 1.5; for (let x = cx - aw / 2; x < cx + aw / 2; x += aw / 3) { c.beginPath(); c.moveTo(x, yb); c.lineTo(x, yb - ah); c.stroke(); } c.beginPath(); c.moveTo(cx - aw, yb - ah * .55); c.lineTo(cx + aw, yb - ah * .55); c.stroke(); c.restore(); }
-      const ww = (mid ? 2.2 : 1.5) * s, wh = 3.2 * s, y2 = Y(6.45);
-      c.fillStyle = t.p('#f8f4e8'); c.fillRect(cx - ww / 2 - s * .25, y2 - wh - s * .25, ww + s * .5, wh + s * .25); c.beginPath(); c.moveTo(cx - ww / 2 - s * .45, y2 - wh - s * .25); c.lineTo(cx, y2 - wh - s * (mid ? 1.05 : .85)); c.lineTo(cx + ww / 2 + s * .45, y2 - wh - s * .25); c.closePath(); c.fill();
-      c.fillStyle = t.v('#2a3138', R() < .6 ? '#ffd08a' : '#000000'); c.fillRect(cx - ww / 2, y2 - wh, ww, wh); c.fillStyle = t.p('#d8d2c2'); c.fillRect(cx - 1, y2 - wh, 2, wh); c.fillRect(cx - ww / 2, y2 - wh * .7, ww, 2);
-      c.fillStyle = t.p('#f8f4e8'); c.fillRect(cx - ww / 2 - s * .4, y2 - 2, ww + s * .8, s * .22); c.strokeStyle = t.p('#3a3a38'); c.lineWidth = 1; for (let x = cx - ww / 2 - s * .3; x <= cx + ww / 2 + s * .3; x += 4) { c.beginPath(); c.moveTo(x, y2); c.lineTo(x, y2 - s * .9); c.stroke(); } c.beginPath(); c.moveTo(cx - ww / 2 - s * .3, y2 - s * .9); c.lineTo(cx + ww / 2 + s * .3, y2 - s * .9); c.stroke(); }
-    for (let k = 0; k <= 7; k++) { const x = clamp(k * bay, s * .35, w - s * .35); c.fillStyle = t.p('#f6f1e2'); c.fillRect(x - s * .35, Y(11), s * .7, s * 11); c.fillStyle = 'rgba(60,50,30,.14)'; c.fillRect(x + s * .35, Y(11), 2, s * 11); }
-    c.fillStyle = t.p('#f8f4e8'); c.fillRect(0, Y(5.75), w, s * .4); c.fillRect(0, 0, w, s * .85); c.fillStyle = 'rgba(60,50,30,.22)'; c.fillRect(0, Y(5.35), w, 2); c.fillRect(0, s * .85, w, 3); c.fillStyle = t.p('#cfc7b2'); for (let x = 3; x < w; x += 9) c.fillRect(x, s * .5, 4, s * .25);
-    c.fillStyle = t.p('#b9b09a'); c.fillRect(0, Y(.5), w, s * .5); });
+  /* frente de la Gobernación de Caldas hacia la plaza (34,3 × 14,8 m): tres pisos, siete calles más los dos chaflanes y portada
+     central de doble altura; crema con guarniciones ocres («Palacio amarillo»), bajo almohadillado y zócalo rojo */
+  A.pon('gob', 768, 332, (c, w, h, t) => { const R = rnd(25), s = w / 34.3, Y = m => h - m * s, bay = 4.4 * s, cx0 = w / 2, OC = '#d9a441', BL = '#f7f2e3';
+    c.fillStyle = t.p('#efe6cd'); c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(80,66,40,.13)'; for (let m = 1.35; m < 5.2; m += .5) c.fillRect(0, Y(m), w, 1.5);
+    c.fillStyle = t.p('#8c4038'); c.fillRect(0, Y(.95), w, s * .95); c.fillStyle = t.p('#e2d8bd'); c.fillRect(0, Y(1.12), w, s * .17);
+    const vent = (cx, yb, ww, wh, p) => { c.fillStyle = t.v('#2b3036', R() < p ? '#ffd08a' : '#000000'); c.fillRect(cx - ww / 2, yb - wh, ww, wh); c.fillStyle = t.p('#5a4634'); c.fillRect(cx - 1, yb - wh, 2, wh); c.fillRect(cx - ww / 2, yb - wh * .62, ww, 2); c.strokeStyle = t.p('#5a4634'); c.lineWidth = 2; c.strokeRect(cx - ww / 2, yb - wh, ww, wh); };
+    c.fillStyle = 'rgba(255,255,250,.4)'; for (let k = -3; k <= 4; k++) { if (k === 0 || k === 1) continue; c.fillRect(cx0 + (k - .5) * bay - s * .28, Y(13.4), s * .56, s * 7.9); }
+    for (let k = -4; k <= 4; k++) { if (!k) continue; const cx = cx0 + (Math.abs(k) === 4 ? Math.sign(k) * 16 * s : k * bay), ww = 1.35 * s; vent(cx, Y(1.9), ww, 1.9 * s, .3);
+      { const yb = Y(6.4), wh = 2.5 * s; c.fillStyle = t.p(OC); c.fillRect(cx - ww / 2 - s * .32, yb - wh - s * .2, ww + s * .64, wh + s * .2); c.beginPath(); c.moveTo(cx - ww / 2 - s * .55, yb - wh - s * .2); c.lineTo(cx, yb - wh - s * .85); c.lineTo(cx + ww / 2 + s * .55, yb - wh - s * .2); c.closePath(); c.fillStyle = t.p(BL); c.fill(); c.strokeStyle = t.p(OC); c.lineWidth = 2; c.stroke();
+        vent(cx, yb, ww, wh, .55); c.fillStyle = t.p(BL); c.fillRect(cx - ww / 2 - s * .45, yb, ww + s * .9, s * .7); c.fillStyle = t.p(OC); for (let x = cx - ww / 2 - s * .3; x < cx + ww / 2 + s * .3; x += 5) c.fillRect(x, yb + s * .12, 2.4, s * .46); }
+      { const yb = Y(10.75), wh = 2.2 * s; c.fillStyle = t.p(OC); c.fillRect(cx - ww / 2 - s * .3, yb - wh - s * .3, ww + s * .6, wh + s * .55); c.fillStyle = t.p(BL); c.fillRect(cx - ww / 2 - s * .5, yb - wh - s * .45, ww + s, s * .18); vent(cx, yb, ww, wh, .5); } }
+    c.fillStyle = t.p(BL); c.fillRect(0, Y(5.55), w, s * .35); c.fillRect(0, Y(10.1), w, s * .3); c.fillRect(0, 0, w, s * 1.35); c.fillStyle = 'rgba(60,50,30,.25)'; c.fillRect(0, Y(5.2), w, 2); c.fillRect(0, Y(9.8), w, 2); c.fillRect(0, s * 1.35, w, 3); c.fillStyle = t.p(OC); for (let x = 4; x < w; x += 11) c.fillRect(x, s * .95, 5, s * .28);
+    { const aw = 3.3 * s, ah = 8.3 * s, yb = h, arco = (ww, hh) => { c.beginPath(); c.moveTo(cx0 - ww / 2, yb); c.lineTo(cx0 - ww / 2, yb - hh + ww / 2); c.arc(cx0, yb - hh + ww / 2, ww / 2, Math.PI, 0); c.lineTo(cx0 + ww / 2, yb); c.closePath(); };
+      c.fillStyle = t.p(BL); c.fillRect(cx0 - aw / 2 - s * 1.1, Y(10.1), aw + s * 2.2, s * 10.1); arco(aw + s, ah + s * .5); c.fillStyle = t.p(OC); c.fill(); arco(aw, ah); c.fillStyle = t.v('#2a2622', '#c98f4a'); c.fill();
+      c.save(); arco(aw, ah); c.clip(); c.fillStyle = t.v('#4a4038', '#ffd9a0'); c.fillRect(cx0 - aw / 2, yb - ah * .62, aw, ah * .3); c.strokeStyle = t.p('#1c1a18'); c.lineWidth = 1.6; for (let x = cx0 - aw / 2; x <= cx0 + aw / 2; x += 6) { c.beginPath(); c.moveTo(x, yb); c.lineTo(x, yb - 3.2 * s); c.stroke(); } c.beginPath(); c.moveTo(cx0 - aw / 2, yb - 3.2 * s); c.lineTo(cx0 + aw / 2, yb - 3.2 * s); c.stroke(); c.restore();
+      c.fillStyle = t.p(OC); c.fillRect(cx0 - 1.5 * s, Y(12.9), 3 * s, 1.7 * s); c.fillStyle = t.p(BL); c.fillRect(cx0 - 1.2 * s, Y(12.65), 2.4 * s, 1.2 * s); c.fillStyle = t.p('#8a7a5a'); c.fillRect(cx0 - .9 * s, Y(12.3), 1.8 * s, .5 * s); } });
   return A.fin();
 }
 
@@ -213,9 +258,10 @@ const hormigon = (c, w, h) => { const R = rnd(7); c.fillStyle = '#d4c7a9'; c.fil
   c.fillStyle = 'rgba(40,34,26,.10)'; for (let y = 0; y < h; y += 32) c.fillRect(0, y, w, 1.5); c.fillStyle = 'rgba(40,34,26,.06)'; for (let x = 0; x < w; x += 128) c.fillRect(x, 0, 1.5, h); };   /* tablas del encofrado */
 const teja = (c, w, h) => { const R = rnd(9), n = 8, a = w / n; c.fillStyle = '#85847d'; c.fillRect(0, 0, w, h);
   for (let j = n; j >= 0; j--) for (let i = -1; i <= n; i++) { const x = (i + (j % 2) * .5) * a, y = j * a; c.fillStyle = ['#8f8e86', '#7d7c75', '#96958c', '#84837b'][(R() * 4) | 0]; c.beginPath(); c.moveTo(x, y - a); c.lineTo(x + a, y - a); c.lineTo(x + a, y - a * .35); c.arc(x + a / 2, y - a * .35, a / 2, 0, Math.PI); c.closePath(); c.fill(); c.strokeStyle = 'rgba(30,30,28,.35)'; c.lineWidth = 1; c.stroke(); } };
-const piso = (c, w, h) => { const R = rnd(21); c.fillStyle = '#96938b'; c.fillRect(0, 0, w, h); for (let k = 0; k < 260; k++) { c.fillStyle = R() < .5 ? 'rgba(60,58,52,.07)' : 'rgba(235,232,222,.07)'; c.fillRect(R() * w, R() * h, 2 + R() * 7, 2 + R() * 7); }
-  c.fillStyle = '#a9664b'; c.fillRect(w * .39, 0, w * .22, h); c.fillStyle = 'rgba(70,30,18,.3)'; for (let y = 0; y < h; y += 8) c.fillRect(w * .39, y, w * .22, 1); for (let k = 0; k < 40; k++) { c.fillStyle = R() < .5 ? 'rgba(90,40,24,.18)' : 'rgba(240,170,130,.14)'; c.fillRect(w * .39 + R() * w * .2, R() * h, 3, 7); }
-  c.fillStyle = 'rgba(50,48,44,.35)'; c.fillRect(0, 0, w, 1.5); c.fillRect(0, 0, 1, h); };
+const piso = (c, w, h) => { const R = rnd(21); c.fillStyle = '#8f8d86'; c.fillRect(0, 0, w, h); for (let k = 0; k < 700; k++) { c.fillStyle = R() < .5 ? 'rgba(52,50,46,.07)' : 'rgba(232,228,216,.07)'; c.fillRect(R() * w, R() * h, 2 + R() * 9, 2 + R() * 9); }
+  for (let k = 0; k < 9; k++) { c.fillStyle = 'rgba(40,38,34,' + (.05 + R() * .07).toFixed(3) + ')'; c.beginPath(); c.ellipse(R() * w, R() * h, 6 + R() * 14, 4 + R() * 9, R() * 3, 0, 7); c.fill(); }
+  const x0 = w * .375, a = w * .25; c.fillStyle = '#7a4636'; c.fillRect(x0, 0, a, h); for (let j = 0; j < h; j += 4) for (let i = 0; i < 2; i++) { c.fillStyle = ['#915641', '#87503d', '#9a5d49', '#8c513e'][(R() * 4) | 0]; c.fillRect(x0 + i * a / 2 + .5, j + .5, a / 2 - 1, 3.2); }
+  c.fillStyle = 'rgba(46,44,40,.4)'; c.fillRect(0, 0, w, 1.5); c.fillStyle = 'rgba(46,44,40,.22)'; c.fillRect(0, h / 2, w, 1); c.fillRect(0, 0, 1, h); };
 const ladrillo = (c, w, h) => { const R = rnd(22); c.fillStyle = '#75655c'; c.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) for (let i = -1; i < 2; i++) { c.fillStyle = ['#9a6a58', '#a27462', '#8f6253', '#a87a68', '#96705f'][(R() * 5) | 0]; c.fillRect((i + (j % 2) * .5) * 32 + 1, j * 8 + 1, 30, 6.4); } };
 const loseta = (c, w, h) => { const R = rnd(23); c.fillStyle = '#9d988c'; c.fillRect(0, 0, w, h); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const g = (R() - .5) * 16; c.fillStyle = hex(160 + g, 155 + g, 143 + g); c.fillRect(i * 16 + .7, j * 16 + .7, 14.6, 14.6); } };
 
@@ -256,7 +302,7 @@ export function buildCatedralMzl() {
   const tCon = rep(tex(256, 256, hormigon)), luz = { emissive: 0xffffff, emissiveMap: A.emi, emissiveIntensity: 0, vertexColors: true, map: A.tex };
   const mCon = std({ map: tCon, vertexColors: true, emissive: 0xffe2b8, emissiveMap: tCon, emissiveIntensity: 0 }), mSeco = std({ map: tCon, vertexColors: true }), mTeja = std({ map: rep(tex(128, 128, teja)), roughness: .8 });
   const mCal = std(Object.assign({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }, luz)), mCalA = std(Object.assign({ alphaTest: .5, side: THREE.DoubleSide }, luz));
-  const mLos = suelo({ map: rep(tex(64, 64, loseta)) }), mPis = suelo({ map: rep(tex(64, 128, piso)) }), mLad = suelo({ map: rep(tex(64, 64, ladrillo)) }), mVerde = std({ color: 0x7f9a8e, roughness: .55, metalness: .35 });
+  const mLos = suelo({ map: rep(tex(64, 64, loseta)) }), mPis = suelo({ map: rep(tex(128, 256, piso)) }), mLad = suelo({ map: rep(tex(64, 64, ladrillo)) }), mVerde = std({ color: 0x7f9a8e, roughness: .55, metalness: .35 });
   mCon.userData.night = .2; mCal.userData.night = 1.6; mCalA.userData.night = 1.6; TRK.nightMats = (TRK.nightMats || []).concat([mCon, mCal, mCalA]);
   const B = O.buf(mCon), BS = O.buf(mSeco), BT = O.buf(mTeja), BC = O.buf(mCal, true, 1), BA = O.buf(mCalA, false, 1), BL = O.bs(mLos), BP = O.bs(mPis), BR = O.bs(mLad), BZ = O.buf(O.M.bronce);
   const BLA = [1, 1, 1], SOM = C('#bdb8ac'), HON = C('#77726a'), OSC = C('#9a958c'), NIV = C('#f4f1ea'), ROJO = C('#b3312a'), S = 4;
@@ -380,69 +426,148 @@ export function buildCatedralMzl() {
     for (let k = 0; k < 3; k++) caja(B, -6.2 - k * .4, vb, 6.2 + k * .4, VN + .7 + k * .35, -.6, -k * .15, NIV, true); }
 
   /* ═════ andenes del templo y plaza ═════ */
-  const sobre = (u, v) => cota(u, v) + .06;
+  const sobre = (u, v) => cota(u, v) + .06, E0 = .06, GRH = C('#e2e4ea'), NBAN = -6.3;   /* NBAN: piso del banco del costado oriental */
+  /* piezas sueltas: hoja de dos caras y miembro (tubo de cuatro caras entre dos puntos [u, v, h]) */
+  const hoja = (buf, P) => { const q = P.map(p => P3(p[0], p[1], p[2])); if (q.length === 3) { buf.tri(q[0], q[1], q[2]); buf.tri(q[2], q[1], q[0]); } else { buf.quad(q[0], q[1], q[2], q[3]); buf.quad(q[3], q[2], q[1], q[0]); } };
+  const miembro = (p, q, r0, r1) => { const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(d[0], d[1], d[2]), x = Math.abs(d[2]) / l > .9 ? [1, 0, 0] : [0, 0, 1], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], un = a => { const m = Math.hypot(a[0], a[1], a[2]); return [a[0] / m, a[1] / m, a[2] / m]; }, e1 = un(cr(d, x)), e2 = un(cr(d, e1));
+    const an = (c, r, k) => { const co = Math.cos(k * Math.PI / 2 + .785) * r, si = Math.sin(k * Math.PI / 2 + .785) * r; return [c[0] + e1[0] * co + e2[0] * si, c[1] + e1[1] * co + e2[1] * si, c[2] + e1[2] * co + e2[2] * si]; };
+    for (let k = 0; k < 4; k++) hoja(BZ, [an(p, r0, k), an(p, r0, k + 1), an(q, r1, k + 1), an(q, r1, k)]); };
   losa(BL, -33.6, 32, -33, 39.4, sobre, 2, 2, 0, 3);
-  losa(BR, UW, UE, V0P + .1, VG0, sobre, 1.2, 1.2, BANCA, 3); for (const [a, b] of [[UW, UW + BANCA], [UE - BANCA, UE]]) losa(BR, a, b, VG0, V1P - .1, sobre, 1.2, 1.2, 0, 3.3);
-  losa(BP, UW + BANCA, UE - BANCA, VG1, V1P - .1, (u, v) => sPlaza(v) + .06, 2.2, 4.4, 0, 3.75);
-  /* gradería: tramo central entre los dos cuerpos de los murales y tramos de los costados */
-  { const B = BS, h0 = sPlaza(VG0) + .08, h1 = sPlaza(VG1) + .08, VM = 66, hm = h0 + .9, zm = sPlaza(VM) - .2;
-    for (const [a, b] of [[-10.5, 10.5], [UW + BANCA, -18], [18, UE - BANCA]]) gradas(BR, 'v', VG0, VG1, a, b, h0, h1, 27, 1.2);
-    for (const [a, b, Rm] of [[-18, -10.5, R.mural1], [10.5, 18, R.mural2]]) { losa(BR, a, b, VG0, VM, () => h0, 1.2, 1.2); muro(BC, [a, VM], [b, VM], zm, hm, [0, 1], null, Rm);
-      for (const [u, s] of [[a, -1], [b, 1]]) { cara(B, [[u, VG0, h0 - .2], [u, VM, zm], [u, VM, hm], [u, VG0, hm]], [s, 0, 0], BLA); cara(B, [[u - s * .3, VG0, h0], [u - s * .3, VM - .3, h0], [u - s * .3, VM - .3, hm], [u - s * .3, VG0, hm]], [-s, 0, 0], BLA); cara(B, [[u, VG0, hm], [u, VM, hm], [u - s * .3, VM, hm], [u - s * .3, VG0, hm]], [0, 0, 1], BLA); }
-      muro(B, [a + .3, VM - .3], [b - .3, VM - .3], h0, hm, [0, -1], BLA); cara(B, [[a, VM - .3, hm], [b, VM - .3, hm], [b, VM, hm], [a, VM, hm]], [0, 0, 1], BLA); } }
-  /* calles peatonales a los lados de la plaza y andén de la Gobernación */
-  losa(BR, -43.3, UW, 43.5, V1P + .2, sobre, 1.2, 1.2, 0, 3); losa(BR, UE, 38.3, V0P + .1, V1P + .2, sobre, 1.2, 1.2, 0, 3); losa(BL, -34.2, 31, 114.9, 117.3, sobre, 2, 2);
+  losa(BR, UW, UE, V0P + .1, VG0, sobre, 1.2, 1.2, 0, 3);   /* terraza alta, de adoquín */
+  /* piso de franjas: hormigón con cintas de ladrillo cada dos metros; siguen por las gradas del norte y por la calzada de la carrera 21 */
+  const franjas = (u0, u1, v0, v1, hf) => losa(BP, u0, u1, v0, v1, hf, 2, 4);
+  franjas(UA, UB, VG1, VN0, (u, v) => fPlaza(v) + E0); for (const s of [-1, 1]) franjas(s < 0 ? -UM1 : UM0, s < 0 ? -UM0 : UM1, VM, VG1, () => fPlaza(VG1) + E0);
+  franjas(-34.2, 31, V1P, 114.9, (u, v) => sCalle(v) + .13);
+  /* gradas: la plaza se trocea por todas las líneas donde cambia la grada (o donde la grada alcanza la calle en rampa) y se junta lo que es una misma pieza */
+  { const raiz = (g, a, b) => { if (g(a) * g(b) > 0) return null; for (let k = 0; k < 40; k++) { const m = (a + b) / 2; if (g(a) * g(m) <= 0) b = m; else a = m; } return (a + b) / 2; };
+    const orden = L => { const o = []; for (const x of L.filter(x => x !== null).sort((p, q) => p - q)) if (!o.length || x - o[o.length - 1] > 1e-4) o.push(x); return o; };
+    const Us = [UW, UE, -UP1, -UP0, UP0, UP1], Vs = [VG0, VN0, VN0 + TN, VN0 + 2 * TN, V1P];
+    for (let k = 0; k * TU < BANCA; k++) Us.push(UA - k * TU, UB + k * TU);
+    for (let n = 0; n <= NG; n++) Vs.push(VG1 - n * TV, raiz(v => sCalle(v) - fPlaza(v) - n * RG, VG1, VN0), raiz(v => sCalle(v) - fPlaza(VG1) - n * RG, VG0, VG1));
+    const U = orden(Us), V = orden(Vs), nu = U.length - 1, nv = V.length - 1, K = [], sol = c => c.t !== 'cuerpo';
+    for (let i = 0; i < nu; i++) { K.push([]); for (let j = 0; j < nv; j++) { const vm = (V[j] + V[j + 1]) / 2, c = pieza((U[i] + U[i + 1]) / 2, vm); c.k = c.t + c.n + (vm < VG1 ? 'a' : vm < VN0 ? 'b' : 'c'); K[i].push(c); } }
+    /* huellas */
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv;) { const c = K[i][j]; let e = j + 1; while (e < nv && K[i][e].k === c.k) e++;
+      if (c.t === 'grada' || c.t === 'calle' || c.t === 'norte') { const a = U[i], b = U[i + 1], v0 = V[j], v1 = V[e], h0 = c.h(v0) + E0, h1 = c.h(v1) + E0;
+        if (c.t === 'norte') BP.quad(P3(a, v0, h0), P3(b, v0, h0), P3(b, v1, h1), P3(a, v1, h1), [a / 2, v0 / 4, b / 2, v0 / 4, b / 2, v1 / 4, a / 2, v1 / 4]); else cara(BR, [[a, v0, h0], [b, v0, h0], [b, v1, h1], [a, v1, h1]], [0, 0, 1], null, null, 1.2); } j = e; }
+    /* contrahuellas entre dos tiras vecinas (a lo largo de v) y entre dos filas (a lo largo de u) */
+    for (let i = 0; i + 1 < nu; i++) for (let j = 0; j < nv;) { const p = K[i][j], q = K[i + 1][j]; let e = j + 1; while (e < nv && K[i][e].k === p.k && K[i + 1][e].k === q.k) e++;
+      if (sol(p) && sol(q)) { const u = U[i + 1], v0 = V[j], v1 = V[e], a0 = p.h(v0), a1 = p.h(v1), b0 = q.h(v0), b1 = q.h(v1), d0 = Math.abs(a0 - b0), d1 = Math.abs(a1 - b1);
+        if (d0 > 1e-4 || d1 > 1e-4) { const l0 = Math.min(a0, b0) + E0, l1 = Math.min(a1, b1) + E0; cara(BR, d0 >= d1 ? [[u, v0, l0], [u, v0, l0 + d0], [u, v1, l1 + d1], [u, v1, l1]] : [[u, v1, l1], [u, v1, l1 + d1], [u, v0, l0 + d0], [u, v0, l0]], [a0 + a1 < b0 + b1 ? -1 : 1, 0, 0], null, null, 1.2); } } j = e; }
+    for (let j = 0; j + 1 < nv; j++) for (let i = 0; i < nu;) { const p = K[i][j], q = K[i][j + 1], v = V[j + 1]; let e = i + 1; while (e < nu && K[e][j].k === p.k && K[e][j + 1].k === q.k) e++;
+      if (sol(p) && sol(q)) { const a = p.h(v), b = q.h(v); if (Math.abs(a - b) > 1e-4) { const l = Math.min(a, b) + E0, t = Math.max(a, b) + E0; cara(BR, [[U[i], v, l], [U[e], v, l], [U[e], v, t], [U[i], v, t]], [0, a < b ? -1 : 1, 0], null, null, 1.2); } } i = e; } }
+  /* cuerpos de los murales: plataforma a ras de la terraza entre dos machones de hormigón de lomo inclinado, peto de banca y el mural hacia el norte */
+  { const B = BS, hT = sCalle(VG0), hP = hT + .5, hQ = hT - .45, VQ = 58.5, zf = fPlaza(VG1), z0 = zf - .3;
+    for (const s of [-1, 1]) { const m0 = s < 0 ? -UM1 : UM0, m1 = s < 0 ? -UM0 : UM1;
+      losa(BR, m0, m1, VG0, VM - .35, () => hT + E0, 1.2, 1.2); muro(B, [m0, VM], [m1, VM], z0, hP, [0, 1], GRH); muro(BC, [m0, VM + .02], [m1, VM + .02], zf + .2, zf + 4.1, [0, 1], null, s < 0 ? R.mural1 : R.mural2);
+      muro(B, [m0, VM - .35], [m1, VM - .35], hT, hP, [0, -1], GRH); cara(B, [[m0, VM - .35, hP], [m1, VM - .35, hP], [m1, VM, hP], [m0, VM, hP]], [0, 0, 1], GRH);
+      for (const [p0, p1] of (s < 0 ? [[-UP1, -UM1], [-UM0, -UP0]] : [[UP0, UM0], [UM1, UP1]])) {
+        for (const [u, d] of [[p0, -1], [p1, 1]]) { cara(B, [[u, VG0, z0], [u, VQ, z0], [u, VQ, hP], [u, VG0, hP]], [d, 0, 0], GRH); cara(B, [[u, VQ, z0], [u, VG1, z0], [u, VG1, hQ], [u, VQ, hP]], [d, 0, 0], GRH); }
+        cara(B, [[p0, VG1, z0], [p1, VG1, z0], [p1, VG1, hQ], [p0, VG1, hQ]], [0, 1, 0], GRH); cara(B, [[p0, VG0, hT], [p1, VG0, hT], [p1, VG0, hP], [p0, VG0, hP]], [0, -1, 0], GRH);
+        cara(B, [[p0, VG0, hP], [p1, VG0, hP], [p1, VQ, hP], [p0, VQ, hP]], [0, 0, 1], GRH); cara(B, [[p0, VQ, hP], [p1, VQ, hP], [p1, VG1, hQ], [p0, VG1, hQ]], [0, 0, 1], GRH); } } }
+  /* calles peatonales a los lados de la plaza, cada una con su rampa entre dos muretes donde se sienta la gente, y andén de la Gobernación */
+  losa(BR, -43.3, UW, 43.5, V1P + .2, sobre, 1.2, 1.2, 0, 3); losa(BR, UE, 39.6, V0P + .1, V1P + .2, sobre, 1.2, 1.2, 0, 3); losa(BL, -34.2, 31, 114.9, 117.3, sobre, 2, 2);
+  for (const [u0, u1] of [[-38.8, -36.4], [32.6, 35]]) for (const [v0, v1] of [[50, 55], [55, 77], [77, 99]]) { losa(BL, u0 + .15, u1 - .15, v0, v1, (u, v) => sCalle(v) + .1, 2, 2);
+    for (const u of [u0, u1]) { const a = u - .15, b = u + .15, g0 = sCalle(v0), g1 = sCalle(v1), t = .55; cara(BS, [[a, v0, g0], [a, v1, g1], [a, v1, g1 + t], [a, v0, g0 + t]], [-1, 0, 0], GRH); cara(BS, [[b, v0, g0], [b, v1, g1], [b, v1, g1 + t], [b, v0, g0 + t]], [1, 0, 0], GRH); cara(BS, [[a, v0, g0 + t], [b, v0, g0 + t], [b, v1, g1 + t], [a, v1, g1 + t]], [0, 0, 1], GRH);
+      if (v0 === 50) cara(BS, [[a, v0, g0], [b, v0, g0], [b, v0, g0 + t], [a, v0, g0 + t]], [0, -1, 0], GRH); if (v1 === 99) cara(BS, [[a, v1, g1], [b, v1, g1], [b, v1, g1 + t], [a, v1, g1 + t]], [0, 1, 0], GRH); } }
+  /* carros detenidos frente a la Gobernación y la Licorera */
+  { let k = 0; for (const u of [-26.5, 9.5, 22.5]) O.carro(xy(u, 113.6), AX, k++ * 3 + 1); }
 
-  /* ═════ vecinos de la plaza que el mapa no traía: costado occidental, Gobernación, Licorera y la manzana del noroccidente ═════
+  /* ═════ vecinos de la plaza: costado occidental, Gobernación, Licorera y manzana del noroccidente (el mapa no los traía) y manzana oriental (rehecha) ═════
      Huellas de OpenStreetMap y pisos de sus etiquetas (donde las hay); fachadas genéricas de portal y balcón o de ventana corrida */
   { const B = BS, F = fachadas(), mF = std({ map: F.map, vertexColors: true, emissive: 0xffffff, emissiveMap: F.emi, emissiveIntensity: 0 }), BF = O.buf(mF); mF.userData.night = 1.1; TRK.nightMats.push(mF);
     const ZOC = C('#8f8b82'), TEC = C('#6e6b65'), V2 = q => q.map(p => new THREE.Vector2(p[0], p[1]));
-    const techo = (P, H, h) => { const all = P.concat(H || []); for (const t of THREE.ShapeUtils.triangulateShape(V2(P), H ? [V2(H)] : [])) cara(B, t.map(i => [all[i][0], all[i][1], h]), [0, 0, 1], TEC); };
+    const techo = (P, H, h, col) => { const all = P.concat(H || []); for (const t of THREE.ShapeUtils.triangulateShape(V2(P), H ? [V2(H)] : [])) cara(B, t.map(i => [all[i][0], all[i][1], h]), [0, 0, 1], col || TEC); };
     const fach = (a, b, z0, hg, hp, n, est, hint, col, sem) => { if (hint[0] * (b[1] - a[1]) - hint[1] * (b[0] - a[0]) < 0) { const t = a; a = b; b = t; } const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u1 = Math.max(1, Math.round(l / 3.2)) / 4, e = .004;
       for (let k = 0; k < n; k++) { const h0 = k ? z0 + hg + (k - 1) * hp : z0, h1 = k ? h0 + hp : z0 + hg, v0 = est * .5 + (k ? .25 : 0) + e, v1 = v0 + .25 - 2 * e, uo = ((k * 3 + sem) % 4) / 4; BF.quad(P3(a[0], a[1], h0), P3(b[0], b[1], h0), P3(b[0], b[1], h1), P3(a[0], a[1], h1), [uo, v0, uo + u1, v0, uo + u1, v1, uo, v1], col); } };
-    /* est 0: republicano · est 1: moderno. Devuelve la cota del piso y la de la cubierta */
+    /* est 0: republicano · est 1: moderno · nivel: cota del piso bajo (si no, la media del suelo) · teja: cubierta a cuatro aguas de teja de barro. Devuelve la cota del piso y la de la cubierta */
     const edificio = (P, pisos, est, col, o) => { o = o || {}; const hg = o.hg || (est ? 4.2 : 4.6), hp = o.hp || (est ? 3.2 : 3.9); let ar = 0, zmin = 1e9, zmax = -1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { ar += P[j][0] * P[i][1] - P[i][0] * P[j][1]; const z = cota(P[i][0], P[i][1]); zmin = Math.min(zmin, z); zmax = Math.max(zmax, z); }
-      const s = ar > 0 ? 1 : -1, z0 = (zmin + zmax) / 2, top = z0 + hg + (pisos - 1) * hp, rem = col.map(x => x * .93);
+      const s = ar > 0 ? 1 : -1, z0 = o.nivel !== undefined ? o.nivel : (zmin + zmax) / 2, top = z0 + hg + (pisos - 1) * hp, rem = col.map(x => x * .93), pa = o.teja ? .18 : .8;
       for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], hint = [(b[1] - a[1]) * s, -(b[0] - a[0]) * s]; muro(B, a, b, zmin - .8, z0, hint, ZOC);
-        if (o.frente && o.frente[0] === i) muro(BC, a, b, z0, top + .8, hint, null, o.frente[1]); else { fach(a, b, z0, hg, hp, pisos, est, hint, col, i + (o.sem || 0)); muro(B, a, b, top, top + .8, hint, rem); } }
+        if (o.frente && o.frente[0] === i) muro(BC, a, b, z0, top + .8, hint, null, o.frente[1]); else { fach(a, b, z0, hg, hp, pisos, est, hint, col, i + (o.sem || 0)); muro(B, a, b, top, top + pa, hint, rem); } }
+      if (o.teja) { let cu = 0, cv = 0; for (const p of P) { cu += p[0] / P.length; cv += p[1] / P.length; } const e = (p, k, h) => [cu + (p[0] - cu) * k, cv + (p[1] - cv) * k, h], RT = C('#a4553f');
+        for (let i = 0; i < P.length; i++) { const j = (i + 1) % P.length; cara(B, [e(P[i], 1.04, top + pa), e(P[j], 1.04, top + pa), e(P[j], .3, top + 2.7), e(P[i], .3, top + 2.7)], [0, 0, 1], RT); } techo(P.map(p => e(p, .3)), null, top + 2.7, RT); return [z0, top + pa]; }
       techo(P, o.patio, top + .8); return [z0, top + .8]; };
     const N2 = P => P.map(p => [p[0], p[1] + 2]);   /* la manzana del norte, 2 m atrás: el eje de la carrera 21 del mapa le pisaría el andén */
     const CRE = C('#f3e6c2'), AMA = C('#f1d48c'), BLN = [1, 1, 1], BEI = C('#dccaa6'), OCR = C('#cfb78c'), GRI = C('#cfd2d6'), ROS = C('#e8cdb8');
-    edificio([[-75.4, 70.3], [-57.7, 70.3], [-57.8, 62.1], [-43.5, 61.7], [-43.4, 44.5], [-45.3, 42.1], [-75.8, 42.5]], 4, 0, CRE, { sem: 1 });
-    edificio([[-75.1, 82.5], [-43.2, 82.1], [-43.5, 61.7], [-57.8, 62.1], [-57.7, 70.3], [-75.4, 70.3]], 4, 0, AMA, { sem: 2 });
-    edificio([[-75.1, 82.5], [-74.8, 96.0], [-43.0, 95.8], [-43.2, 82.1]], 3, 0, BLN, { sem: 3 });
-    edificio([[-74.6, 106.2], [-44.8, 106.1], [-42.9, 104.3], [-43.0, 95.8], [-74.8, 96.0]], 3, 0, AMA, { sem: 0 });
+    edificio([[-75.4, 70.3], [-57.7, 70.3], [-57.8, 62.1], [-43.5, 61.7], [-43.4, 44.5], [-45.3, 42.1], [-75.8, 42.5]], 4, 1, C('#e9dcbd'), { sem: 1 });   /* esquina sur: el art déco */
+    edificio([[-75.1, 82.5], [-43.2, 82.1], [-43.5, 61.7], [-57.8, 62.1], [-57.7, 70.3], [-75.4, 70.3]], 4, 1, BLN, { sem: 2 });   /* el moderno de ventana corrida */
+    edificio([[-75.1, 82.5], [-74.8, 96.0], [-43.0, 95.8], [-43.2, 82.1]], 3, 0, AMA, { sem: 3 });   /* los dos republicanos de 1925 */
+    edificio([[-74.6, 106.2], [-44.8, 106.1], [-42.9, 104.3], [-43.0, 95.8], [-74.8, 96.0]], 3, 0, C('#f6efdc'), { sem: 0 });
     edificio([[-92.1, 42.6], [-75.8, 42.5], [-75.4, 70.3], [-75.3, 76.5], [-91.6, 76.9]], 3, 1, ROS, { sem: 1 });
     edificio([[-107.1, 77.2], [-108.1, 43.2], [-92.1, 42.6], [-91.6, 76.9]], 4, 1, GRI, { sem: 2 });
     edificio([[-94.3, 68.6], [-105.6, 68.9], [-106.2, 48.7], [-94.8, 48.5]], 20, 1, BEI, { sem: 3, hp: 2.95 });   /* torre del Banco de Caldas */
     edificio([[-74.6, 106.2], [-103.4, 106.9], [-106.5, 104.2], [-107.1, 77.2], [-91.6, 76.9], [-75.3, 76.5], [-75.1, 82.5], [-74.8, 96.0]], 5, 1, CRE, { sem: 0 });   /* Hotel Escorial */
-    edificio(N2([[5.2, 164.3], [30.7, 164.3], [30.8, 114.4], [5.2, 114.3]]), 5, 0, OCR, { sem: 1, hp: 3.6 });   /* Edificio de la Licorera */
+    /* costado oriental, de sur a norte: Edificio Alejandro Gutiérrez (republicano blanco de teja), el banco de los años setenta (zócalo de piedra con
+       vestíbulo de doble altura y dos torres), la casa pequeña y el art déco azul de la esquina, con sus antepechos corridos; detrás, el resto de la manzana */
+    { const BLQ = C('#f5f3ec'), PIE = C('#cfc5af'), AZU = C('#4d8db6'), Pz = [[39.3, 95.9], [39.4, 103.8], [40.4, 105.5], [42.1, 106.6], [67.5, 106.2], [67.3, 95.3]];
+      edificio([[38.3, 61.8], [37.9, 46.6], [39.7, 43.6], [55.9, 42.6], [56.5, 61.3]], 3, 0, BLQ, { sem: 2, nivel: -4.8, teja: 1 });
+      edificio([[39.0, 84.2], [66.8, 83.4], [75.8, 83.1], [75.8, 84.7], [78.1, 84.7], [86.3, 84.4], [101.5, 83.9], [100.9, 64.5], [89.0, 64.8], [72.7, 65.4], [72.6, 60.7], [56.5, 61.3], [38.3, 61.8]], 3, 1, PIE, { sem: 1, hg: 7, hp: 3.3, nivel: NBAN });
+      edificio([[48.2, 81.1], [47.7, 64.4], [66.5, 63.8], [67.1, 80.4]], 15, 1, BEI, { sem: 2, hp: 3.25, nivel: NBAN }); edificio([[83.0, 81.7], [82.5, 66.9], [97.5, 66.3], [98.1, 81.1]], 13, 1, BEI, { sem: 3, hp: 3.25, nivel: NBAN });
+      caja(B, 37.5, 62, 39.1, 84, NBAN + 7, NBAN + 7.9, PIE, true, true);   /* la losa que vuela sobre el vestíbulo */
+      edificio([[39.0, 84.2], [39.3, 95.9], [67.3, 95.3], [66.8, 83.4]], 3, 1, BLQ, { sem: 0, nivel: -8.3 });
+      { const zz = edificio(Pz, 7, 1, AZU, { sem: 1, nivel: -9.4, hp: 3.1 }); let cu = 0, cv = 0; for (const p of Pz) { cu += p[0] / 6; cv += p[1] / 6; }
+        for (let k = 1; k <= 7; k++) { const h = zz[0] + 4.2 + (k - 1) * 3.1; prisma(B, Pz.map(p => [cu + (p[0] - cu) * 1.022, cv + (p[1] - cv) * 1.04]), h - .32, h + .3, CRE, true, true); }
+        for (const [u, v, hh] of [[46, 101, 7], [49.5, 99.5, 9], [53, 102, 6]]) cyl(O.parts, xy(u, v), ZF + zz[1], .07, .04, hh, O.M.poste, 5, false); }
+      edificio([[56.5, 61.3], [72.6, 60.7], [75.2, 60.6], [74.6, 42.3], [55.9, 42.6]], 2, 1, GRI, { sem: 1 });
+      edificio([[89.0, 64.8], [88.3, 42.1], [74.6, 42.3], [75.2, 60.6], [72.6, 60.7], [72.7, 65.4]], 2, 1, ROS, { sem: 2 });
+      edificio([[100.9, 64.5], [100.1, 43.6], [98.6, 42.0], [88.3, 42.1], [89.0, 64.8]], 2, 0, BLQ, { sem: 3, teja: 1 });   /* Casa Estrada */
+      edificio([[67.5, 106.2], [78.8, 106.1], [78.1, 84.7], [75.8, 84.7], [75.8, 83.1], [66.8, 83.4], [67.3, 95.3]], 2, 1, BEI, { sem: 0 });
+      edificio([[86.6, 92.5], [101.8, 92.1], [101.5, 83.9], [86.3, 84.4]], 4, 1, GRI, { sem: 1 });
+      edificio([[101.8, 92.1], [102.2, 103.6], [100.6, 106.1], [87.0, 105.9], [86.6, 92.5]], 4, 1, CRE, { sem: 2 });
+      edificio([[78.8, 106.1], [87.0, 105.9], [86.6, 92.5], [86.3, 84.4], [78.1, 84.7]], 3, 1, ROS, { sem: 3 }); }
+    edificio(N2([[5.2, 164.3], [30.7, 164.3], [30.8, 114.4], [5.2, 114.3]]), 5, 0, OCR, { sem: 1, hp: 3.6, nivel: sCalle(117) + .1 });   /* Edificio de la Licorera */
+    edificio(N2([[.5, 116.6], [5.2, 116.6], [5.2, 160], [.5, 160]]), 4, 1, C('#a8997c'), { sem: 2, nivel: sCalle(117) + .1 });   /* el cuerpo angosto y oscuro que los une, remetido */
     edificio(N2([[5.2, 164.3], [5.1, 178.4], [30.7, 178.4], [30.7, 164.3]]), 2, 1, GRI, { sem: 2 });
     edificio(N2([[-71.5, 143.5], [-44.1, 143.9], [-43.9, 133.2], [-57.8, 133.0], [-57.5, 117.3], [-71.1, 117.1]]), 3, 0, ROS, { sem: 3 });
     edificio(N2([[-88.8, 143.2], [-71.5, 143.5], [-71.1, 117.1], [-88.3, 116.8]]), 4, 1, BEI, { sem: 0 });
     edificio(N2([[-104.8, 143.0], [-88.8, 143.2], [-88.3, 116.8], [-104.3, 116.5]]), 13, 1, BLN, { sem: 1 });
     edificio(N2([[-44.1, 143.9], [-71.5, 143.5], [-71.9, 164.8], [-44.5, 165.2]]), 3, 0, CRE, { sem: 2 });
     edificio(N2([[-104.8, 143.0], [-105.1, 159.1], [-71.8, 159.7], [-71.5, 143.5]]), 3, 1, GRI, { sem: 3 });
-    /* Gobernación de Caldas: dos cuerpos altos alrededor de un patio, frente de siete calles hacia la plaza y balaustrada */
-    { const Po = N2([[-33.8, 179.2], [-34.1, 115.3], [.2, 115.1], [.5, 179.1]]), Pi = N2([[-22.2, 161.8], [-22.3, 134.1], [-10.3, 134.0], [-10.2, 161.8]]), zz = edificio(Po, 2, 0, CRE, { hg: 5.6, hp: 5.4, frente: [1, R.gob], patio: Pi, sem: 1 });
-      for (let i = 0; i < 4; i++) { const a = Pi[i], b = Pi[(i + 1) % 4], hint = [-16.25 - (a[0] + b[0]) / 2, 149.9 - (a[1] + b[1]) / 2]; fach(a, b, zz[0], 5.6, 5.4, 2, 0, hint, CRE, i); muro(B, a, b, zz[1] - .8, zz[1], hint, CRE); }
+    /* Gobernación de Caldas: tres pisos alrededor de un patio, frente de siete calles con portada de doble altura hacia la plaza, balaustrada con remates y escudo con asta */
+    { const Po = N2([[-33.8, 179.2], [-34.1, 115.3], [.2, 115.1], [.5, 179.1]]), Pi = N2([[-22.2, 161.8], [-22.3, 134.1], [-10.3, 134.0], [-10.2, 161.8]]), zz = edificio(Po, 3, 0, CRE, { hg: 5.4, hp: 4.3, frente: [1, R.gob], patio: Pi, sem: 1, nivel: sCalle(117) + .1 });
+      for (let i = 0; i < 4; i++) { const a = Pi[i], b = Pi[(i + 1) % 4], hint = [-16.25 - (a[0] + b[0]) / 2, 149.9 - (a[1] + b[1]) / 2]; fach(a, b, zz[0], 5.4, 4.3, 3, 0, hint, CRE, i); muro(B, a, b, zz[1] - .8, zz[1], hint, CRE); }
       cara(BL, Pi.map(p => [p[0], p[1], zz[0] + .05]), [0, 0, 1]);
-      for (let i = 0; i < 4; i++) tira(BA, Po[i], Po[(i + 1) % 4], [[-1, 0], [0, -1], [1, 0], [0, 1]][i], zz[1], zz[1] + 1.0, R.baranda, 1.6); } }
+      for (let i = 0; i < 4; i++) tira(BA, Po[i], Po[(i + 1) % 4], [[-1, 0], [0, -1], [1, 0], [0, 1]][i], zz[1], zz[1] + 1.0, R.baranda, 1.6);
+      for (let k = 0; k <= 8; k++) { if (k === 4) continue; pinaculo(B, -33.6 + k * 4.2, 117.55, zz[1], .5, 1.15, .6, CRE); } caja(B, -18.6, 117.3, -15.3, 117.8, zz[1], zz[1] + 1.9, CRE, true); tronco(B, -16.95, 117.55, 1.5, 0, zz[1] + 1.9, zz[1] + 2.9, 4, Math.PI / 4, C('#e8c877')); cyl(O.parts, xy(-16.95, 117.55), ZF + zz[1] + 2.6, .05, .03, 5.5, O.M.oscuro, 6, false); } }
 
-  /* Bolívar Cóndor: pilón de hormigón con la máscara al costado y el bronce del hombre cóndor encima (figura sencilla) */
-  { const B = BS, pu = -15, pv = 71.5, z0 = sPlaza(pv), hT = z0 + 9.6; prisma(B, rc(pu - 1.5, pv - 1.3, pu + 1.5, pv + 1.3), z0 - .5, hT, BLA, true); caja(B, pu - 1.9, pv - 1.7, pu + 1.9, pv + 1.7, z0 - .5, z0 + .45, SOM, true); caja(B, pu - .3, pv + 1.3, pu + .3, pv + 1.36, z0 + 2.4, z0 + 7.4, C('#6d695f'));
-    const mk = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), mVerde), pm = P3(pu + 1.95, pv - .4, z0 + 6.6); mk.scale.set(.58, .86, .28); mk.position.set(pm[0], pm[2], -pm[1]); mk.rotation.y = Math.atan2(AX[0], -AX[1]); mk.castShadow = true; mk.updateMatrix(); mk.matrixAutoUpdate = false; O.parts.add(mk);
-    box(O.parts, xy(pu + 1.68, pv - .4), ZF + z0 + 6.5, .5, .12, .12, AX, O.M.oscuro, false);
-    const F = [.5, .866], D = [.866, -.5], pt = (f, d, h) => [pu + F[0] * f + D[0] * d, pv + F[1] * f + D[1] * d, hT + h], hoja = P => { const q = P.map(p => P3(p[0], p[1], p[2])); if (q.length === 3) { BZ.tri(q[0], q[1], q[2]); BZ.tri(q[2], q[1], q[0]); } else { BZ.quad(q[0], q[1], q[2], q[3]); BZ.quad(q[3], q[2], q[1], q[0]); } };
-    /* cuerpo lanzado hacia adelante, una pierna atrás, un brazo al frente, la cabeza y las dos alas alzadas */
-    for (const [a, b] of [[[-.3, -.3], [.3, -.3]], [[.3, -.3], [.3, .3]], [[.3, .3], [-.3, .3]], [[-.3, .3], [-.3, -.3]]]) hoja([pt(a[0], a[1], 0), pt(b[0], b[1], 0), pt(1.0 + b[0] * 1.2, b[1] * 1.3, 2.4), pt(1.0 + a[0] * 1.2, a[1] * 1.3, 2.4)]);
-    hoja([pt(.64, -.4, 2.4), pt(1.36, -.4, 2.4), pt(1.36, .4, 2.4), pt(.64, .4, 2.4)]); hoja([pt(.8, -.25, 2.4), pt(1.3, 0, 2.4), pt(1.7, 0, 3.2)]); hoja([pt(.8, .25, 2.4), pt(1.3, 0, 2.4), pt(1.7, 0, 3.2)]); hoja([pt(.8, -.25, 2.4), pt(.8, .25, 2.4), pt(1.7, 0, 3.2)]);
-    hoja([pt(-.1, -.2, 1.2), pt(-.1, .2, 1.2), pt(-1.5, 0, .25)]); hoja([pt(1.2, -.15, 2.2), pt(1.2, .15, 2.2), pt(2.3, 0, 2.8)]);
-    for (const s of [-1, 1]) { const dh = s < 0 ? .7 : 0; hoja([pt(1.15, s * .3, 2.35), pt(.5, s * 1.4, 3.9 + dh), pt(-.5, s * 1.2, 2.9 + dh), pt(.45, s * .3, 1.7)]); hoja([pt(.5, s * 1.4, 3.9 + dh), pt(-.5, s * 2.1, 5.0 + dh), pt(-1.4, s * 1.7, 3.6 + dh), pt(-.5, s * 1.2, 2.9 + dh)]); } }
-  /* mástiles de alumbrado de la plaza, con su halo y su charco de luz */
-  { const L = new Luces(4.4, 3), pp = [], pu = [], pi = [], charco = (u, v, T) => { const o0 = pp.length / 3; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const a = u + (i - .5) * T, b = v + (j - .5) * T, p = P3(a, b, cota(clamp(a, UW, UE), clamp(b, V0P, V1P)) + .3); pp.push(p[0], p[2], -p[1]); pu.push(i, j); } pi.push(o0, o0 + 1, o0 + 2, o0 + 1, o0 + 3, o0 + 2); };
-    for (const s of [-1, 1]) for (const v of [52, 76, 99]) { const u = s < 0 ? UW + 2.2 : UE - 2.2, p = xy(u, v), z = ZF + cota(u, v); cyl(O.parts, p, z - .3, .17, .12, 11.3, O.M.oscuro, 6, false);
-      for (const k of [0, 1, 2]) { const q = xy(u - s * (.9 + k * .15), v + (k - 1) * .9); box(O.parts, q, z + 10.2 + k * .35, .55, .32, .16, AX, O.M.luz, false); L.pon(q[0], q[1], z + 10.1 + k * .35, [1, .88, .66]); } charco(u - s * 9, v, 30); }
+  /* Bolívar Cóndor (Rodrigo Arenas Betancourt, 1991): pilón de hormigón de 12,54 m, flecha de acero que lo atraviesa por arriba con la
+     máscara de Bolívar colgada de la punta, dos nichos (las «máscaras en negativo») y el bronce del hombre cóndor encima (figura sencilla) */
+  { const B = BS, pu = -13.3, pv = 77.5, a = .75, b = 2, z0 = fPlaza(pv), hT = z0 + 12.54, NI = C('#6a665e'), BO = O.buf(O.M.oscuro);
+    prisma(B, rc(pu - a, pv - b, pu + a, pv + b), z0 - .3, hT, GRH); caja(B, pu - a - .2, pv - b - .2, pu + a + .2, pv + b + .2, hT, hT + .26, SOM, true, true); caja(B, pu - a - .03, pv - b - .03, pu + a + .03, pv + b + .03, z0, z0 + .5, C('#8695a6'));
+    muro(B, [pu - .27, pv + b + .02], [pu + .27, pv + b + .02], z0 + 6.8, z0 + 10.3, [0, 1], NI); muro(B, [pu - .27, pv - b - .02], [pu + .27, pv - b - .02], z0 + 3.9, z0 + 7.3, [0, -1], NI);
+    /* la flecha: asta de sur a norte por el borde occidental del remate, tres varillas de cola al sur, punta al norte y la máscara colgando de ella */
+    const ua = pu - a + .22, zA = hT - .3; box(O.parts, xy(ua, pv - .3), ZF + zA - .05, 2 * b + 3.4, .1, .1, AY, O.M.oscuro, false);
+    for (const k of [-1, 0, 1]) box(O.parts, xy(ua, pv - b - 1.3), ZF + zA - .04 + k * .24, 2.3, .07, .07, AY, O.M.oscuro, false);
+    hoja(BO, [[ua, pv + b + 1.05, zA - .34], [ua, pv + b + 1.05, zA + .34], [ua, pv + b + 1.85, zA]]);
+    const mk = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), std({ color: 0x55695c, roughness: .6, metalness: .45 })), um = ua - .1, vm = pv + b + 1.25, pm = P3(um, vm, zA - 1.45); mk.scale.set(.74, 1.2, .36); mk.position.set(pm[0], pm[2], -pm[1]); mk.castShadow = true; mk.updateMatrix(); mk.matrixAutoUpdate = false; O.parts.add(mk);
+    for (const s of [-1, 1]) box(O.parts, xy(um + s * .27, vm + .3), ZF + zA - 1.2, .24, .1, .13, AX, O.M.oscuro, false); box(O.parts, xy(um, vm + .28), ZF + zA - 2.05, .36, .1, .06, AX, O.M.oscuro, false);
+    /* el hombre cóndor: parado en un pie y lanzado hacia el noroccidente, pierna atrás, brazo al frente, un ala tendida al occidente y dos alzadas (~8,8 m hasta las plumas) */
+    const F = [-.6, .8], D = [.8, .6], zt = hT + .26, pt = (f, d, h) => [pu + F[0] * f + D[0] * d, pv - .5 + F[1] * f + D[1] * d, zt + h], mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+    const pie = pt(0, 0, 0), rod = pt(.45, .05, 1.7), cad = pt(1, 0, 3.3), hom = pt(2.7, 0, 5), cab = pt(3.4, 0, 5.6), rd2 = pt(-.6, .2, 2.9), tal = pt(-3, .4, 1.5);
+    miembro(pt(.4, 0, .13), pt(-.25, 0, .13), .2, .16); miembro(pie, rod, .2, .27); miembro(rod, cad, .27, .42); miembro(cad, hom, .52, .64); miembro(hom, cab, .3, .36); miembro(cab, pt(3.95, 0, 5.5), .3, .1);
+    miembro(cad, rd2, .4, .27); miembro(rd2, tal, .27, .17); miembro(tal, pt(-3.55, .45, 1.1), .17, .07);
+    { const cod = pt(3.5, 1.2, 5.5), man = pt(4.2, 1.9, 5.4); miembro(pt(2.6, .45, 4.95), cod, .26, .2); miembro(cod, man, .2, .14); for (let k = 0; k < 4; k++) hoja(BZ, [man, pt(4.35, 2.05 + k * .1, 5.25 - k * .12), pt(5.6 - k * .22, 2.5 + k * .28, 6.05 - k * .42)]); }
+    { const r = pt(2.6, -.45, 4.95), tip = pt(5.6, -4.4, 3.9), med = mix(r, tip, .55); miembro(r, med, .22, .14); miembro(med, tip, .14, .05);
+      for (let k = 0; k < 7; k++) { const p = mix(r, tip, .14 + k * .13), q = mix(r, tip, .24 + k * .13), l = 1.3 + 1.1 * Math.sin((k + 1) / 8 * Math.PI); hoja(BZ, [p, q, [q[0] - F[0] * .25, q[1] - F[1] * .25, q[2] - l], [p[0] - F[0] * .5, p[1] - F[1] * .5, p[2] - l * .8]]); } }
+    for (const s of [-1, 1]) { const r = pt(2.3, s * .4, 5), cod = pt(1.5, s, 6.9), tip = pt(.9 + (s > 0 ? .3 : 0), s * .7, 8.8 - (s > 0 ? .6 : 0)); miembro(r, cod, .2, .14); miembro(cod, tip, .14, .04); hoja(BZ, [r, cod, pt(.6, s * 1.15, 6.2), pt(1.5, s * .5, 4.7)]);
+      for (let k = 0; k < 5; k++) { const p = mix(cod, tip, k * .2), q = mix(cod, tip, k * .2 + .18), l = 1.5 - k * .2; hoja(BZ, [p, q, [q[0] - F[0] * l, q[1] - F[1] * l, q[2] - .5 + k * .16]]); } } }
+  /* las tres astas, frente a la Licorera; la del medio lleva la bandera de Colombia */
+  { const BB = O.buf(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .85 }), false);
+    for (const [k, u] of [[0, 13.3], [1, 16.2], [2, 19.2]]) { const v = 104, z = fPlaza(v); caja(BS, u - .3, v - .3, u + .3, v + .3, z, z + .3, SOM, true); cyl(O.parts, xy(u, v), ZF + z + .3, .13, .06, 14.7, O.M.oscuro, 8, false);
+      if (k === 1) for (let i = 0; i < 5; i++) { const x0 = u + .1 + i * .7, x1 = x0 + .7, w = x => v + .28 * Math.sin(x * 1.9) * (x - u) / 3.5, d = x => (x - u) * .1, zt = z + 14.6;
+        for (const [a, b, col] of [[0, 1.15, [.98, .8, .05]], [1.15, 1.72, [.05, .2, .58]], [1.72, 2.3, [.78, .08, .1]]]) BB.quad(P3(x0, w(x0), zt - b - d(x0)), P3(x1, w(x1), zt - b - d(x1)), P3(x1, w(x1), zt - a - d(x1)), P3(x0, w(x0), zt - a - d(x0)), null, col); } } }
+  /* tótem turístico de la esquina noroccidental y Adán y Eva (Guillermo Botero, 1978): dos figuras esbeltas de cobre en la plataforma del banco del costado oriental */
+  { const u = -29.3, v = 104.2, z = alto(u, v); caja(BS, u - .55, v - .2, u + .55, v + .2, z, z + 2.35, C('#6b5140'), true); for (const s of [-1, 1]) muro(BC, [u - .5, v + s * .22], [u + .5, v + s * .22], z + .2, z + 2.25, [0, s], null, R.totem);
+    const zb = NBAN; caja(BS, 36.9, 76, 38.9, 84.1, sCalle(84.1) - .6, zb, SOM, true); for (let k = 0; k < 4; k++) caja(BS, 36.9, 76 - (k + 1) * .3, 38.9, 76 - k * .3, sCalle(76) - .6, zb - (k + 1) * .21, SOM, true);
+    for (const [vv, H, br] of [[81.9, 5.2, 1], [83.5, 4.9, -1]]) { const p = (du, dv, h) => [37.9 + du, vv + dv, zb + h * H];
+      for (const s of [-1, 1]) { const alza = s === br, cod = alza ? p(-.25, s * .75, .93) : p(0, s * .46, .6); miembro(p(0, s * .22, 0), p(0, s * .16, .5), .13, .2); miembro(p(0, s * .3, .8), cod, .11, .09); miembro(cod, alza ? p(-.35, s * .5, 1.08) : p(-.1, s * .44, .43), .09, .06); }
+      miembro(p(0, 0, .48), p(0, 0, .82), .3, .36); miembro(p(0, 0, .82), p(0, 0, .88), .12, .1); miembro(p(0, 0, .87), p(0, 0, 1), .17, .15); } }
+  /* mástiles de alumbrado al borde de la plaza (cuatro reflectores en un travesaño), con su halo y los charcos de luz del piso */
+  { const L = new Luces(4.4, 3), pp = [], pu = [], pi = [], charco = (u0, u1, v0, v1, hf) => { const o0 = pp.length / 3; for (const [a, b, i, j] of [[u0, v0, 0, 0], [u1, v0, 1, 0], [u0, v1, 0, 1], [u1, v1, 1, 1]]) { const p = P3(a, b, hf(a, b) + .22); pp.push(p[0], p[2], -p[1]); pu.push(i, j); } pi.push(o0, o0 + 1, o0 + 2, o0 + 1, o0 + 3, o0 + 2); };
+    for (const s of [-1, 1]) for (const v of [58.5, 80, 100]) { const u = s * (UE - .9), z = ZF + alto(u, v); cyl(O.parts, xy(u, v), z - .3, .17, .12, 12.3, O.M.oscuro, 6, false); box(O.parts, xy(u - s * .2, v), z + 11.2, 2.1, .1, .1, AY, O.M.oscuro, false);
+      for (const k of [-1, 1]) for (const j of [0, 1]) { const q = xy(u - s * .4, v + k * .75); box(O.parts, q, z + 10.45 + j * .8, .5, .42, .34, AX, O.M.luz, false); if (j) L.pon(q[0], q[1], z + 11.3, [1, .88, .66]); } }
+    for (const s of [-1, 1]) { for (const v of [72, 86, 99]) { const a = s < 0 ? UA : UB - 24; charco(a, a + 24, Math.max(VG1, v - 12), Math.min(VN0, v + 12), (x, y) => fPlaza(y)); } charco(s < 0 ? -30 : 16, s < 0 ? -16 : 30, V0P, 54.5, (x, y) => sCalle(y)); }
     for (const [u, v] of [[-12, 39.6], [12, 39.6], [-27, 12], [27, 12], [-27, -14], [27, -14], [0, -34.5]]) { const p = xy(u, v), z = ZF + cota(u, v); cyl(O.parts, p, z - .3, .09, .07, 6.3, O.M.oscuro, 6, false); box(O.parts, p, z + 6, .5, .5, .3, AX, O.M.luz, false); L.pon(p[0], p[1], z + 6.1, [1, .86, .62]); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2)); g.setIndex(pi); g.computeBoundingSphere(); const mp = new THREE.Mesh(g, PROPS.mPool); mp.renderOrder = 9; mp.matrixAutoUpdate = false; mp.name = 'charcos-plaza'; O.extra.push(mp);
     const ml = L.mesh('luces-plaza-bolivar', 7000); if (ml) O.extra.push(ml); }
