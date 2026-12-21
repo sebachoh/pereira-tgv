@@ -14,8 +14,10 @@ export const BUS = { list: [], group: null };
 /* Estaciones que el tren desplaza del separador y cuya plazoleta vecina queda más lejos de lo que busca la regla general: su sitio a mano.
    · Villavicencio (avenida del Ferrocarril, al norte de la carrera 9): a la plazoleta arbolada del costado occidental, al pie de la pasarela.
    · Victoria (carrera 10 con calle 16): pegada a la acera del norte, delante del Centro Cultural Lucy Tejada, como en la calle; la regla
-     general la pasaba al lado sur del carril, sobre la calzada, y dejaba en pie la casa genérica que el mapa pone en su andén. */
-const SITIO = { Villavicencio: [3635, 3352], Victoria: [3139.3, 3258.1] };
+     general la pasaba al lado sur del carril, sobre la calzada, y dejaba en pie la casa genérica que el mapa pone en su andén.
+   · Libertad (calle 13 con carrera 8.ª): del lado del Parque La Libertad, donde está; la regla general la pasaba al otro lado del carril
+     y dejaba en pie el bloque genérico que el mapa pone en su sitio (libertad.js le deja el entrante en el borde del parque). */
+const SITIO = { Villavicencio: [3635, 3352], Victoria: [3139.3, 3258.1], 'Libertad CL 13-K8': [3470.6, 3444.1] };
 
 /* antes de levantar la ciudad: qué estaciones caben (las que caen sobre la vía del tren, no) y fuera su volumen genérico */
 export function prepMegabus() {
