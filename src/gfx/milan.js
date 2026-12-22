@@ -27,7 +27,7 @@ import { Obra, Mascara, cancha, caja, corrido, centro, areaP, bbox, dentro, dlin
 export const MIL = { ready: false, n: 0, tri: 0 };
 
 /* número de OSM → ficha (n pisos, e estilo, r cubierta, col tinte, c pieza especial) */
-const RES = { n: 5, e: 'res', r: 'fib', pp: .5 }, TER = { n: 3, e: 'ter', r: 'losa' }, GU4 = { n: 4, e: 'gua', r: 'losa' }, GU5 = { n: 5, e: 'gua', r: 'losa' }, PORT = { n: 1, e: 'cas', r: 'cua', m: 'teja', col: [1, 1, 1] };
+const RES = { n: 5, e: 'res', r: 'fib', pp: .5 }, TER = { n: 3, e: 'ter', r: 'losa' }, GU4 = { n: 4, e: 'gdm', r: 'losa' }, GU5 = { n: 5, e: 'gdm', r: 'losa' }, PORT = { n: 1, e: 'cas', r: 'cua', m: 'teja', col: [1, 1, 1] };
 const ED = {
   1552131730: { n: 24, e: 'tor', r: 'losa', torre: 1, nom: 'Torre Santa María de Milán' },
   1552131728: { n: 3, e: 'con', r: 'losa' }, 1552131727: { n: 2, e: 'bla', r: 'met' },

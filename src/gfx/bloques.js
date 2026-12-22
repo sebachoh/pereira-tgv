@@ -156,7 +156,7 @@ const PINTA = {
   },
   /* bloque sobre la avenida: pañete blanco con cuerpos azul oscuro, balcones de baranda y locales con aviso en el primer piso
      (Guaduales de Milán) */
-  gua(c, r, b, n, R) {
+  gdm(c, r, b, n, R) {
     const bal = b === 3, az = b === 1 || b === 3;
     if (n) { if (r < 3) luz(c, r, b, r === 2 ? .35 : bal ? .6 : 1, r === 2 ? .1 : bal ? .12 : 1, r === 2 ? 2.9 : bal ? 2.6 : 1.6, r === 2 ? 2.2 : bal ? 2.2 : 1.3); return; }
     if (r === 3) return zocalo(c, R, '#a09d95');
@@ -189,6 +189,36 @@ const PINTA = {
     if (b === 3) { F(c, .8, .12, 2.6, 2.3, '#3a3835'); vidrio(c, .9, .14, 2.4, 2.15, '#2f3a42', '#55676f'); F(c, .7, 0, 2.8, .12, '#dcd9d0'); F(c, .7, .12, 2.8, 1, '#3f73b5'); F(c, .7, .12, 2.8, .3, 'rgba(255,255,255,.14)'); F(c, .7, 1.1, 2.8, .05, '#c9ced2'); }
     else { F(c, 1.44, .99, 1.62, 1.37, '#d9d6cd'); vidrio(c, 1.5, 1.05, 1.5, 1.25, '#2b3740', '#50646e'); F(c, 2.23, 1.05, .04, 1.25, '#c5c9cb'); F(c, 1.44, .93, 1.62, .06, 'rgba(0,0,0,.2)'); }
     F(c, 0, 0, BW, .03, 'rgba(0,0,0,.14)');
+  },
+  /* colegio: pañete crema con cenefa y zócalo naranja y ventana corrida de marco oscuro; en los pisos de abajo, el canto de la losa
+     en naranja (Colegio Salesiano de Dosquebradas) */
+  sal(c, r, b, n, R) {
+    if (n) { if (r < 3 && !(r === 2 && b === 1)) luz(c, r, b, .34, 1.05, BW - .38, 1.4); return; }
+    if (r === 3) { zocalo(c, R, '#b0672f'); return; }
+    F(c, 0, 0, BW, SH, '#eddfa8'); mota(c, R, 0, 0, BW, SH, 150, ['rgba(120,100,50,.07)', 'rgba(255,250,225,.09)'], .15, .6); F(c, 0, 0, .3, SH, '#e7d79c');
+    if (r === 2 && b === 1) { F(c, .86, 0, 1.98, 2.5, '#d8c88e'); F(c, .98, 0, 1.74, 2.36, '#3b3a36'); vidrio(c, 1.06, .06, .76, 2.22, '#35434b', '#61777f'); vidrio(c, 1.88, .06, .76, 2.22, '#35434b', '#61777f'); F(c, 1.06, 1.02, 1.58, .06, '#3b3a36'); }
+    else { F(c, .3, 1, BW - .3, 1.5, '#3b3a36'); vidrio(c, .34, 1.05, BW - .38, 1.4, '#33424a', '#657d86'); c.fillStyle = '#e9ddb0'; for (let x = 1.12; x < BW - .3; x += .82) c.fillRect(x, 1.05, .06, 1.4); F(c, .34, 2.02, BW - .38, .05, '#e9ddb0'); F(c, .3, .93, BW - .3, .07, '#f6ecc4'); F(c, .3, .9, BW - .3, .03, 'rgba(0,0,0,.16)'); }
+    if (r === 0) { F(c, 0, 2.72, BW, .78, '#e2742b'); F(c, 0, 2.68, BW, .04, 'rgba(0,0,0,.25)'); F(c, 0, 3.4, BW, .1, '#ee8a45'); }
+    else { F(c, 0, 3.24, BW, .26, '#e2742b'); F(c, 0, 3.2, BW, .04, 'rgba(0,0,0,.2)'); }
+    if (r === 2) { F(c, 0, 0, BW, .42, '#e2742b'); F(c, 0, .42, BW, .03, 'rgba(0,0,0,.18)'); }
+    F(c, 0, 0, BW, .03, 'rgba(0,0,0,.2)');
+  },
+  /* coliseo y teatro del colegio: muro crema ciego con pilastras naranja cada dos vanos, calados de ventilación arriba y zócalo naranja */
+  coz(c, r, b, n, R) {
+    if (n) { if (r === 2 && b === 1) luz(c, r, b, 1.06, .06, 1.58, 2.22); return; }
+    if (r === 3) { zocalo(c, R, '#b0672f'); return; }
+    F(c, 0, 0, BW, SH, '#eddfa8'); mota(c, R, 0, 0, BW, SH, 170, ['rgba(120,100,50,.08)', 'rgba(255,250,225,.09)', 'rgba(70,70,50,.05)'], .15, .7);
+    if (b % 2 === 0) { F(c, 0, 0, .42, SH, '#e2742b'); F(c, .42, 0, .04, SH, 'rgba(0,0,0,.16)'); }
+    if (r === 0) { F(c, 1.1, 2, 1.9, .62, '#d9c98f'); c.fillStyle = '#4a4338'; for (let j = 0; j < 3; j++) for (let i = 0; i < 9; i++) c.fillRect(1.16 + i * .205, 2.05 + j * .19, .14, .13); F(c, 0, 3.3, BW, .2, '#e2742b'); F(c, 0, 3.26, BW, .04, 'rgba(0,0,0,.2)'); }
+    if (r === 2) { F(c, 0, 0, BW, .42, '#e2742b'); F(c, 0, .42, BW, .03, 'rgba(0,0,0,.18)'); if (b === 1) { F(c, .9, 0, 1.9, 2.42, '#d8c88e'); F(c, .98, 0, 1.74, 2.34, '#7a2f22'); F(c, 1.84, 0, .03, 2.34, 'rgba(0,0,0,.4)'); } }
+    F(c, 0, 0, BW, .03, 'rgba(0,0,0,.2)');
+  },
+  /* tapia de galpón: ladrillo a la vista entre machones de hormigón, con viga de remate (galpones de la transversal 21 de Dosquebradas) */
+  gal(c, r, b, n, R) {
+    if (n) return;
+    if (r === 3) { zocalo(c, R, '#8b877d'); return; }
+    ladr(c, R, 0, 0, BW, SH, '#9a5a43'); mota(c, R, 0, 0, BW, SH, 90, ['rgba(40,35,30,.16)', 'rgba(200,190,170,.1)'], .3, 1.1);
+    F(c, 0, 0, .3, SH, '#a19d92'); F(c, .3, 0, .03, SH, 'rgba(0,0,0,.2)'); F(c, 0, 3.22, BW, .28, '#a8a498'); F(c, 0, 3.18, BW, .04, 'rgba(0,0,0,.25)'); F(c, 0, 0, BW, .3, 'rgba(60,70,45,.22)');
   },
   /* casa de barrio: pañete de color con ventana de reja y puerta (el color lo pone el tinte del muro) */
   cas(c, r, b, n, R) {
