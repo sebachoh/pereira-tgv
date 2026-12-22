@@ -8,8 +8,10 @@
    · alturas y colores: la vista de calle de la diagonal 25F y la foto aérea (Esri World Imagery). La torre es blanca con franjas beis,
      balcones de vidrio azul y un zócalo comercial color ladrillo (unos 24 pisos contados en la foto); Reservas de Milán son bloques
      blancos de 5 pisos con franjas verde azuladas; las casas son de dos y tres pisos, de colores, con cubierta de fibrocemento.
-   Aproximado: los pisos de Terrazas de Milán (no hay vista de calle de su costado: 5, como sus vecinos), el color de cada
-   casa (sale de una paleta) y las fachadas, que van por estilo (bloques.js) y no una a una.
+     Terrazas de Milán son hileras de casas color crema de tres pisos con balcones de balaustres, y Guaduales de Milán, bloques
+     blancos con cuerpos azul oscuro y locales abajo (vista de calle de la avenida de Milán; la avenida misma va en avmilan.js).
+   Aproximado: los pisos de los bloques de Guaduales (4, y 5 los dos del oriente, que el IGAC da un metro más altos), el color de
+   cada casa (sale de una paleta) y las fachadas, que van por estilo (bloques.js) y no una a una.
    El mapa traía todo esto como cajas genéricas; aquí se ocultan y cada edificio se levanta sobre su planta. Lo que pisaría la vía del
    tren (que es ficticia) no se levanta, igual que hace city.js con las cajas del mapa. */
 import * as THREE from 'three';
@@ -25,12 +27,14 @@ import { Obra, Mascara, cancha, caja, corrido, centro, areaP, bbox, dentro, dlin
 export const MIL = { ready: false, n: 0, tri: 0 };
 
 /* número de OSM → ficha (n pisos, e estilo, r cubierta, col tinte, c pieza especial) */
-const RES = { n: 5, e: 'res', r: 'fib', pp: .5 }, TER = { n: 5, e: 'apt', r: 'fib', pp: .5 };
+const RES = { n: 5, e: 'res', r: 'fib', pp: .5 }, TER = { n: 3, e: 'ter', r: 'losa' }, GU4 = { n: 4, e: 'gua', r: 'losa' }, GU5 = { n: 5, e: 'gua', r: 'losa' }, PORT = { n: 1, e: 'cas', r: 'cua', m: 'teja', col: [1, 1, 1] };
 const ED = {
   1552131730: { n: 24, e: 'tor', r: 'losa', torre: 1, nom: 'Torre Santa María de Milán' },
   1552131728: { n: 3, e: 'con', r: 'losa' }, 1552131727: { n: 2, e: 'bla', r: 'met' },
   1550519862: RES, 1550518314: RES, 1550518315: RES, 1550518316: RES, 1550518317: RES, 1552124015: RES, 1552124016: RES, 1552124017: RES, 1552124018: RES,
   1550519858: TER, 1550519860: TER, 1552131725: TER,
+  566453672: GU4, 566453659: GU4, 566453566: GU4, 566453556: GU4, 566453678: GU5, 566453679: GU5,   /* Guaduales de Milán, sobre la avenida */
+  1550519861: PORT, 1550519859: PORT, 1552136127: PORT,   /* porterías de Terrazas y de Reservas */
   185336437: { n: 2, e: 'nav', r: 'gris' }, 1551717229: { n: 2, e: 'nav', r: 'met' }
 };
 /* la paleta de las casas */

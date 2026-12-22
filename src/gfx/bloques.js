@@ -154,6 +154,30 @@ const PINTA = {
     else { F(c, wx - .07, .93, 1.74, 1.44, '#d6d4cd'); vidrio(c, wx, 1, 1.6, 1.3, '#2f3d47', '#566b76'); F(c, wx + .78, 1, .04, 1.3, '#c5c9cb'); F(c, wx - .07, .87, 1.74, .06, 'rgba(0,0,0,.2)'); }
     F(c, 0, 0, BW, .04, 'rgba(0,0,0,.2)');
   },
+  /* bloque sobre la avenida: pañete blanco con cuerpos azul oscuro, balcones de baranda y locales con aviso en el primer piso
+     (Guaduales de Milán) */
+  gua(c, r, b, n, R) {
+    const bal = b === 3, az = b === 1 || b === 3;
+    if (n) { if (r < 3) luz(c, r, b, r === 2 ? .35 : bal ? .6 : 1, r === 2 ? .1 : bal ? .12 : 1, r === 2 ? 2.9 : bal ? 2.6 : 1.6, r === 2 ? 2.2 : bal ? 2.2 : 1.3); return; }
+    if (r === 3) return zocalo(c, R, '#a09d95');
+    F(c, 0, 0, BW, SH, az ? '#26376a' : '#eef0f1'); mota(c, R, 0, 0, BW, SH, 120, ['rgba(60,60,70,.06)', 'rgba(255,255,255,.08)'], .15, .7);
+    if (r === 2) { F(c, .22, 0, 3.16, 2.5, '#3a3f44'); vidrio(c, .32, .08, 2.96, 2.32, '#2c3942', '#5e737d'); F(c, 1.78, .08, .05, 2.32, '#b9bdc0'); F(c, .22, 2.56, 3.16, .62, ['#b5332d', '#e9e6dc', '#2f6b4f', '#e3a428'][b]); F(c, .22, 2.5, 3.16, .06, 'rgba(0,0,0,.3)'); }
+    else if (bal) { F(c, .5, .1, 2.8, 2.35, '#35322e'); vidrio(c, .6, .12, 2.6, 2.2, '#2f3a42', '#56686f'); F(c, 1.88, .12, .05, 2.2, '#c9c9c4'); F(c, .3, 0, 3.2, .13, '#d9d7d0'); F(c, .4, 1.08, 3, .06, '#c9ced2'); for (let x = .45; x < 3.4; x += .14) F(c, x, .13, .025, .95, 'rgba(215,220,225,.85)'); }
+    else { F(c, .93, .93, 1.74, 1.44, az ? '#3a4b80' : '#d6d4cd'); vidrio(c, 1, 1, 1.6, 1.3, '#2f3d47', '#566b76'); F(c, 1.78, 1, .04, 1.3, '#c5c9cb'); F(c, .93, .87, 1.74, .06, 'rgba(0,0,0,.2)'); }
+    F(c, 0, 0, BW, .04, 'rgba(0,0,0,.2)');
+  },
+  /* casas de conjunto en hilera: pañete crema, ventanas enmarcadas y balcones de balaustres (Terrazas de Milán) */
+  ter(c, r, b, n, R) {
+    const bal = b % 2 === 1 && r < 2;
+    if (n) { if (r < 3) luz(c, r, b, bal ? .8 : .95, bal ? .14 : 1, bal ? 2.2 : 1.8, bal ? 2.1 : 1.3); return; }
+    if (r === 3) return zocalo(c, R, '#a8a294');
+    F(c, 0, 0, BW, SH, '#efe6cf'); mota(c, R, 0, 0, BW, SH, 120, ['rgba(110,95,60,.06)', 'rgba(255,255,255,.1)'], .15, .7);
+    if (r === 2 && b % 2 === 0) { F(c, .5, 0, 2.6, 2.4, '#e2d9c0'); for (let y = .3; y < 2.4; y += .42) F(c, .5, y, 2.6, .04, 'rgba(0,0,0,.18)'); F(c, .44, 2.4, 2.72, .08, 'rgba(0,0,0,.25)'); }
+    else if (r === 2) { F(c, 1.2, 0, 1.15, 2.3, '#6d5140'); F(c, 1.14, 2.3, 1.27, .07, 'rgba(0,0,0,.25)'); F(c, 2.6, 1, .7, 1.2, '#fbf7ea'); vidrio(c, 2.66, 1.06, .58, 1.08, '#2f3d47', '#566b76'); }
+    else if (bal) { F(c, .7, .1, 2.4, 2.3, '#4a4038'); vidrio(c, .8, .12, 2.2, 2.15, '#2f3a42', '#5a6d75'); F(c, 1.88, .12, .05, 2.15, '#e6dfcb'); F(c, .35, 0, 3.1, .14, '#e3dac2'); F(c, .35, 1, 3.1, .1, '#f6f0df'); for (let x = .45; x < 3.4; x += .22) F(c, x, .14, .1, .86, '#f6f0df'); }
+    else { F(c, .82, .92, 2.06, 1.5, '#fbf7ea'); vidrio(c, .95, 1.02, 1.8, 1.3, '#2f3d47', '#566b76'); F(c, 1.83, 1.02, .04, 1.3, '#e6dfcb'); F(c, .82, .84, 2.06, .08, '#fbf7ea'); }
+    F(c, 0, SH - .14, BW, .14, '#f7f1e0'); F(c, 0, SH - .17, BW, .03, 'rgba(0,0,0,.14)'); F(c, 0, 0, BW, .04, 'rgba(0,0,0,.18)');
+  },
   /* torre de vivienda: pañete blanco con franjas beis, ventana pequeña y balcones de vidrio azul; zócalo comercial de color ladrillo
      (Torre Santa María de Milán) */
   tor(c, r, b, n, R) {
