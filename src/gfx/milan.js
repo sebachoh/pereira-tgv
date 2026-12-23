@@ -1,6 +1,6 @@
 /* Barrio Milán, en Dosquebradas: la Torre Santa María de Milán, los conjuntos de la diagonal 25F (Reservas de Milán, Terrazas de
    Milán) y las manzanas de casas. El centro comercial Único y el conjunto Coomnes, que caen dentro del barrio, van aparte y en detalle
-   (comercios.js y coomnes.js).
+   (comercios.js y coomnes.js), y lo mismo el centro comercial Plaza del Sol, en la esquina de la avenida Simón Bolívar (plazasol.js).
 
    De dónde sale cada cosa:
    · lindero del barrio, plantas, calles de servicio, canchas, piscinas y parqueaderos: OpenStreetMap (milandata.js, de tools/milan.py);
@@ -22,6 +22,7 @@ import { ring } from './landmarks.js';
 import { box, cyl } from './victoria.js';
 import { MILAN as D } from './milandata.js';
 import { COO_IDS, COO_PARQ, enCoomnes } from './coomnes.js';
+import { enPlazaSol } from './plazasol.js';
 import { Obra, Mascara, cancha, caja, corrido, centro, areaP, bbox, dentro, dlinea, hash, suelo } from './bloques.js';
 
 export const MIL = { ready: false, n: 0, tri: 0 };
@@ -56,6 +57,7 @@ const enEdificio = (x, y, m) => { for (let k = 0; k < BB.length; k++) { const b 
 function enVia(P) { const n = P.length; for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5)); for (let q = 0; q < m; q++) { const r = nearest(a[0] + (b[0] - a[0]) * q / m, a[1] + (b[1] - a[1]) * q / m, 7.5); if (r && !r.tun) return true; } } const c = centro(P), r = nearest(c[0], c[1], 7.5); return !!(r && !r.tun); }
 const ANDEN = D.pisc.map(p => corrido(p.P, 2.6));
 const UNICO = new Set([318161613, 1551741191, 1551741192, 1551741193, 1551743831]);   /* el centro comercial Único, sus dos parqueaderos, sus carpas y su caseta los hace comercios.js */
+const enSol = P => { const c = centro(P); return enPlazaSol(c[0], c[1]); }, casiEnSol = P => { let k = 0; for (const p of P) if (enPlazaSol(p[0], p[1])) k++; return k > P.length * .5; };   /* lo del lote de Plaza del Sol lo hace plazasol.js */
 
 export function prepMilan() {
   if (!W.cellPT || !W.bHide || !D.edif.length) return;
@@ -75,7 +77,7 @@ export function buildMilan() {
   if (!MIL.ready) return;
   const O = new Obra('milan'), S = O.S, M = O.M; let fuera = 0;
   /* 1. edificios */
-  for (const o of D.edif) { if (UNICO.has(o.id) || COO_IDS.has(o.id)) continue; if (enVia(o.P)) { fuera++; continue; } const sp = ficha(o);
+  for (const o of D.edif) { if (UNICO.has(o.id) || COO_IDS.has(o.id) || enSol(o.P)) continue; if (enVia(o.P)) { fuera++; continue; } const sp = ficha(o);
     if (sp.c === 'cub') { O.cobertizo(o.P, sp); continue; }
     const r = O.edificio(o.P, o.H, sp, Math.abs(o.id) % 97); MIL.n++;
     if (sp.torre) {   /* remate de la torre: cuarto de ascensores, tanque y pararrayos */
@@ -85,7 +87,7 @@ export function buildMilan() {
 
   /* 2. calles de servicio de los conjuntos (las que el mapa no trae) y senderos */
   for (const v of D.vias) {
-    if (v.P.some(p => enCoomnes(p[0], p[1]))) continue;   /* las de Coomnes las hace coomnes.js */
+    if (v.P.some(p => enCoomnes(p[0], p[1])) || casiEnSol(v.P)) continue;   /* las de Coomnes las hace coomnes.js */
     if (v.k === 'v') { let near = 0; for (const p of v.P) { const r = nearRoad(p[0], p[1], 2, 7); if (r && r.d < r.hw + 1.5) near++; } if (near > v.P.length * .6) continue; O.cinta(v.P, 2.6, .07, S.asf, 4); }
     else O.cinta(v.P, 1, .09, S.con, 2);
   }
@@ -94,9 +96,9 @@ export function buildMilan() {
   const mc = cancha('multi');
   for (const o of D.canchas) { const cj = caja(o.P); O.losa(o.P, null, .11, mc, 0, cj, 6); const z = suelo(cj.cx, cj.cy), ex = [cj.ux, cj.uy]; for (const s of [-1, 1]) { const g = cj.pt(s * (cj.L / 2 - .6), 0); cyl(O.parts, g, z, .08, .08, 3.1, M.poste, 6, false); box(O.parts, [g[0] - ex[0] * s * .7, g[1] - ex[1] * s * .7], z + 2.75, .06, 1.7, 1.05, ex, M.blanco, false); } }
   D.pisc.forEach((p, k) => { O.losa(ANDEN[k], [p.P.slice().reverse()], .07, S.con, 2.5, null, 4); O.losa(p.P, null, .03, S.agua, 4, null, 6); });
-  for (const o of D.parques) O.losa(o.P, null, .05, S.pas, 6, null, 7);
+  for (const o of D.parques) if (!enSol(o.P)) O.losa(o.P, null, .05, S.pas, 6, null, 7);
   let nc = 0;
-  for (const o of D.parq) { if (o.id === 540511623 || o.id === 540511625 || o.id === COO_PARQ) continue; const cj = caja(o.P), dv = [-cj.uy, cj.ux]; O.losa(o.P, null, .06, S.par, [5, 16], null, 6, cj);
+  for (const o of D.parq) { if (o.id === 540511623 || o.id === 540511625 || o.id === COO_PARQ || enSol(o.P)) continue; const cj = caja(o.P), dv = [-cj.uy, cj.ux]; O.losa(o.P, null, .06, S.par, [5, 16], null, 6, cj);
     for (let j = Math.floor(-cj.W / 2 / 16) - 1; j <= Math.ceil(cj.W / 2 / 16); j++) for (const [off, sg] of [[2.5, 1], [13.5, -1]]) for (let i = Math.floor(-cj.L / 2 / 2.5) - 1; i <= Math.ceil(cj.L / 2 / 2.5); i++) { const p = cj.pt(i * 2.5 + 1.25, j * 16 + off), h = hash(o.id * .01 + i * 7.3 + j * 3.1 + off); if (h > .6 || !dentro(p[0], p[1], o.P) || dlinea(p[0], p[1], o.P, true) < 2.4 || enEdificio(p[0], p[1], 2.5)) continue; O.carro(p, [dv[0] * sg, dv[1] * sg], Math.floor(h * 97)); nc++; } }
 
   const g = O.fin(); G.scene.add(g); MIL.group = g; MIL.tri = O.tri; MIL.carros = nc; MIL.fuera = fuera;
