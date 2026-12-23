@@ -64,7 +64,7 @@ export function prepMatecana() {
 }
 
 /* ───────── el suelo ───────── */
-const USO = [[88, 124, 58], [38, 80, 44], [124, 124, 114], [98, 134, 60], [78, 128, 62], [72, 98, 74]];
+export const USO = [[88, 124, 58], [38, 80, 44], [124, 124, 114], [98, 134, 60], [78, 128, 62], [72, 98, 74]];
 function mallaSuelo(root) {
   const H = MAT.H, U = MAT.U, h = (i, j) => H[clamp(j, 0, NY - 1) * NX + clamp(i, 0, NX - 1)], CH = 46, g = new THREE.Group(); g.name = 'suelo';
   const col = new Float32Array(NX * NY * 3), nor = new Float32Array(NX * NY * 3);
@@ -76,6 +76,7 @@ function mallaSuelo(root) {
     r = lerp(lerp(r, 46, wood) + nz * .8, 122, rock); gg = lerp(lerp(gg, 88, wood) + nz, 112, rock); b = lerp(lerp(b, 50, wood) + nz * .5, 98, rock);
     col[k * 3] = lin(r / 255); col[k * 3 + 1] = lin(gg / 255); col[k * 3 + 2] = lin(b / 255);
   }
+  MAT.col = col; MAT.nor = nor;   /* los usa estadio.js en la costura con su suelo */
   for (let b0 = 0; b0 < NY - 1; b0 += CH) for (let a0 = 0; a0 < NX - 1; a0 += CH) {
     const a1 = Math.min(NX - 1, a0 + CH), b1 = Math.min(NY - 1, b0 + CH), mi = a1 - a0 + 1, mj = b1 - b0 + 1, pos = new Float32Array(mi * mj * 3), no = new Float32Array(mi * mj * 3), co = new Float32Array(mi * mj * 3), idx = []; let zmin = 1e9, zmax = -1e9;
     for (let v = 0; v < mj; v++) for (let u = 0; u < mi; u++) { const k = (b0 + v) * NX + a0 + u, q = (v * mi + u) * 3, z = H[k]; pos[q] = X0 + (a0 + u) * PS; pos[q + 1] = z; pos[q + 2] = -(Y0 + (b0 + v) * PS); no[q] = nor[k * 3]; no[q + 1] = nor[k * 3 + 1]; no[q + 2] = nor[k * 3 + 2]; co[q] = col[k * 3]; co[q + 1] = col[k * 3 + 1]; co[q + 2] = col[k * 3 + 2]; zmin = Math.min(zmin, z); zmax = Math.max(zmax, z); }
@@ -111,8 +112,11 @@ export function muestreo(P, paso) {
   for (let k = 0; k < out.length; k++) { const a = out[Math.max(0, k - 1)], b = out[Math.min(out.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; out[k][3] = (b[0] - a[0]) / l; out[k][4] = (b[1] - a[1]) / l; }
   return out;
 }
-function calles(root) {
-  const BV = new Buf(), BF = new Buf(), BP = new Buf(), V = D.vias, key = p => Math.round(p[0] * 2) + '_' + Math.round(p[1] * 2), nodo = new Map(), GR = [.5, .5, .5];
+/* calles tendidas sobre un suelo. V: lista como la de matecanadata.js; suelo(x, y): la cota; o.corta(x, y): donde la calle se interrumpe
+   (el recuadro del estadio, que trae las suyas); o.nombre: sufijo de las mallas */
+let MVIA = null;
+export function tiendeVias(root, V, sueloMat, o) {
+  const BV = new Buf(), BF = new Buf(), BP = new Buf(), corta = o && o.corta, suf = (o && o.nombre) || '', key = p => Math.round(p[0] * 2) + '_' + Math.round(p[1] * 2), nodo = new Map(), GR = [.5, .5, .5];
   /* cotas de los extremos de los puentes: en el suelo donde tocan una calle normal; entre puentes encadenados, repartidas por longitud */
   const L = V.map(v => { const P = dmP(v, 5); let s = 0; for (let k = 1; k < P.length; k++) s += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); return { P, s, pu: !!(v[1] & 2) && !VIAS_AERO.has(v[4]) }; });
   V.forEach((v, q) => { const e = L[q]; for (const p of [e.P[0], e.P[e.P.length - 1]]) { const kk = key(p); let n = nodo.get(kk); if (!n) nodo.set(kk, n = { z: sueloMat(p[0], p[1]), fijo: false, pu: [] }); if (e.pu) n.pu.push(q); else if (v[0] < 7) n.fijo = true; } });
@@ -125,7 +129,7 @@ function calles(root) {
     else { for (let k = 0; k < n; k++) { const p = S[k]; Z[k] = Math.max(sueloMat(p[0], p[1]), sueloMat(p[0] - p[4] * hw, p[1] + p[3] * hw), sueloMat(p[0] + p[4] * hw, p[1] - p[3] * hw)); }
       for (let it = 0; it < 2; it++) { let a = Z[0]; for (let k = 1; k < n - 1; k++) { const c = Z[k]; Z[k] = Math.max((a + c * 2 + Z[k + 1]) / 4, c - .25); a = c; } } }
     let pa = null;
-    for (let k = 0; k < n; k++) { const p = S[k], z = Z[k] + dz, lf = [p[0] - p[4] * hw, p[1] + p[3] * hw, z], rt = [p[0] + p[4] * hw, p[1] - p[3] * hw, z], vv = p[2] / 12;
+    for (let k = 0; k < n; k++) { const p = S[k]; if (corta && corta(p[0], p[1])) { pa = null; continue; } const z = Z[k] + dz, lf = [p[0] - p[4] * hw, p[1] + p[3] * hw, z], rt = [p[0] + p[4] * hw, p[1] - p[3] * hw, z], vv = p[2] / 12;
       if (pa) { BV.quad(pa.rt, rt, lf, pa.lf, [u1, pa.vv, u1, vv, u0, vv, u0, pa.vv]); MAT.vias++;
         if (e.pu) { /* tablero: canto, cara de abajo y barandas */
           const zb = z - .9, zb0 = pa.rt[2] - .9; BP.quad([pa.rt[0], pa.rt[1], zb0], [rt[0], rt[1], zb], rt, pa.rt, null, GR); BP.quad([lf[0], lf[1], zb], [pa.lf[0], pa.lf[1], zb0], pa.lf, lf, null, GR); BP.quad([pa.lf[0], pa.lf[1], zb0], [lf[0], lf[1], zb], [rt[0], rt[1], zb], [pa.rt[0], pa.rt[1], zb0], null, [.3, .3, .3]);
@@ -136,26 +140,32 @@ function calles(root) {
     if (e.pu) { MAT.puentes++; /* pilas donde el tablero vuela a más de 3 m */
       for (let d = 12; d < e.s - 8; d += 22) { const k = S.findIndex(p => p[2] >= d); if (k < 0) break; const p = S[k], g = sueloMat(p[0], p[1]); if (Z[k] - g > 3) BP.wall([p[0] - p[4] * hw * .6, p[1] + p[3] * hw * .6], [p[0] + p[4] * hw * .6, p[1] - p[3] * hw * .6], Z[k] - .8, Z[k] - .8, g - .5, g - .5, 1.1, 3, [.56, .56, .54]); } }
   });
-  const t = texVias(); t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
-  const m = BV.mesh(new THREE.MeshStandardMaterial({ map: t, roughness: .92, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), false, 1); if (m) { m.name = 'calles'; m.userData.lejos = 7000; root.add(m); }
-  const mf = BF.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide }), false, 0); if (mf) { mf.name = 'taludes'; mf.userData.lejos = 4000; root.add(mf); }
-  const mp = BP.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0 }), true, 0); if (mp) { mp.name = 'puentes'; mp.userData.lejos = 7000; root.add(mp); }
+  if (!MVIA) { const t = texVias(); t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; MVIA = new THREE.MeshStandardMaterial({ map: t, roughness: .92, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }); }
+  const m = BV.mesh(MVIA, false, 1); if (m) { m.name = 'calles' + suf; m.userData.lejos = 7000; root.add(m); }
+  const mf = BF.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide }), false, 0); if (mf) { mf.name = 'taludes' + suf; mf.userData.lejos = 4000; root.add(mf); }
+  const mp = BP.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0 }), true, 0); if (mp) { mp.name = 'puentes' + suf; mp.userData.lejos = 7000; root.add(mp); }
 }
 
 /* ───────── casas ───────── */
 const TINTE = [[.93, .9, .8], [.84, .78, .62], [.95, .84, .68], [.76, .84, .9], [.9, .74, .68], [.8, .88, .76], [.97, .95, .9], [.84, .72, .56], [.7, .78, .84], [.92, .88, .6], [.78, .62, .5]].map(c => c.map(lin));
-function casas(root) {
-  const O = new Obra('casas-matecana');
-  D.casas.forEach((c, q) => {
+/* casas de una lista como la de matecanadata.js, cada una con el estilo que le toca por tamaño y altura; omite(x, y): las que no se levantan */
+export function levantaCasas(O, lista, omite) {
+  let hechas = 0;
+  lista.forEach((c, q) => {
     const P = [[c[1] / 10, c[2] / 10]]; for (let k = 3; k < c.length; k += 2) P.push([P[P.length - 1][0] + c[k] / 10, P[P.length - 1][1] + c[k + 1] / 10]);
+    if (omite) { let x = 0, y = 0; for (const p of P) { x += p[0]; y += p[1]; } if (omite(x / P.length, y / P.length)) return; }
     const a = Math.abs(areaP(P)), h = c[0] / 10, n = clamp(Math.round(h / 3.4), 1, 14), r1 = hash2(q * .37, 5.1), r2 = hash2(q * .91, 2.3), cj = caja(P), rect = a > .8 * cj.L * cj.W;
     let e = 'cas', r = 'losa', m, col = TINTE[(r1 * TINTE.length) | 0];
     if (a > 1400 && n <= 3) { e = r1 < .6 ? 'nav' : 'blq'; r = rect ? 'dos' : 'met'; m = r2 < .5 ? 'met' : 'gris'; col = undefined; }
     else if (n >= 6) { e = r1 < .5 ? 'tor' : 'apt'; col = undefined; }
     else if (n >= 3) { e = r1 < .35 ? 'res' : r1 < .7 ? 'apt' : 'lad'; col = undefined; }
     else if (rect && a < 420 && r2 < .62) { r = 'dos'; m = r2 < .3 ? 'fib' : r2 < .5 ? 'teja' : 'gris'; }
-    try { O.edificio(P, null, { n, e, r, m, col }, q); MAT.casas++; } catch (_) { /* una planta degenerada no detiene el resto */ }
+    try { O.edificio(P, null, { n, e, r, m, col }, q); hechas++; } catch (_) { /* una planta degenerada no detiene el resto */ }
   });
+  return hechas;
+}
+function casas(root) {
+  const O = new Obra('casas-matecana'); MAT.casas = levantaCasas(O, D.casas, MAT.ajeno);
   const g = O.fin(); g.traverse(o => { if (o.isMesh) { o.userData.lejos = 6500; } }); MAT.tri += O.tri; root.add(g);
 }
 
@@ -163,7 +173,11 @@ function casas(root) {
 function bosque(root) {
   const H = MAT.H, U = MAT.U, T = [], h = (i, j) => H[clamp(j, 0, NY - 1) * NX + clamp(i, 0, NX - 1)];
   for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = j * NX + i, u = U[k]; if (u > 1) continue; const sl = Math.hypot(h(i + 1, j) - h(i - 1, j), h(i, j + 1) - h(i, j - 1)) / (2 * PS), r = hash2(i * 1.31, j * 2.17);
-    if (!(u === 1 ? r < .78 : sl > .5 ? r < .6 : sl > .36 ? r < .25 : r < .012)) continue; const x = X0 + (i + hash2(i * 3.1, j) - .5) * PS, y = Y0 + (j + hash2(i, j * 4.7) - .5) * PS; if (x > -12 || (u !== 1 && enAeropuerto(x, y))) continue; T.push([x, y, 3.6 + hash2(i * .7, j * .3) * 3.4, hash2(i * 5.3, j * 1.9)]); }
+    if (!(u === 1 ? r < .78 : sl > .5 ? r < .6 : sl > .36 ? r < .25 : r < .012)) continue; const x = X0 + (i + hash2(i * 3.1, j) - .5) * PS, y = Y0 + (j + hash2(i, j * 4.7) - .5) * PS; if (x > -12 || (u !== 1 && enAeropuerto(x, y)) || (MAT.ajeno && MAT.ajeno(x, y))) continue; T.push([x, y, 3.6 + hash2(i * .7, j * .3) * 3.4, hash2(i * 5.3, j * 1.9)]); }
+  copas(root, T, sueloMat); MAT.monte = T.length; MAT.tri += T.length * 20;
+}
+/* copas de monte: T = [x, y, radio, azar]; van por grupos de 900 m para que se descarten de lejos */
+export function copas(root, T, sueloMat) {
   const geo = new THREE.IcosahedronGeometry(1, 0), p = geo.attributes.position, c = new Float32Array(p.count * 3);
   for (let k = 0; k < p.count; k++) { const s = 1 + (hash2(Math.round(p.getX(k) * 7), Math.round(p.getY(k) * 7 + p.getZ(k) * 13)) - .5) * .5, y = p.getY(k); p.setXYZ(k, p.getX(k) * s, y * s * .85, p.getZ(k) * s); const v = .55 + .45 * clamp((y + 1) / 2, 0, 1); c[k * 3] = v; c[k * 3 + 1] = v; c[k * 3 + 2] = v; }
   geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); geo.computeVertexNormals();
@@ -172,7 +186,6 @@ function bosque(root) {
   for (const L of grupos.values()) { const im = new THREE.InstancedMesh(geo, mat, L.length);
     L.forEach((t, k) => { const z = sueloMat(t[0], t[1]); e3.set(0, t[3] * 6.28, 0); q4.setFromEuler(e3); M4.compose(new THREE.Vector3(t[0], z + t[2] * .8, -t[1]), q4, new THREE.Vector3(t[2], t[2] * (1.05 + t[3] * .5), t[2])); im.setMatrixAt(k, M4); cc.setRGB(lin(.13 + t[3] * .1), lin(.3 + t[3] * .14), lin(.12 + t[3] * .07)); im.setColorAt(k, cc); });
     im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = true; im.name = 'bosque'; im.userData.lejos = 6500; root.add(im); }
-  MAT.monte = T.length; MAT.tri += T.length * 20;
 }
 
 /* ───────── río Otún y quebradas grandes: una cinta de agua en el fondo del cañón ───────── */
@@ -187,7 +200,7 @@ function rios(root) {
 export function buildMatecana() {
   if (!MAT.listo) return;
   const root = new THREE.Group(); root.name = 'matecana';
-  mallaSuelo(root); calles(root); casas(root); bosque(root); rios(root);
+  mallaSuelo(root); tiendeVias(root, D.vias, sueloMat, { corta: MAT.ajeno ? (x, y) => MAT.ajeno(x, y, 6) : null }); casas(root); bosque(root); rios(root);
   MAT.aero = buildAero(root, { D, suelo: sueloMat, muestreo, dmP });
   root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); });
   G.scene.add(root); MAT.group = root; MAT.ready = true;

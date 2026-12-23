@@ -28,6 +28,7 @@ import { auto } from './coomnes.js';
 import { arbol } from './arboles.js';
 import { MAT_DATA as D } from './matecanadata.js';
 import { so, aSO, dSO, C, pares, rnd, Luces, tabla, zPlat, tiende, dentro, ATRAQUE, AVION } from './matecanaeje.js';
+import { ESTD } from './estadiodata.js';
 
 export const VIAS_EDIF = [908566454, 908566455, 908566456, 908566457, 908566458, 970517429, 970522637, 970522638, 908566460, 970520301, 970522640, 970522639, 908566462];
 /* la terminal, en ejes de pista */
@@ -69,7 +70,8 @@ export function siembraEdif() {
   for (let k = 0; k < 7; k++) { const a = 1.2 + k * .62; arbol(GLORIETA[0] + Math.cos(a) * 14, GLORIETA[1] + Math.sin(a) * 14, 11 + R() * 3, 'real'); }
   for (const q of [[1090, 238], [1099, 232], [1108, 226], [1150, 244], [1160, 246]]) { const p = so(q[0], q[1]); arbol(p[0], p[1], 6 + R() * 2, 'plumosa'); }
   /* los árboles sueltos del mapa y los del cementerio */
-  for (let k = 0; k < D.arboles.length; k += 2) arbol(D.arboles[k] / 10, D.arboles[k + 1] / 10, 6.5 + R() * 4, esp[(R() * esp.length) | 0]);
+  /* (los del recuadro del estadio los siembra estadio.js, corridos con sus calles) */
+  for (let k = 0; k < D.arboles.length; k += 2) { const x = D.arboles[k] / 10, y = D.arboles[k + 1] / 10, h = 6.5 + R() * 4, e = esp[(R() * esp.length) | 0]; if (x > ESTD.x0 && y > ESTD.y0 && x < ESTD.x0 + (ESTD.nx - 1) * ESTD.paso && y < ESTD.y0 + (ESTD.ny - 1) * ESTD.paso) continue; arbol(x, y, h, e); }
   for (const c of D.cemen) { const P = []; for (let k = 0; k < c.length; k += 2) P.push([c[k] / 10, c[k + 1] / 10]); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
     for (let n = 0; n < 60; n++) { const x = lerp(x0, x1, R()), y = lerp(y0, y1, R()); if (dentro(P, x, y) && !D.edif.some(e => dentro(pares(e.P), x, y))) arbol(x, y, 6 + R() * 5, n % 5 ? 'guayacan' : 'mango'); } }
   /* sombra en los parqueaderos */
