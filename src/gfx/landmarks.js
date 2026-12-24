@@ -28,14 +28,7 @@ export function prepLandmarks() {
   { W.forceTree = W.forceTree || new Map(); const Q = PLAZA, add = (x, y, h, sp) => { const ci = Math.min(W.ly - 1, (y / 60) | 0) * W.lx + Math.min(W.lx - 1, (x / 60) | 0); (W.cellPT[ci] || (W.cellPT[ci] = [])).push(x, y); W.forceTree.set(Math.round(x * 2) + '_' + Math.round(y * 2), sp ? { sp, h } : { sp: 0, h, esp: 'mango' }); };   /* esp: el modelo que le pone arboles.js */
     for (let k = 0; k < 4; k++) { const a = Q[k], b = Q[(k + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.round(l / 10), cx = (Q[0][0] + Q[2][0]) / 2, cy = (Q[0][1] + Q[2][1]) / 2; for (let q = 0; q < m; q++) { const f = (q + .5) / m, x = lerp(a[0], b[0], f), y = lerp(a[1], b[1], f), palm = (q + k) % 3 === 1; add(x + (cx - x) * .09, y + (cy - y) * .09, palm ? 15.5 + (q % 3) * 1.2 : 11 + (q * 7 % 5) * .6, palm ? 2 : 0); } }
     W.open = (W.open || []).concat([offset(PLAZA, -10)]); }
-  /* Parque El Lago Uribe Uribe: una manzana de árboles altos con el estanque redondo en el centro (Street View, Carrera 8 con Calle 24).
-     Las calles que lo rodean dan el borde; dentro se siembra en tresbolillo, salvo en el estanque y su anillo pavimentado. */
-  { const L = (M.labels || []).find(l => /^Parque El Lago/.test(l[0]));
-    if (L) { const cx = L[1], cy = L[2], borde = (dx, dy) => { for (let d = 14; d < 70; d += 1.5) { const r = nearRoad(cx + dx * d, cy + dy * d, 2, 8); if (r && r.d < 1.6) return d - r.hw - 3.2; } return 36; };
-      const E = borde(1, 0), Wt = borde(-1, 0), N = borde(0, 1), S = borde(0, -1), add = (x, y, h, sp) => { const ci = Math.min(W.ly - 1, (y / 60) | 0) * W.lx + Math.min(W.lx - 1, (x / 60) | 0); (W.cellPT[ci] || (W.cellPT[ci] = [])).push(x, y); (W.forceTree = W.forceTree || new Map()).set(Math.round(x * 2) + '_' + Math.round(y * 2), { sp, h }); };
-      HERO.lago = { x: cx, y: cy, r: 15.5 }; let k = 0;
-      for (let j = 0, y = cy - S; y <= cy + N; y += 7.2, j++) for (let x = cx - Wt + (j & 1) * 3.6; x <= cx + E; x += 7.2) { const jx = x + Math.sin(x * 1.7 + y) * 1.6, jy = y + Math.cos(y * 1.3 - x) * 1.6; if (Math.hypot(jx - cx, jy - cy) < 21.5) continue; const b = findBld(jx, jy, 14); if (b >= 0 && Math.hypot(W.bCx[b] - jx, W.bCy[b] - jy) < W.bR[b] + 1.5) continue; k++; const palm = k % 6 === 3; add(Math.round(jx * 2) / 2, Math.round(jy * 2) / 2, palm ? 16 + (k % 3) : 11.5 + (k * 7 % 6) * .8, palm ? 2 : 0); }
-      const C = []; for (let a = 0; a < 14; a++) C.push([cx + Math.cos(a / 14 * Math.PI * 2) * 20.5, cy + Math.sin(a / 14 * Math.PI * 2) * 20.5]); W.open = (W.open || []).concat([C]); } }
+  /* (el Parque El Lago Uribe Uribe tiene módulo propio: gfx/lago.js) */
   /* alrededor de cada monumento no se siembra nada: tienen que verse */
   W.noTree = (M.mon || []).map(m => [m[1], m[2], /Bol[ií]var/.test(m[0]) ? 10 : 6]);
   /* manzanas enteras que el mapa trae con decenas de pisos */
@@ -362,23 +355,8 @@ function monuments(g) {
     if (reb) { const jar = add(new THREE.SphereGeometry(.26, 10, 8), mBr, x + .7, y, zb + 2.2); jar.scale.y = 1.3; } }
   if (grp.children.length) g.add(mergeStatic(grp));
 }
-/* ───────── Parque El Lago: estanque redondo con brocal de piedra, isla y surtidor, y el anillo pavimentado que lo rodea ───────── */
-function lago(g) {
-  const L = HERO.lago; if (!L) return; const { x, y, r } = L, z = Math.max(gz(x, y), gz(x + r, y), gz(x - r, y), gz(x, y + r), gz(x, y - r)) + .1, grp = new THREE.Group();
-  const mSt = new THREE.MeshStandardMaterial({ color: 0xb9b4a6, roughness: .9 }), mWa = new THREE.MeshStandardMaterial({ color: 0x3f6f66, roughness: .12, metalness: .1, envMapIntensity: 1.3 }), mJet = new THREE.MeshStandardMaterial({ color: 0xf2f7f8, roughness: .3, transparent: true, opacity: .75 });
-  const tPav = tex(256, 256, (c, w, h) => { c.fillStyle = '#b3aa98'; c.fillRect(0, 0, w, h); for (let k = 0; k < 16; k++) for (let q = 0; q < 16; q++) { const j = (Math.random() - .5) * 22; c.fillStyle = `rgb(${182 + j},${172 + j},${154 + j})`; c.fillRect(q * 16 + 1, k * 16 + 1, 14, 14); } }); tPav.wrapS = tPav.wrapT = THREE.RepeatWrapping; tPav.repeat.set(10, 10);
-  const add = (geo, mat, dz, cast) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, z + dz, -y); m.castShadow = !!cast; m.receiveShadow = true; grp.add(m); return m; };
-  const ring = add(new THREE.RingGeometry(r + .6, r + 5, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tPav, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), .04); ring.renderOrder = 2;
-  add(new THREE.CylinderGeometry(r + .6, r + .75, .55, 48, 1, true), mSt, .275, true); add(new THREE.RingGeometry(r, r + .6, 48).rotateX(-Math.PI / 2), mSt, .55);   /* brocal */
-  add(new THREE.CylinderGeometry(r, r, .06, 48), mWa, .36);   /* lámina de agua */
-  add(new THREE.CylinderGeometry(2.3, 2.6, .8, 20), mSt, .5, true); add(new THREE.CylinderGeometry(.9, 1.2, .9, 14), mSt, 1.3, true);   /* isla y taza */
-  add(new THREE.ConeGeometry(.45, 4.6, 10), mJet, 4.0); for (let a = 0; a < 6; a++) { const j = add(new THREE.ConeGeometry(.16, 1.8, 6), mJet, 1.6); j.position.x += Math.cos(a * Math.PI / 3) * 1.9; j.position.z += Math.sin(a * Math.PI / 3) * 1.9; }
-  /* bancas alrededor del estanque */
-  const mWd = new THREE.MeshStandardMaterial({ color: 0x6b4a30, roughness: .8 }); for (let a = 0; a < 10; a++) { const an = a / 10 * Math.PI * 2 + .3, b = add(new THREE.BoxGeometry(1.9, .45, .55), mWd, .28, true); b.position.x += Math.cos(an) * (r + 3.6); b.position.z -= Math.sin(an) * (r + 3.6); b.rotation.y = an + Math.PI / 2; }
-  g.add(mergeStatic(grp));
-}
 export function buildLandmarks() {
   const g = new THREE.Group(); g.name = 'hitos';
-  station(g); viaducto(g); catedral(g); plaza(g); lago(g); monuments(g);
+  station(g); viaducto(g); catedral(g); plaza(g); monuments(g);
   G.scene.add(g);
 }
