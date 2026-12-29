@@ -15,12 +15,14 @@ export const BUS = { list: [], group: null };
    · Villavicencio (avenida del Ferrocarril, al norte de la carrera 9): a la plazoleta arbolada del costado occidental, al pie de la pasarela.
    · Victoria (carrera 10 con calle 16): pegada a la acera del norte, delante del Centro Cultural Lucy Tejada, como en la calle; la regla
      general la pasaba al lado sur del carril, sobre la calzada, y dejaba en pie la casa genérica que el mapa pone en su andén.
+   · Otún (carrera 10 con calle 20): en el andén del norte, sobre su propio volumen del IGAC, junto al carril exclusivo; la regla general la
+     dejaba en medio de la calzada.
    · Libertad (calle 13 con carrera 8.ª): del lado del Parque La Libertad, donde está; la regla general la pasaba al otro lado del carril
      y dejaba en pie el bloque genérico que el mapa pone en su sitio (libertad.js le deja el entrante en el borde del parque).
    · El Lago (carrera 8.ª) y Claret (carrera 7.ª): en el borde del Parque El Lago Uribe Uribe, donde las pone la cartografía 1:1.000 del
      IGAC; a El Lago la regla general la pasaba al medio de la calzada de la carrera 8.ª y dejaba en pie su bloque genérico (lago.js les
      deja el sitio entre el andén y los prados). */
-const SITIO = { Villavicencio: [3635, 3352], Victoria: [3139.3, 3258.1], 'Libertad CL 13-K8': [3470.6, 3444.1], 'El Lago': [2406.8, 3532], Claret: [2410.9, 3612.9] };
+const SITIO = { Villavicencio: [3635, 3352], Victoria: [3139.3, 3258.1], 'Otún': [2773, 3302.5], 'Libertad CL 13-K8': [3470.6, 3444.1], 'El Lago': [2406.8, 3532], Claret: [2410.9, 3612.9] };
 
 /* antes de levantar la ciudad: qué estaciones caben (las que caen sobre la vía del tren, no) y fuera su volumen genérico */
 export function prepMegabus() {
