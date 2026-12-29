@@ -1,4 +1,4 @@
-/* Carrera 10 entre las calles 25 y 14 (Pereira), cuadra por cuadra, como se ve en Street View (marzo y abril de 2024).
+/* Carrera 10 entre las calles 25 y 14 (Pereira), cuadra por cuadra, como se ve en Street View (marzo y abril de 2024; de la 17 a la 14, marzo de 2026).
    Un solo sentido, hacia el oriente, con dos carriles de losas de concreto: el del norte es exclusivo del Megabús («SOLO BUS») y lo separa del
    mixto una línea blanca con topes negros y amarillos. De paramento a paramento hay 10,8 m (IGAC): calzada angosta y andenes de unos 2 m.
    El motor (lotes, fachadas pintadas, calzada, andenes, postes) es el de calle.js; aquí van su eje, su tabla de casas y lo que solo tiene
@@ -376,11 +376,11 @@ function piezas(X) {
     for (const s of [CRUCES[k] + 12, (a + b) / 2 + 4]) { const m = 3.4, t = (s0, s1, u0, u1) => BS.quad(p3(s0, .75, zC + .01), p3(s1, .75, zC + .01), p3(s1, 2.75, zC + .01), p3(s0, 2.75, zC + .01), [u0, 1, u1, 1, u1, 0, u0, 0]); for (let j = 0; j < 4; j++) t(s - m + j * m / 2, s - m + (j + 1) * m / 2, j / 4, (j + 1) / 4); } }
   for (let s = 12; s < 92; s += 8) tira(s, s + 3, -.06, .06, zC, bla);   /* de la calle 25 a la 24, raya a trazos */
 
-  /* 2. cebras: blancas sobre azul en las calles 20, 19 y 18; blancas en las demás. Se circula hacia el oriente: van antes y después del cruce */
-  CC.forEach((c, i) => { const az = i >= 5 && i <= 7; for (const a of [c - BOCA - 3.4, c + BOCA + .5]) { if (a < S0 + .5 || a + 2.8 > S1) continue; if (az) tira(a - .1, a + 2.9, -HW + .15, HW - .15, zC - .012, azu); for (let o = -HW + .3; o < HW - .4; o += .92) tira(a, a + 2.8, o, o + .48, zC, bla); } tira(c - BOCA - 4.4, c - BOCA - 4, -HW + .1, 0, zC, bla); });
+  /* 2. cebras: franjas blancas y azules, una al lado de otra para que ninguna se hunda en la otra, en las calles 20, 19 y 18; blancas en las demás. Se circula hacia el oriente: van antes y después del cruce */
+  CC.forEach((c, i) => { const az = i >= 5 && i <= 7; for (const a of [c - BOCA - 3.4, c + BOCA + .5]) { if (a < S0 + .5 || a + 2.8 > S1) continue; for (let o = -HW + .3; o < HW - .4; o += .92) { tira(a, a + 2.8, o, o + .48, zC, bla); if (az) tira(a, a + 2.8, o + .48, Math.min(o + .92, HW - .12), zC, azu); } } tira(c - BOCA - 4.4, c - BOCA - 4, -HW + .1, 0, zC, bla); });
   /* 3. el cruce con la calle 19, pavimentado de paramento a paramento, y sus cebras sobre la 19 */
   { const c = CC[6], g = [.9, .9, .89]; for (const sd of [1, -1]) { const e = sd > 0 ? 7.2 : 7.6; for (let o = HW; o < e - .01; o += 1) { const ob = Math.min(e, o + 1), a = p3(c - BOCA, sd * o, ZC), b = p3(c + BOCA, sd * o, ZC), d = p3(c + BOCA, sd * ob, ZC), f = p3(c - BOCA, sd * ob, ZC); BC.quad(a, b, d, f, [0, o / 3.5, 1.7, o / 3.5, 1.7, ob / 3.5, 0, ob / 3.5], g); }
-      tira(c - BOCA, c + BOCA, sd > 0 ? HW + .7 : -HW - 3.5, sd > 0 ? HW + 3.5 : -HW - .7, zC - .012, azu); for (let s = c - BOCA + .25; s < c + BOCA - .3; s += .92) tira(s, s + .48, sd > 0 ? HW + .8 : -HW - 3.4, sd > 0 ? HW + 3.4 : -HW - .8, zC, bla); } }
+      for (let s = c - BOCA + .25; s < c + BOCA - .3; s += .92) for (const [q0, q1, col] of [[0, .48, bla], [.48, .92, azu]]) tira(s + q0, Math.min(s + q1, c + BOCA), sd > 0 ? HW + .8 : -HW - 3.4, sd > 0 ? HW + 3.4 : -HW - .8, zC, col); } }
   /* 4. la calle 19B sale hacia el sur entre el edificio gris y el local azul: la calzada cruza el andén */
   { const g = [.84, .84, .83]; for (let o = HW - .02; o < 13; o += 1) { const a = p3(C19B - 2.7, -o, ZA + .02), b = p3(C19B + 2.7, -o, ZA + .02), d = p3(C19B + 2.7, -o - 1, ZA + .02), f = p3(C19B - 2.7, -o - 1, ZA + .02); BC.quad(f, d, b, a, [0, o / 3.5 + .3, 1.35, o / 3.5 + .3, 1.35, o / 3.5, 0, o / 3.5], g); } }
 
