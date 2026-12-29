@@ -155,7 +155,7 @@ function calcas() {
   [[0, LZ[0]], [1, 0], [3, LZ[3]]].forEach(([ct, lz], k) => A.add('bw' + (k + 1), 1.25, 2.75, Q, P => pisoBloque(P, ct, lz)));
   [[0, 0], [1, LZ[2]]].forEach(([ct, lz], k) => A.add('bn' + (k + 1), .75, 2.75, Q, P => pisoBloque(P, ct, lz)));
   /* — rótulo, dirección, avisos, contador y paradero — */
-  A.add('rot', 2.2, 1.3, Q, P => { ladrillo(P, 0, 0, 2.2, 1.3); P.texto('CR', 1.1, .8, .38, '#101010', 'italic 700', CURSIVA); P.texto('Coomnes', 1.1, .24, .5, '#101010', 'italic 700', CURSIVA); });
+  A.add('rot', 2.2, 1.3, Q, P => { ladrillo(P, 0, 0, 2.2, 1.3); P.texto('CR', 1.1, .9, .34, '#101010', 'italic 700', CURSIVA); P.texto('Coomnes', 1.1, .4, .5, '#101010', 'italic 700', CURSIVA); });
   A.add('dir', 1.2, .7, Q, P => { P.texto('TV. 21', .6, .42, .24, '#c9a548', '700', PALO); P.texto('26 95', .6, .08, .26, '#c9a548', '700', PALO); });
   A.add('aten', .42, .55, 220, P => { P.r(0, 0, .42, .55, '#e9bd12'); P.r(.02, .02, .38, .51, '#f6d43a'); P.texto('¡ATENCIÓN!', .21, .42, .06, '#111', '700', PALO); for (let y = .32; y > .08; y -= .06) P.r(.06, y, .3, .018, 'rgba(20,20,20,.7)'); });
   A.add('cont', .36, .46, Q, P => { P.r(0, 0, .36, .46, '#e2e1da'); P.r(.03, .03, .3, .4, '#f6f6f2'); P.r(.1, .16, .16, .14, '#8d9296'); P.r(.03, .03, .3, .012, 'rgba(0,0,0,.25)'); });
@@ -493,7 +493,7 @@ export function prepCoomnes() {
      hoja menuda y copa ancha que tapan media fachada; al pie, macollas de duranta. Sale de la vista de calle y de la foto aérea */
   const R = rnd(2695), pone = (p, h, esp, z) => { const x = Math.round(p[0] * 2) / 2, y = Math.round(p[1] * 2) / 2, k = Math.round(x * 2) + '_' + Math.round(y * 2); W.forceTree = W.forceTree || new Map(); if (W.forceTree.has(k)) return; const ci = Math.min(W.ly - 1, (y / 60) | 0) * W.lx + Math.min(W.lx - 1, (x / 60) | 0); (W.cellPT[ci] || (W.cellPT[ci] = [])).push(x, y); W.forceTree.set(k, { sp: 0, h, m3: 1 }); arbol(x, y, h, esp, z === undefined && esp !== 'saman' ? null : { z, ancho: esp === 'saman' ? h * (h > 7.9 ? .86 : 1.02) : 0 }); COO.plantas = (COO.plantas || 0) + 1; };
   for (const [s, e] of [[7.5, 1.15], [16, 1.2], [23.5, 1.1], [31, 1.2]]) for (let k = 0; k < 4; k++) { const a = k * 1.9 + s; pone(rj(s + Math.cos(a) * .75, e + Math.sin(a) * .4), 4.6 + R() * 2.2, 'plumosa'); }
-  for (const [s, e, h] of [[2, 4.4, 6], [27, 4.3, 5.2], [38, 4.4, 5.4], [43.5, 4.5, 6], [49, 4.6, 7], [64.6, 4.9, 9], [70.2, 2.6, 8], [74.6, 2.7, 8.6], [78.6, 2.5, 9], [82.8, 2.7, 8.4], [87.4, 2.4, 9.5]]) { const p = rj(s, Math.min(e, borde(s) - .7)); pone(p, h, 'saman'); }
+  for (const [s, e, h] of [[2, 4.4, 6], [27, 4.3, 5.2], [38, 4.4, 5.4], [43.5, 4.5, 6], [49, 4.6, 7], [64.6, 4.9, 9], [72.4, 2.6, 7.6], [75.6, 2.7, 8.6], [78.6, 2.5, 9], [82.8, 2.7, 8.4], [87.4, 2.4, 9.5]]) { const p = rj(s, Math.min(e, borde(s) - .7)); pone(p, h, 'saman'); }
   for (let s = 71.6; s < 87; s += .95) pone(rj(s, 2.7 + (hash(s) - .5) * .9), .5 + hash(s * 3.1) * .35, 'duranta');
   for (let s = 5; s < 51; s += 6.5) pone(rj(s + R(), 4.4), .5 + R() * .3, R() < .5 ? 'duranta' : 'flor');
   /* el monte de la quebrada, detrás de la tapia del sur: en la foto aérea la copa es continua desde el lindero hasta la glorieta */
@@ -545,6 +545,8 @@ export function buildCoomnes() {
     const Bk = O.buf(O.M.hormigon), N = NQ * 4, at = (i, o, dz) => { const f = i / N; return [CN[0] + (CS[0] - CN[0]) * f + WR[0] * o, CN[1] + (CS[1] - CN[1]) * f + WR[1] * o, zCalle(f) + dz]; }, sDe = i => { const p = at(i, HWC, 0); return (p[0] - A0[0]) * FE[0] + (p[1] - A0[1]) * FE[1]; };
     for (let i = 0; i < N; i++) { const sm = (sDe(i) + sDe(i + 1)) / 2, h = (sm > PUERTA[0] - .8 && sm < PEATON[1] + .6) || sm > 71.3 ? .05 : .13;
       Bk.quad(at(i, HWC - .05, h), at(i, HWC + .17, h), at(i + 1, HWC + .17, h), at(i + 1, HWC - .05, h)); Bk.quad(at(i + 1, HWC - .05, -.35), at(i, HWC - .05, -.35), at(i, HWC - .05, h), at(i + 1, HWC - .05, h)); }
+    /* asfalto hasta el sardinel: la calzada del mapa se queda corta y asomaba el prado */
+    { const Ba = O.buf(S.asf, false), u = (i, o) => [i / N * LC / 6, o / 6]; for (let i = 0; i < N; i++) Ba.quad(at(i, -HWC + .05, -.025), at(i, HWC - .04, -.025), at(i + 1, HWC - .04, -.025), at(i + 1, -HWC + .05, -.025), [...u(i, 0), ...u(i, 7), ...u(i + 1, 7), ...u(i + 1, 0)]); }
     /* «DESPACIO» en el carril que baja y los dos pasos de cebra */
     const zc = (x, y) => zCalle(tCalle(x, y)) + .05;
     { const rd = [.1799, .9837], we = [-.9837, .1799], c0 = [5125.6, 5009], q = (a, b) => { const x = c0[0] + rd[0] * a + we[0] * b, y = c0[1] + rd[1] * a + we[1] * b; return [x, y, zc(x, y)]; }; O.buf(M.calco, false, 3).quad(q(2.7, -1.2), q(2.7, 1.2), q(-2.7, 1.2), q(-2.7, -1.2)); }
@@ -598,9 +600,10 @@ export function buildCoomnes() {
     /* «CR Coomnes»: paño de ladrillo con marco verde y letras de hierro, sobre su jardinera de piedritas, al norte de la portería */
     const a = rj(68, 1.75), b = rj(70.4, 1.75), F = lado(a, b), zs = suelo(a[0], a[1]) + .02;
     murete(O, F.pt(.16, 0), F.pt(2.24, 0), zs, 1.45, .24, M.lad, 1.6, .8); pon(Bd, A, F, 'rot', 1.2, zs + .14, .13);
-    caj(B, F, 0, .18, -.15, .15, zs - .2, zs + 1.56, C.verde, 1); caj(B, F, 2.22, 2.4, -.15, .15, zs - .2, zs + 1.56, C.verde, 1); caj(B, F, 0, 2.4, -.16, .16, zs + 1.45, zs + 1.56, C.verde, 1);
-    caj(B, F, -.12, 2.52, .16, 1.05, zs - .3, zs + .28, C.verde, 1); box(O.parts, F.pt(1.2, .6), zs + .27, 2.4, .72, .03, F.d, M.piedra, false); for (const s of [.35, .85, 1.35]) maceta(DT, F.pt(s, .66), zs + .1, 1.15, s * 7);
-    box(O.parts, F.pt(1.75, .62), zs + .36, .34, .2, .14, F.d, M.barro); for (const d of [-.13, .13]) cyl(O.parts, F.pt(1.75 + d, .74), zs + .3, .07, .07, .04, M.hierro, 8, false); bola(O, F.pt(1.75, .62), zs + .58, .13, M.mata);
+    /* machones que se abren hacia el pie, tapa volada y jardinera de piedra blanca con una mata y la carretica de barro (foto de visitante, 2016; pintados de verde en 2024) */
+    const g = Math.atan2(F.d[1], F.d[0]) + .7854; for (const c of [.05, 2.35]) tronco(DT.L, F.pt(c, 0), zs - .25, zs + 1.5, .36, .2, 4, C.verde, g); caj(B, F, -.2, 2.6, -.3, .3, zs + 1.5, zs + 1.62, C.verde, 3);
+    caj(B, F, -.12, 2.52, .16, 1.05, zs - .3, zs + .2, C.verde, 1); box(O.parts, F.pt(1.2, .6), zs + .19, 2.4, .72, .03, F.d, M.piedra, false); maceta(DT, F.pt(.2, .72), zs + .06, .8, 7);
+    box(O.parts, F.pt(2.05, .74), zs + .29, .36, .2, .12, F.d, M.barro); for (const d of [-.13, .13]) cyl(O.parts, F.pt(2.05 + d, .87), zs + .22, .07, .07, .04, M.hierro, 8, false); bola(O, F.pt(2.05, .74), zs + .44, .1, M.mata);
   });
 
   paso('patio norte', () => {
