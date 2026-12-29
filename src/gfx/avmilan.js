@@ -299,6 +299,7 @@ export function buildAvMilan() {
   const TS = [TN0, 52, TN1, T1]; for (let u = T0; u < T1 - .5; u += 2.5) TS.push(u); TS.sort((a, b) => a - b);
   for (let j = 0; j < TS.length - 1; j++) { const t0 = TS[j], t1 = TS[j + 1]; if (t1 - t0 < .05) continue; X.banda(Ba, t0, t1, tW(t0), tE(t0), t0 >= TN1 - .01 ? ZC + .03 : ZC, 12, ASF, tW(t1), tE(t1));   /* el último tramo, 3 cm más alto: se monta sobre el arranque de la calle genérica */
     for (const g of [-1, 1]) { if (g < 0 && t0 >= TN1 - .01) continue;   /* al sur de ahí el andén occidental es el de Coomnes */
+      if (g > 0 && t0 > 47.9 && t1 < 54) { X.banda(Ba, t0, t1, tE(t0), tE(t0) + 2.1, ZC, 12, ASF, tE(t1), tE(t1) + 2.1); continue; }   /* la entrada de Colmenares (colmenares.js) */
       const e0 = g < 0 ? tW(t0) : tE(t0), e1 = g < 0 ? tW(t1) : tE(t1); X.cara(Bk, t0, t1, e0, ZC - .02, ZA, GRIS, e1); X.banda(Bk, t0, t1, e0, e0 + g * .16, ZA, 3, GRIS, e1, e1 + g * .16); X.banda(Bn, t0, t1, e0 + g * .16, e0 + g * 2, ZA, 2, null, e1 + g * .16, e1 + g * 2); X.cara(Bk, t0, t1, e0 + g * 2, -.3, ZA, GRIS, e1 + g * 2); } }
   for (let t = 18; t < T1 - 4; t += 6) { const o = (tW(t) + tE(t)) / 2 + sm((TN1 - t) / 9); X.pinta(t, t + 3, o - .06, o + .06, AMA); }
   for (let o = tW(12.5) + .4; o < tE(12.5) - .8; o += 1) X.pinta(10.5, 14.5, o, o + .5, BLA);
@@ -309,7 +310,7 @@ export function buildAvMilan() {
   for (const s of AVM.farolas || []) { const p = AV.pt(s, 0), z = Pz(s) + ZM, q = AV.at(s), dir = [q[2], q[3]]; cyl(O.parts, p, z, .12, .08, 9, M.galv, 8);
     for (const g of [-1, 1]) { const e = AV.pt(s, g * 2.1); beam(O.parts, [p[0], p[1], z + 8.7], [e[0], e[1], z + 9.15], .09, .09, M.galv, false); cabezal(AV.pt(s, g * 2.4), z + 9.05, dir); const l = AV.pt(s, g * 4.4); LUCES.push([l[0], l[1], Pz(s) + ZC]); } }
   const farola1 = (E, zf, s, o, g) => { const p = E.pt(s, o), z = zf(s) + ZA, q = E.at(s), e = E.pt(s, o - g * 1.9), l = E.pt(s, o - g * 4.2); cyl(O.parts, p, z, .1, .07, 8, M.galv, 8); beam(O.parts, [p[0], p[1], z + 7.8], [e[0], e[1], z + 8.2], .08, .08, M.galv, false); cabezal(E.pt(s, o - g * 2.2), z + 8.1, [q[2], q[3]]); LUCES.push([l[0], l[1], zf(s) + ZC]); };
-  for (const s of [22, 50, 86, 114, 142, 168]) farola1(AV, Pz, s, kI(s) + .55, 1); for (const s of [510, 531.5]) farola1(AV, Pz, s, kD(s) - .55, -1); for (const t of [24, 50]) farola1(TV, zT, t, tE(t) + .55, 1);
+  for (const s of [22, 50, 86, 114, 142, 168]) farola1(AV, Pz, s, kI(s) + .55, 1); for (const s of [510, 531.5]) farola1(AV, Pz, s, kD(s) - .55, -1); for (const t of [24, 45]) farola1(TV, zT, t, tE(t) + .55, 1);
   for (const s of AVM.setos || []) { const q = AV.at(s); box(O.parts, AV.pt(s, 0), Pz(s) + ZM - .03, 5.2, .9, .42, [q[2], q[3]], M.seto, false); }
   const cabeza = (p, z0, dir, mira) => { box(O.parts, p, z0, .26, .36, 1.02, dir, M.negro); const f = [dir[0] * mira, dir[1] * mira]; rotulo('semaforo', [p[0] + f[0] * .14, p[1] + f[1] * .14], f, .32, .98, z0 + .02); };
   const semaforo = (E, zf, s, oP, oB, mira) => { const p = E.pt(s, oP), q = E.at(s), dir = [q[2], q[3]], z = zf(s) + ZA, h = 5.8, e = E.pt(s, oB); cyl(O.parts, p, z, .13, .1, h + .3, M.amar, 8); for (const u of [.4, 1.1]) cyl(O.parts, p, z + u, .14, .14, .3, M.negro, 8, false); beam(O.parts, [p[0], p[1], z + h], [e[0], e[1], z + h + .15], .12, .12, M.amar);
