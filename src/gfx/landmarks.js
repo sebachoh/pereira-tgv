@@ -342,17 +342,15 @@ function plaza(g) {
   { const ramp = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.5, 1.3), mBr); ramp.position.set(-.6, 2.5, 0); ramp.rotation.z = .42; ramp.castShadow = true; grp.add(ramp); const pl = new THREE.Mesh(new THREE.BoxGeometry(8.5, 1.1, 3.4), mPl); pl.position.set(0, .55, 0); pl.castShadow = true; pl.receiveShadow = true; grp.add(pl); }
   grp.scale.setScalar(sc); grp.rotation.y = yaw; grp.position.set(bx, bz, -by); g.add(mergeStatic(grp));
 }
-/* ───────── los demás monumentos del mapa: pedestal de piedra y figura de bronce; La Rebeca, en su fuente ───────── */
+/* ───────── los demás monumentos del mapa: pedestal de piedra y figura de bronce (La Rebeca, con su fuente, en rebeca.js) ───────── */
 function monuments(g) {
-  const mBr = new THREE.MeshStandardMaterial({ color: 0x53412c, roughness: .4, metalness: .85, envMapIntensity: 1.1 }), mSt = new THREE.MeshStandardMaterial({ color: 0xb3aea2, roughness: .9 }), mWa = new THREE.MeshStandardMaterial({ color: 0x5f8fa3, roughness: .1, metalness: .2, envMapIntensity: 1.4 }), grp = new THREE.Group();
+  const mBr = new THREE.MeshStandardMaterial({ color: 0x53412c, roughness: .4, metalness: .85, envMapIntensity: 1.1 }), mSt = new THREE.MeshStandardMaterial({ color: 0xb3aea2, roughness: .9 }), grp = new THREE.Group();
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, z, -y); m.castShadow = true; m.receiveShadow = true; grp.add(m); return m; };
-  for (const mo of M.mon || []) { if (/Bol[ií]var Desnudo/.test(mo[0])) continue; const x = mo[1], y = mo[2], z = gz(x, y), reb = /Rebeca/.test(mo[0]), bai = /Bailarina/.test(mo[0]), ph = reb ? 1.2 : mo[0] ? 2.6 : 1.6, s = mo[0] ? 1.25 : .9;
-    if (reb) { add(new THREE.CylinderGeometry(5.2, 5.4, .7, 28), mSt, x, y, z + .35); add(new THREE.CylinderGeometry(4.8, 4.8, .06, 28), mWa, x, y, z + .68); }
+  for (const mo of M.mon || []) { if (/Bol[ií]var Desnudo|Rebeca/.test(mo[0])) continue; const x = mo[1], y = mo[2], z = gz(x, y), bai = /Bailarina/.test(mo[0]), ph = mo[0] ? 2.6 : 1.6, s = mo[0] ? 1.25 : .9;
     add(new THREE.BoxGeometry(2.6 * s, .35, 2.6 * s), mSt, x, y, z + .18); add(new THREE.BoxGeometry(1.5 * s, ph, 1.5 * s), mSt, x, y, z + .35 + ph / 2); add(new THREE.BoxGeometry(1.75 * s, .18, 1.75 * s), mSt, x, y, z + .35 + ph + .09);
     const zb = z + .53 + ph; add(new THREE.CylinderGeometry(.2 * s, .16 * s, 1.5 * s, 10), mBr, x - .16 * s, y, zb + .75 * s); add(new THREE.CylinderGeometry(.2 * s, .16 * s, 1.5 * s, 10), mBr, x + .16 * s, y, zb + .75 * s);
     const torso = add(new THREE.SphereGeometry(1, 14, 10), mBr, x, y, zb + 2.0 * s); torso.scale.set(.36 * s, .62 * s, .26 * s); const head = add(new THREE.SphereGeometry(.21 * s, 12, 10), mBr, x, y, zb + 2.85 * s);
-    for (const sd of [-1, 1]) { const up = bai || (sd > 0 && !reb), arm = add(new THREE.CylinderGeometry(.09 * s, .07 * s, 1.15 * s, 8), mBr, x + sd * (up ? .5 : .46) * s, y, zb + (up ? 2.75 : 1.9) * s); arm.rotation.z = sd * (up ? -.75 : .2); }
-    if (reb) { const jar = add(new THREE.SphereGeometry(.26, 10, 8), mBr, x + .7, y, zb + 2.2); jar.scale.y = 1.3; } }
+    for (const sd of [-1, 1]) { const up = bai || sd > 0, arm = add(new THREE.CylinderGeometry(.09 * s, .07 * s, 1.15 * s, 8), mBr, x + sd * (up ? .5 : .46) * s, y, zb + (up ? 2.75 : 1.9) * s); arm.rotation.z = sd * (up ? -.75 : .2); } }
   if (grp.children.length) g.add(mergeStatic(grp));
 }
 export function buildLandmarks() {
