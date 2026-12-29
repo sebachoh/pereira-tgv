@@ -112,7 +112,9 @@ export async function buildTerrain(say) {
         const k = v * mi + u; idx.push(k, k + 1, k + mi + 1, k, k + mi + 1, k + mi);
       }
       /* faldón: tapa las rendijas entre piezas de distinto detalle */
-      let r = nv; const skirt = (k1, k2) => { for (const k of [k1, k2]) { pos[r * 3] = pos[k * 3]; pos[r * 3 + 1] = pos[k * 3 + 1] - 60; pos[r * 3 + 2] = pos[k * 3 + 2]; nor[r * 3] = nor[k * 3]; nor[r * 3 + 1] = nor[k * 3 + 1]; nor[r * 3 + 2] = nor[k * 3 + 2]; co[r * 3] = co[k * 3]; co[r * 3 + 1] = co[k * 3 + 1]; co[r * 3 + 2] = co[k * 3 + 2]; r++; } idx.push(k1, r - 2, r - 1, k1, r - 1, k2, k1, r - 1, r - 2, k1, k2, r - 1); };
+      let r = nv; const fina = (x, y) => cor[clamp(Math.floor(y / CHUNK), 0, gy - 1) * gx + clamp(Math.floor(x / CHUNK), 0, gx - 1)];
+      const skirt = (k1, k2) => { const xm = (pos[k1 * 3] + pos[k2 * 3]) / 2, ym = -(pos[k1 * 3 + 2] + pos[k2 * 3 + 2]) / 2; if (fina(xm - 1, ym - 1) && fina(xm + 1, ym - 1) && fina(xm - 1, ym + 1) && fina(xm + 1, ym + 1)) return;   /* entre dos celdas finas no hay rendija, y el faldón asomaría sobre un suelo rebajado */
+        for (const k of [k1, k2]) { pos[r * 3] = pos[k * 3]; pos[r * 3 + 1] = pos[k * 3 + 1] - 60; pos[r * 3 + 2] = pos[k * 3 + 2]; nor[r * 3] = nor[k * 3]; nor[r * 3 + 1] = nor[k * 3 + 1]; nor[r * 3 + 2] = nor[k * 3 + 2]; co[r * 3] = co[k * 3]; co[r * 3 + 1] = co[k * 3 + 1]; co[r * 3 + 2] = co[k * 3 + 2]; r++; } idx.push(k1, r - 2, r - 1, k1, r - 1, k2, k1, r - 1, r - 2, k1, k2, r - 1); };
       if (st > 1 || dch > 1) { for (let u = 0; u < mi - 1; u++) { skirt(u, u + 1); skirt((mj - 1) * mi + u, (mj - 1) * mi + u + 1); } for (let v = 0; v < mj - 1; v++) { skirt(v * mi, (v + 1) * mi); skirt(v * mi + mi - 1, (v + 1) * mi + mi - 1); } }
       if (!idx.length) continue;
       if (st > 1) {   /* las piezas lejanas se funden de 16 en 16 (o de 4 en 4): muchas menos órdenes de dibujo */
