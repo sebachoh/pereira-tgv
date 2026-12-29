@@ -28,7 +28,7 @@ void main(){
     vec3 lit = mix(vec3(1.0), uSunCol, .35) * (1.0 - uNight * .86), shade = mix(uHor, uTop, .5) * .82; float body = smoothstep(.55, .95, c + c2 * .3);
     col = mix(col, mix(lit, shade, body * .6), cov * fade * .92); }
   /* estrellas */
-  if (uNight > .2 && d.y > 0.0) { vec3 q = floor(d * 240.0); float s = hash(q); col += vec3(1.0, .96, .9) * step(.9965, s) * uNight * (0.5 + .5 * sin(uTime * 2.0 + s * 90.0)) * smoothstep(0.0, .2, d.y); }
+  if (uNight > .2 && d.y > 0.0) { vec3 q = floor(d * 520.0); float s = hash(q); col += vec3(1.0, .96, .9) * step(.99925, s) * uNight * (0.5 + .5 * sin(uTime * 2.0 + s * 90.0)) * smoothstep(0.0, .2, d.y); }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
