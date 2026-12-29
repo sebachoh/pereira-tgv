@@ -4,7 +4,7 @@ import { W, M, gz, CELL, cotaDelta } from './world.js';
 
 export const VMAX = 170;   /* velocidad máxima de la línea, km/h */
 export const RAIL = .55;   /* cabeza del carril sobre la plataforma */
-export const T = { n: 0, len: 0, X: null, Y: null, Z: null, LIM: null, GAP: null, YAW: null, KAP: null, TUN: null, FOSO: null, RAMPA: null, foso: null, ST: [], TUNS: [], cross: [] };
+export const T = { n: 0, len: 0, X: null, Y: null, Z: null, LIM: null, GAP: null, YAW: null, KAP: null, TUN: null, FOSO: null, RAMPA: null, foso: null, fosos: [], ST: [], TUNS: [], cross: [] };
 const bins = new Map();
 
 /* Rellenos (x, y, radio en metros): tramos que van a ras de suelo aunque el relieve del mapa quede más de ELEV por debajo de la vía.
@@ -22,7 +22,10 @@ const RELLENOS = [[3889, 3504, 48]];
    · PK 1,05–1,48 (avenida del Ferrocarril con la carrera 9). La vía salía de la mediana cortando en diagonal la calzada oriental. Como el
      terreno hace ahí una loma (1.417,5 m) y luego cae hacia la carrera 6.ª, la rasante deja de subirla: baja a 24 ‰ desde el PK 1,03,
      pasa en cajón bajo el cruce y la calle 9 (hasta 9 m bajo la calzada) y sale a nivel donde la ladera vuelve a su cota, en el PK 1,48.
-     T.FOSO marca el tramo entre muros (el foso y su cajón: los dibuja gfx/foso.js) y T.foso guarda sus extremos. */
+     T.FOSO marca el tramo entre muros (el foso y su cajón: los dibuja gfx/foso.js) y T.foso guarda sus extremos.
+   · PK 4,3–5,25 (avenida del Ferrocarril en Dosquebradas, glorieta de Postobón). El trazado heredado va por el eje de la avenida, que ahí
+     sube al puente Industriales entre dos rampas macizas: la vía las atravesaba. La vía baja a 35 ‰ por la mediana, pasa en cajón
+     bajo las rampas, la glorieta y su puente (gfx/glopostobon.js) y vuelve a salir por la mediana, 350 m antes de la estación. */
 const CAJON = 7.25;   /* del plano de la vía a la calle, lo que pide el cajón: 6,15 m libres sobre el carril, losa y firme */
 function perfil(Z, pv, pas) {   /* rasante por tramos rectos entre [índice, cota], con los quiebros redondeados en acuerdo vertical */
   for (let k = 0; k < pv.length - 1; k++) for (let i = pv[k][0]; i <= pv[k + 1][0]; i++) Z[i] = lerp(pv[k][1], pv[k + 1][1], (i - pv[k][0]) / (pv[k + 1][0] - pv[k][0]));
@@ -37,10 +40,18 @@ function variantes(X, Y, Z, n) {
   perfil(Z, [[28, Z[28]], [52, gz(X[61], Y[61]) + 7.05], [63, gz(X[61], Y[61]) + 7.05], [73, gz(X[73], Y[73])], [84, Z[84]]], 6);
   for (let i = 64; i <= 72; i++) T.RAMPA[i] = 1;   /* la rampa de bajada es tablero hasta el suelo, no terraplén */
   perfil(Z, [[96, Z[96]], [99, Z[99]], [116, gz(X[116], Y[116]) - CAJON - .15], [131, gz(X[136], Y[136]) - CAJON - .35], [154, Z[154]]], 8);
-  { const hondo = i => gz(X[i], Y[i]) - Z[i]; let a = 126, b = 126; while (a > 100 && hondo(a - 1) > .35) a--; while (b < 156 && hondo(b + 1) > .35) b++;
-    let t0 = a, t1 = b; while (t0 < 126 && hondo(t0) < CAJON) t0++; while (t1 > 126 && hondo(t1) < CAJON) t1--;
-    for (let i = a; i <= b; i++) T.FOSO[i] = 1;
-    if (t1 - t0 > 4) { const r = [t0, t1]; r.foso = true; T.TUNS.push(r); for (let i = t0; i <= t1; i++) T.TUN[i] = 1; T.foso = { a, b, t0, t1 }; } }
+  zanja(X, Y, Z, 126, 100, 156);
+  if (n > 540 && Math.hypot(X[477] - 4441.3, Y[477] - 5451) < 14) { const bajo = i => gz(X[i], Y[i]) - CAJON - .3; T.zGlo = { i: 420, z: Z.slice(420, 535) };
+    perfil(Z, [[425, Z[425]], [427, Z[427]], [452, Math.min(bajo(452), bajo(454))], [477, Math.min(bajo(470), bajo(477), bajo(484))], [502, Math.min(bajo(500), bajo(502))], [526, Z[526]], [528, Z[528]]], 6);
+    zanja(X, Y, Z, 477, 424, 532); }
+}
+/* marca como foso el tramo hundido alrededor del índice m, y como cajón la parte con tierra de sobra encima */
+function zanja(X, Y, Z, m, min, max) {
+  const hondo = i => gz(X[i], Y[i]) - Z[i]; let a = m, b = m; while (a > min && hondo(a - 1) > .35) a--; while (b < max && hondo(b + 1) > .35) b++;
+  let t0 = a, t1 = b; while (t0 < m && hondo(t0) < CAJON) t0++; while (t1 > m && hondo(t1) < CAJON) t1--;
+  for (let i = a; i <= b; i++) T.FOSO[i] = 1;
+  if (t1 - t0 > 4) { const r = [t0, t1], f = { a, b, t0, t1 }; r.foso = true; T.TUNS.push(r); for (let i = t0; i <= t1; i++) T.TUN[i] = 1; T.fosos.push(f); T.foso = T.foso || f;
+    f.x0 = f.y0 = 1e9; f.x1 = f.y1 = -1e9; for (let i = a; i <= b; i++) { f.x0 = Math.min(f.x0, X[i] - 60); f.x1 = Math.max(f.x1, X[i] + 60); f.y0 = Math.min(f.y0, Y[i] - 60); f.y1 = Math.max(f.y1, Y[i] + 60); } }
 }
 export function initTrack() {
   const t = M.track, n = t.length; T.n = n; T.len = (n - 1) * 10;
@@ -129,8 +140,8 @@ const nr = { d: 0, z: 0, i: 0, tun: 0 };
    vía en ese punto y si lo más cercano es justo una boca del cajón (el punto queda ya sobre la losa, no sobre el foso). */
 export const FQ = { z: 0, boca: false };
 export function dFoso(x, y) {
-  const F = T.foso; let bd = 99; if (!F) return bd; const X = T.X, Y = T.Y, Z = T.Z;
-  for (let i = F.a; i < F.b; i++) { if (i >= F.t0 && i < F.t1) continue;
+  let bd = 99; const X = T.X, Y = T.Y, Z = T.Z;
+  for (const F of T.fosos) if (x > F.x0 && x < F.x1 && y > F.y0 && y < F.y1) for (let i = F.a; i < F.b; i++) { if (i >= F.t0 && i < F.t1) continue;
     const sx = X[i + 1] - X[i], sy = Y[i + 1] - Y[i], tr = ((x - X[i]) * sx + (y - Y[i]) * sy) / (sx * sx + sy * sy || 1), t = clamp(tr, 0, 1), d = Math.hypot(X[i] + sx * t - x, Y[i] + sy * t - y);
     if (d < bd) { bd = d; FQ.z = Z[i] + (Z[i + 1] - Z[i]) * t; FQ.boca = (i === F.t0 - 1 && tr > .9999) || (i === F.t1 && tr < .0001); } }
   return bd;

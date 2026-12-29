@@ -12,6 +12,7 @@
    · Cajón: donde hay 7,25 m entre el plano de la vía y la calle, el foso se cubre con losa. Arriba no cambia nada (calzadas, cruce y
      pasarela siguen donde estaban, ya sin paso a nivel); abajo, sección rectangular con los mismos muros, techo y dos líneas de luz.
      Los dinteles de las dos bocas llevan el pretil de la calle.
+   Hay dos (T.fosos): este y el de la glorieta de Postobón, en Dosquebradas (PK 4,3–5,25), que se construye igual.
    Los muros usan el atlas de la glorieta: paneles de hormigón y, a la altura de los ojos del maquinista, la franja de rombos. */
 import * as THREE from 'three';
 import { clamp, lerp } from '../util.js';
@@ -47,8 +48,8 @@ function corte(x, y, z) {
   if (fijo) CORTE.set(key, r - z); return r;
 }
 /* se llama con el relieve recién cargado y la vía ya trazada, antes de asentar calles y casas */
-export function padFoso() {
-  const F = T.foso; if (!F) return;
+export function padFoso() { for (const F of T.fosos) pad(F); }
+function pad(F) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = F.a; i <= F.b; i++) { x0 = Math.min(x0, T.X[i]); x1 = Math.max(x1, T.X[i]); y0 = Math.min(y0, T.Y[i]); y1 = Math.max(y1, T.Y[i]); }
   for (let i = F.a; i < F.b; i++) { if (i >= F.t0 && i < F.t1) continue; for (let t = 0; t <= 1.001; t += .2) { const x = lerp(T.X[i], T.X[i + 1], t), y = lerp(T.Y[i], T.Y[i + 1], t); for (const dx of [-4.5, 0, 4.5]) for (const dy of [-4.5, 0, 4.5]) CEL.add(cel(x + dx, y + dy)); } }
   (W.pads = W.pads || []).push({ x0: x0 - 34, y0: y0 - 34, x1: x1 + 34, y1: y1 + 34, top: suelo, cut: corte });
@@ -57,13 +58,15 @@ export function padFoso() {
 
 /* ── construcción ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 export function buildFoso() {
-  const F = T.foso; if (!F || !FOSO.ready || !TERR.mat) return;
+  if (!T.fosos.length || !FOSO.ready || !TERR.mat) return;
   const root = new THREE.Group(); root.name = 'foso'; FOSO.group = root;
   const atlas = atlasMuros();
   const mMuro = new THREE.MeshStandardMaterial({ map: atlas, vertexColors: true, roughness: .93, metalness: 0, side: THREE.DoubleSide });
   /* dentro del cajón no entra el sol: el hormigón se ve por sus propias luminarias */
   const mDentro = new THREE.MeshStandardMaterial({ map: atlas, vertexColors: true, roughness: .95, metalness: 0, side: THREE.DoubleSide, envMapIntensity: .1, emissive: 0xffe0b0, emissiveMap: atlas, emissiveIntensity: .2 });
   const mLuz = new THREE.MeshBasicMaterial({ color: 0xfff4d6, toneMapped: false, side: THREE.DoubleSide });
+  let hondo = 0;
+  for (const F of T.fosos) {
   const sa = F.a * 10, sb = F.b * 10, s0 = F.t0 * 10, s1 = F.t1 * 10, o = {};
   const tipo = s => s < sa || s > sb ? 0 : s > s0 && s < s1 ? 2 : 1;   /* 0: vía a ras de suelo · 1: foso abierto · 2: cajón */
   const P = (e, off) => [e.x + e.rx * off, e.y + e.ry * off], p3 = (e, off, z) => [e.x + e.rx * off, e.y + e.ry * off, z];
@@ -90,7 +93,6 @@ export function buildFoso() {
 
   /* 2. muros, solera, techo y luces */
   const bm = new Buf(), bd = new Buf(), bl = new Buf(), OSC = [.5, .5, .48], TECHO = [.62, .62, .6], tv = h => .3 + Math.min(.7, h / 5);
-  let hondo = 0;
   for (let k = 0; k < NST - 1; k++) { const A = ST[k], B = ST[k + 1], tp = tipo((A.s + B.s) / 2); if (!tp) continue; const ua = A.s / 40, ub = B.s / 40, buf = tp === 2 ? bd : bm;
     for (const sd of [-1, 1]) { const ga = sd < 0 ? A.gl : A.gr, gb = sd < 0 ? B.gl : B.gr, ta = tp === 2 ? A.zs : ga + PRET, tb = tp === 2 ? B.zs : gb + PRET, fa = A.zf - .2, fb = B.zf - .2, oi = sd * HW, oo = sd * (HW + TH);
       const cara = (za0, zb0, za1, zb1, b, v0, v1a, v1b) => buf.quad(p3(A, oi, za0), p3(B, oi, zb0), p3(B, oi, zb1), p3(A, oi, za1), [ua, uvB(b, v0), ub, uvB(b, v0), ub, uvB(b, v1b), ua, uvB(b, v1a)]);
@@ -112,6 +114,7 @@ export function buildFoso() {
     bm.quad(q(-W2, zt, 0), q(W2, zt, 0), q(W2, zt, 1), q(-W2, zt, 1), [0, uvB(3, .52), u1, uvB(3, .52), u1, uvB(3, .58), 0, uvB(3, .58)]);
     bm.quad(q(W2, zg, 1), q(-W2, zg, 1), q(-W2, zt, 1), q(W2, zt, 1), [0, uvB(3, .2), u1, uvB(3, .2), u1, uvB(3, .2 + (zt - zg) / 5), 0, uvB(3, .2 + (zt - zg) / 5)]); }
   for (const [b, mat, cast] of [[bm, mMuro, true], [bd, mDentro, false], [bl, mLuz, false]]) { const m = b.mesh(mat, cast); if (m) { m.userData.keep = true; root.add(m); FOSO.tri += b.i.length / 3; } }
-  FOSO.largo = Math.round(sb - sa); FOSO.cajon = Math.round(s1 - s0); FOSO.hondo = Math.round(hondo * 10) / 10;
+  FOSO.largo += Math.round(sb - sa); FOSO.cajon += Math.round(s1 - s0); }
+  FOSO.hondo = Math.round(hondo * 10) / 10;
   G.scene.add(root);
 }
