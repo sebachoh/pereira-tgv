@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../util.js';
 import { W, M as MAPA } from '../world.js';
 import { G } from './scene.js';
+import { aguaViva } from './post.js';
 import { TRK } from './trackgfx.js';
 import { tex } from './landmarks.js';
 import { drape, cyl, box, beam } from './victoria.js';
@@ -186,7 +187,7 @@ export function buildLago() {
   const std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: .9, metalness: 0 }, o)), noche = (m, n) => { m.userData.night = n; TRK.nightMats = (TRK.nightMats || []).concat([m]); return m; };
   const SUE = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 };
   const mAdo = std(Object.assign({ map: T.adoquin, roughness: .95 }, SUE)), mLosa = std({ map: T.losa, color: 0xd2cec6, roughness: .9 }), mPiedra = std({ map: T.piedra, color: 0xd6d2c8, roughness: .92 }), mFondo = std({ map: T.fondo, roughness: .8 });
-  const mSeto = std({ map: T.hoja, vertexColors: true, roughness: .95 }), mAgua = std({ color: 0x3fa493, roughness: .06, metalness: .2, transparent: true, opacity: .5, envMapIntensity: 1 }), mAgua2 = std({ color: 0x9a6a55, roughness: .06, metalness: .2, transparent: true, opacity: .6, envMapIntensity: 1.4 });
+  const mSeto = std({ map: T.hoja, vertexColors: true, roughness: .95 }), mAgua = aguaViva(std({ color: 0x3fa493, roughness: .06, metalness: .2, transparent: true, opacity: .5, envMapIntensity: 1 }), .5, .04), mAgua2 = aguaViva(std({ color: 0x9a6a55, roughness: .06, metalness: .2, transparent: true, opacity: .6, envMapIntensity: 1.4 }), .5, .04);
   const mChorro = noche(std({ map: T.chorro, transparent: true, opacity: .9, side: DS, depthWrite: false, roughness: .4, emissive: 0xbfe6ff, emissiveMap: T.chorro, emissiveIntensity: 0 }), .85);
   const mLama = std({ map: T.lama, roughness: .85 }), mVid = noche(std({ map: T.vidrio, roughness: .22, metalness: .35, emissive: 0xffe2a8, emissiveMap: T.vidrio, emissiveIntensity: 0 }), .55), mBlanco = std({ color: 0xecebe6, roughness: .8, side: DS });
   const mTimber = std({ color: 0x7d4b33, roughness: .85 }), mNegro = std({ color: 0x1d1f22, roughness: .5, metalness: .4 }), mBronce = std({ color: 0x33291f, roughness: .45, metalness: .5 }), mTierra = std({ color: 0x4a3b2c, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), mFranja = std({ map: T.franjas, roughness: .7, side: DS });

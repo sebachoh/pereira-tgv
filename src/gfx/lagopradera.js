@@ -29,6 +29,7 @@ import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../util.js';
 import { W, M as MAPA } from '../world.js';
 import { G } from './scene.js';
+import { aguaViva } from './post.js';
 import { tex } from './landmarks.js';
 import { drape, cyl, box, beam } from './victoria.js';
 import { Obra, Mascara, dentro, dlinea, dseg, areaP, centro, bbox, caja, rnd, corrido, cancha, TILE } from './bloques.js';
@@ -228,7 +229,8 @@ export function buildLagoPradera() {
   const std = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: .9, metalness: 0 }, o || {})), sue = (map, f, o) => std(Object.assign({ map, roughness: .95, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f * 2 }, o || {}));
   const mPasto = std({ map: T.pasto, vertexColors: true, roughness: .97 }), mBarro = std({ map: T.barro, side: DS }), mSenda = sue(T.senda, -1), mTierra = sue(T.tierra, -1), mCalle = sue(T.calle, -1), mPlaya = sue(T.playa, -1.5);
   const mLago = std({ color: 0x33503c, roughness: .07, metalness: .25, transparent: true, opacity: .9, envMapIntensity: 1.3 }), mSur = std({ color: 0x6a6a45, roughness: .09, metalness: .15, transparent: true, opacity: .93, envMapIntensity: 1.1 });
-  const mPisc = std({ color: 0x8fd8ea, roughness: .05, metalness: .1, transparent: true, opacity: .55 }), mBald = std({ map: T.piscina, roughness: .4, side: DS });
+  aguaViva(mLago, 1, .05); aguaViva(mSur, 1, .03);   /* ondas y destellos del Sol (gfx/post.js) */
+  const mPisc = aguaViva(std({ color: 0x8fd8ea, roughness: .05, metalness: .1, transparent: true, opacity: .55 }), .35, .04), mBald = std({ map: T.piscina, roughness: .4, side: DS });
   const mMalla = std({ map: T.malla, transparent: true, alphaTest: .3, side: DS, roughness: .6, metalness: .3 }), mReja = std({ map: T.reja, transparent: true, alphaTest: .4, side: DS, roughness: .7 });
   const mMuro = std({ map: T.muro, vertexColors: true, side: DS }), mTabla = std({ map: T.tabla, side: DS, roughness: .85 }), mLoto = std({ map: T.loto, alphaTest: .5, side: DS, roughness: .7 });
   const liso = (c, o) => std(Object.assign({ color: c, roughness: .7 }, o || {})), mBlanco = liso(0xf1f0ea), mRojo = liso(0xb9342b), mAzul = liso(0x2f66ad), mAmar = liso(0xe3bd2c), mVerde = liso(0x3c8a4c), mLima = liso(0x9fd13c, { metalness: .2, roughness: .45 }), mNegro = liso(0x232527), mPico = liso(0xe08a2a), mPardo = liso(0x6a5a44), mCuello = liso(0x2f5a3a), mRejaP = liso(0x2f5a3c), mMadera = O.M.madera, mPoste = O.M.poste, mHorm = O.M.hormigon;

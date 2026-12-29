@@ -291,6 +291,6 @@ export function reflejoSala(r, night, tunnel) {
   const rt = INT.rt, db = r.getDrawingBufferSize(v2), w = Math.max(64, Math.round(db.x * .5)), h = Math.max(64, Math.round(db.y * .5)); if (rt.width !== w || rt.height !== h) rt.setSize(w, h); INT.mVid.uniforms.uRes.value.set(db.x, db.y);
   const k = Math.max(night, tunnel), a = r.getClearAlpha(); r.getClearColor(cGuarda); cFuera.setRGB(lerp(.62, .004, k), lerp(.74, .005, k), lerp(.9, .009, k));
   mGuarda.copy(INT.group.matrix); INT.group.matrix.multiply(INT.espejo); INT.group.matrixWorldNeedsUpdate = true; for (const m of INT.vidrios) m.visible = false;
-  r.setRenderTarget(rt); r.setClearColor(cFuera, 1); r.clear(); r.render(INT.scene, INT.cam); r.setRenderTarget(null); r.setClearColor(cGuarda, a);
+  const rtAntes = r.getRenderTarget(); r.setRenderTarget(rt); r.setClearColor(cFuera, 1); r.clear(); r.render(INT.scene, INT.cam); r.setRenderTarget(rtAntes);   /* vuelve al lienzo en curso (el del posproceso, gfx/post.js, o la pantalla) */ r.setClearColor(cGuarda, a);
   INT.group.matrix.copy(mGuarda); INT.group.matrixWorldNeedsUpdate = true; for (const m of INT.vidrios) m.visible = true;
 }

@@ -163,6 +163,7 @@ src/
   gfx/merge.js        fusión de piezas fijas
   gfx/bridgedata.js   niveles de puentes y túneles según OpenStreetMap
   gfx/roadtunnels.js  bocas de los túneles de carretera
+  gfx/post.js         posproceso: lienzo de alto rango, resplandor de luces y reflejos, saturación, viñeta y tramado; ondas y destellos del agua de lagos y piscinas
   gfx/ortho.js        foto aérea real sobre terreno, parques y cubiertas lejanas (Esri, con clave)
   gfx/megabus.js      estaciones de Megabús y carril «SOLO BUS»
   gfx/megabusdata.js  planta de cada estación de Megabús según OpenStreetMap
@@ -173,7 +174,10 @@ src/
 - **Dos niveles de ciudad.** Todos los edificios existen siempre como volúmenes sencillos (una malla por cada 960 m). En las celdas de 240 m que rodean al tren se sustituyen por la versión detallada —fachadas con puertas, ventanas, balcones y rejas; tejados de teja, zinc o plancha— y un sombreador oculta ahí los volúmenes sencillos.
 - **Se construye poco a poco.** Casas, árboles y mobiliario de cada celda se generan con un tope de milisegundos por fotograma, así que el tren no da tirones al avanzar ni a ritmo ×4.
 - **Relieve a tres escalas.** Malla de 6 m junto a la vía (recoge terraplenes y trincheras), de 30 m en la ciudad y fundida en piezas grandes a lo lejos; más allá, la cordillera a 300 m.
-- **Regulador.** Si el equipo va justo, baja la resolución de dibujo; si va sobrado, la recupera.
+- **Regulador.** Si el equipo va justo, baja la resolución de dibujo; si va sobrado, la recupera. Si ni con la resolución al mínimo alcanza, apaga solo el posproceso.
+- **Brillo.** La escena se dibuja en un lienzo de alto rango y sale a pantalla con resplandor de lo que brilla más que el blanco (el Sol y sus destellos en el agua; de noche, faroles, ventanas y reflectores), un punto de saturación, viñeta y tramado. Son nueve pasadas pequeñas a media resolución o menos. El botón **Brillo** lo enciende y apaga (se recuerda), y `?brillo=0` en la dirección arranca sin él. El agua de los lagos y la piscina lleva un sombreador de ondas que hace temblar el reflejo.
+- **Tope de distancia.** Los lugares hechos a mano dejan de dibujarse a 3 km (o a 30 veces su radio si son grandes).
+- **Carga a prueba de fallos.** Cada lugar se levanta por separado y cediendo el turno al navegador: si uno falla, se anota en la consola y el resto del mapa carga. Si el navegador pierde el contexto gráfico, el juego espera y sigue cuando lo recupera.
 
 ### El trazado en Pereira
 

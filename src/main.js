@@ -6,6 +6,7 @@ import { T, initTrack, initGrade, at, tunAt, planCrossings } from './track.js';
 import { S, step, reverse, place, cars, LEN, poses, updatePoses } from './sim.js';
 import { G, initScene, resize, applyTime, follow } from './gfx/scene.js';
 import { buildTerrain, updateTerrain } from './gfx/terrain.js';
+import { POST, AGUA, initPost, postBegin, postEnd, setPost } from './gfx/post.js';
 import { prepRios, RIO } from './rios.js';
 import { buildRios, updateRios, RIOS } from './gfx/rios.js';
 import { ORTHO, ORTHO_CREDIT, initOrtho, updateOrtho, setOrtho } from './gfx/ortho.js';
@@ -177,7 +178,7 @@ function frame(now) {
   requestAnimationFrame(frame); if (!ready) return;
   const raw = now - last, dt = Math.min(.1, Math.max(0, raw / 1000)); last = now;
   const inp = input(dt); for (let k = 0; k < warp; k++) step(dt, inp);
-  updatePoses(); applyTime(dt); camera(dt); updateTrain(dt * warp, rig.view === 'cab'); const h = poses[0];
+  updatePoses(); applyTime(dt); AGUA.uT.value = G.time; camera(dt); updateTrain(dt * warp, rig.view === 'cab'); const h = poses[0];
   if (TRK.nightMats) for (const m of TRK.nightMats) m.emissiveIntensity = m.userData.night * G.night;
   updateTerrain(cam.x, cam.y); updateRios(G.time, cam.x, cam.y); updateProps(dt * warp); updateMegacable(G.time); updateLandmarks(G.night, dt * warp); if ((frames & 7) === 0) cullRun(); CITY.uni.uNight.value = G.night; NEAR.mFac.emissiveIntensity = G.night * 1.25;
   if (dbg.focus) { updateNear(dbg.focus[0], dbg.focus[1], 6); updateVeg(dbg.focus[0], dbg.focus[1], 4); } else if (rig.view === 'place') { const pl = PLACES[placeI]; updateNear(pl.x, pl.y, 6); updateVeg(pl.x, pl.y, 4); } else if (rig.view === 'free') { updateNear(fly.fx, fly.fy, 6); updateVeg(fly.fx, fly.fy, 4); } else { const la = clamp(S.v * 1.6, 0, 170) * S.dir; updateNear(h.cx + h.fx * la, h.cy + h.fy * la, 5); updateVeg(h.cx + h.fx * la * 2, h.cy + h.fy * la * 2, 3); }
@@ -185,7 +186,7 @@ function frame(now) {
   for (const f of hooks) f(dt, cam, rig);
   /* el mapa de sombras se rehace un cuadro sí y otro no: es un tercio del coste de dibujar la escena dos veces y la sombra solo va un cuadro por detrás */
   G.renderer.shadowMap.autoUpdate = false; if ((sombraN = (sombraN + 1) & 1) === 0) G.renderer.shadowMap.needsUpdate = true;
-  const sala = rig.view === 'seat', cabina = rig.view === 'cab' && !dbg.free && CAB.on;
+  const sala = rig.view === 'seat', cabina = rig.view === 'cab' && !dbg.free && CAB.on, pp = postBegin();
   if (cabina) {   /* lo mismo en la cabina: primero su cáscara en profundidad, luego el paisaje y encima el puesto de conducción */
     const r = G.renderer; updateCabina(poses[0], G.camera, G.night, TR.tun || 0, S, dt); r.autoClear = false; r.clear(); r.render(CAB.mask, CAB.cam);
   }
@@ -201,6 +202,7 @@ function frame(now) {
     r.clearDepth(); r.render(INT.scene, INT.cam); r.autoClear = true;
   }
   if (cabina) { const r = G.renderer; r.clearDepth(); r.render(CAB.scene, CAB.cam); r.autoClear = true; }
+  if (pp) postEnd(G.night, G.time);   /* resplandor y salida a pantalla (gfx/post.js) */
   octx.clearRect(0, 0, Wd, Hd); if (labels && rig.view !== 'seat' && (rig.view === 'free' || !tunAt(S.s))) drawLabels(octx, G.camera, cam, Wd, Hd, rig.view === 'aerial' || cam.z - gz(cam.x, cam.y) > 9 || (W.LC[clamp((cam.y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((cam.x / CELL) | 0, 0, W.lx - 1)] !== 2));
   Snd.tick(S.v, S.thr, rig.view === 'free' ? clamp(1.1 - Math.hypot(cam.x - h.cx, cam.y - h.cy, cam.z - h.cz) / 450, 0, 1) : 1);   /* suelto del tren, se le oye según lo lejos que quede */
   /* regulador: si el equipo va justo baja la resolución de dibujo; si va sobrado, la recupera */
@@ -210,6 +212,7 @@ function frame(now) {
   if (nacc >= 40) { const iv = acc / nacc;
     if (gov.probando) { gov.probando = false; if (iv > gov.iv * .92) { scale = gov.antes; gov.hasta = now + 60000; size(); } }
     else if (iv > 30 && scale > .6 && now > gov.hasta) { gov.antes = scale; gov.iv = iv; gov.probando = true; scale = Math.max(.6, scale - .2); size(); }
+    else if (iv > 34 && scale <= .61 && POST.on && !POST.forzado) { setPost(false); brilloUI(); }   /* ni con la resolución al mínimo llega: fuera el posproceso */
     else if (iv < 18.5 && scale < 1) { scale = Math.min(1, scale + .05); size(); }
     acc = 0; nacc = 0; }
   if (now - fpsT > 1000) { $('#fps').textContent = Math.round(frames * 1000 / (now - fpsT)) + ' c/s'; fpsT = now; frames = 0; }
@@ -218,17 +221,25 @@ function frame(now) {
 function goto(i, dir) { place(T.ST[i], dir || (i === T.ST.length - 1 ? -1 : 1)); S.auto = false; rig.yaw = at(S.s, P).yaw + (S.dir < 0 ? Math.PI : 0); }
 
 async function boot() {
-  initScene(cv); initOrtho(); size(); new ResizeObserver(size).observe(cv);
+  initScene(cv); initPost(G.renderer); try { if (/[?&]brillo=0\b/.test(location.search) || localStorage.getItem('tgv.brillo') === '0') setPost(false, true); } catch (_) { /* sin almacenamiento */ } initOrtho(); size();
+  /* si el navegador pierde el contexto gráfico (memoria de vídeo agotada, cambio de tarjeta) se deja que lo recupere en vez de quedarse en negro */
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; flash('Se perdió el contexto gráfico; recuperando…'); }); cv.addEventListener('webglcontextrestored', () => { G.envAt = -99; size(); last = performance.now(); ready = true; }); new ResizeObserver(size).observe(cv);
   await loadWorld(m => say(m, .15), () => { initTrack(); initGrade(); padVictoria(); padGlorieta(); padFoso(); padPopa(); padUTP(); padAvMilan(); padComercios(); padCoomnes(); padMovich(); padNudo(); padCatedralMzl(); padLucy(); padSanJudas(); padMosquera(); padLibertad(); padDiario(); padSalesiano(); padMakro(); padValher(); padPlazaSol(); padAvMilanFin(); padCanceles(); padLago(); padPradera(); padLagoPradera(); padStaMonica(); padHospitalSM(); padAbb(); padAraucarias(); padCalle14(); }, prepRios); planCrossings();
   await say('Modelando el relieve', .3); await buildTerrain(say); prepMatecana(); prepEstadio();
   { const tr = G.scene.getObjectByName('terreno'); if (tr) tr.traverse(o => { if (o.isMesh) o.renderOrder = -8; }); }   /* el relieve se pinta antes que nada: las trincheras de los pasos deprimidos se abren sobre él */
   await say('Tendiendo la vía', .56); buildTrack();
-  prepLandmarks(); prepMegacable(); prepMegabus(); prepOlaya(); prepAvenida(); prepVictoria(); prepEncuentro(); prepCentroVictoria(); prepExito(); prepEgoya(); prepPuentesFerro(); prepGlorieta(); prepPopa(); prepPaz(); prepCarrera8(); prepCarrera9(); prepUTP(); prepMilan(); prepComercios(); prepCoomnes(); prepAvMilan(); prepSalesiano(); prepMakro(); prepValher(); prepPlazaSol(); prepPostobon(); prepArboleda(); prepCircunvalar(); prepMovich(); prepEnergia(); prepDiario(); prepLucy(); prepSanJudas(); prepMosquera(); prepLibertad(); prepNudo(); prepCatedralMzl(); prepCanceles(); prepLago(); prepPradera(); prepLagoPradera(); prepStaMonica(); prepHospitalSM(); prepAbb(); prepAraucarias(); prepCalle14(); await buildCity(say); buildRios(); initNear(); initVeg(); initProps(); buildLandmarks(); buildGobernacion(); buildOlaya(); buildEstacion(); buildAvenida(); buildVictoria(); buildEncuentro(); buildCentroVictoria(); buildExito(); buildEgoya(); buildPuentesFerro(); buildGlorieta(); buildFoso(); buildPopa(); buildTalud6a(); buildIsletas(); buildPaz(); buildCarrera8(); buildCarrera9(); buildUTP(); buildMilan(); buildComercios(); buildCoomnes(); buildAvMilan(); buildSalesiano(); buildMakro(); buildValher(); buildPlazaSol(); buildPostobon(); buildArboleda(); buildCircunvalar(); buildMovich(); buildEnergia(); buildDiario(); buildLucy(); buildSanJudas(); buildMosquera(); buildLibertad(); buildNudo(); buildMatecana(); buildEstadio(); buildCanceles(); buildLago(); buildPradera(); buildLagoPradera(); buildStaMonica(); buildHospitalSM(); buildAbb(); buildCalle14(); buildCatedralMzl(); buildAraucarias(); buildMegacable(); buildMegabus(); buildArboles();
+  prepLandmarks(); prepMegacable(); prepMegabus(); prepOlaya(); prepAvenida(); prepVictoria(); prepEncuentro(); prepCentroVictoria(); prepExito(); prepEgoya(); prepPuentesFerro(); prepGlorieta(); prepPopa(); prepPaz(); prepCarrera8(); prepCarrera9(); prepUTP(); prepMilan(); prepComercios(); prepCoomnes(); prepAvMilan(); prepSalesiano(); prepMakro(); prepValher(); prepPlazaSol(); prepPostobon(); prepArboleda(); prepCircunvalar(); prepMovich(); prepEnergia(); prepDiario(); prepLucy(); prepSanJudas(); prepMosquera(); prepLibertad(); prepNudo(); prepCatedralMzl(); prepCanceles(); prepLago(); prepPradera(); prepLagoPradera(); prepStaMonica(); prepHospitalSM(); prepAbb(); prepAraucarias(); prepCalle14(); await buildCity(say);
+  /* cada lugar se levanta por separado: si uno falla se anota en la consola y el resto del mapa carga igual; entre uno y otro se cede el turno
+     al navegador cada 40 ms para que la barra avance y la pestaña no se quede «sin responder» */
+  { const L = [buildRios, initNear, initVeg, initProps, buildLandmarks, buildGobernacion, buildOlaya, buildEstacion, buildAvenida, buildVictoria, buildEncuentro, buildCentroVictoria, buildExito, buildEgoya, buildPuentesFerro, buildGlorieta, buildFoso, buildPopa, buildTalud6a, buildIsletas, buildPaz, buildCarrera8, buildCarrera9, buildUTP, buildMilan, buildComercios, buildCoomnes, buildAvMilan, buildSalesiano, buildMakro, buildValher, buildPlazaSol, buildPostobon, buildArboleda, buildCircunvalar, buildMovich, buildEnergia, buildDiario, buildLucy, buildSanJudas, buildMosquera, buildLibertad, buildNudo, buildMatecana, buildEstadio, buildCanceles, buildLago, buildPradera, buildLagoPradera, buildStaMonica, buildHospitalSM, buildAbb, buildCalle14, buildCatedralMzl, buildAraucarias, buildMegacable, buildMegabus, buildArboles]; let t0 = performance.now(), k = 0; for (const f of L) { try { f(); } catch (e) { console.error('No se pudo construir ' + f.name + ':', e); } k++; if (performance.now() - t0 > 40) { await say('Levantando la ciudad', .62 + .16 * k / L.length); t0 = performance.now(); } } }
   await say('Sacando el tren de cocheras', .8); buildTrain(); buildInterior(); buildCabina();
   for (const m of mods) { await say(m.msg, m.p); await m.init({ onFrame, cam, rig }); }
   place(T.ST[0], 1); step(0, {}); updatePoses(); rig.yaw = at(S.s, P).yaw; applyTime(0); initMaps();
   { let left = 1, n0 = 0; const t0 = performance.now(); while (left > 0 && performance.now() - t0 < 20000) { left = updateNear(poses[0].cx, poses[0].cy, 50) + updateVeg(poses[0].cx, poses[0].cy, 50); n0 = Math.max(n0, left); await say('Detallando las casas del barrio', .86 + .12 * (1 - left / (n0 || 1))); } }
   cullAdd(TRK.group, () => 6000); if (MAT.group) cullAdd(MAT.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (EST.group) cullAdd(EST.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (CAN.group) cullAdd(CAN.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (LAGO.group) cullAdd(LAGO.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (VALH.group) cullAdd(VALH.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (LPRA.group) cullAdd(LPRA.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); for (const X of [PRAD, STAM, HOSM, ABB, ARAU]) if (X.group) cullAdd(X.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (CMZ.group) cullAdd(CMZ.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (DIA.group) cullAdd(DIA.group, o => (o.geometry.boundingSphere && o.geometry.boundingSphere.radius < 25 ? 1500 : 9000)); cullAdd(CITY.group, o => (o.material.vertexColors ? 13000 : o.renderOrder === 1 ? 9000 : o.renderOrder === 0 ? 6000 : 4500)); cullAdd(PROPS.group, o => (o.geometry.boundingSphere && o.geometry.boundingSphere.radius > 600 ? 0 : 1800));
+  /* los lugares hechos a mano que no tenían tope: de lejos (3 km, o 30 veces su radio si son grandes) dejan de dibujarse. Sus parches de relieve (keep) se quedan */
+  { const ya = new Set(CULL.map(e => e.o)), LUG = new Set(['gobernacion', 'parque-olaya', 'estacion-sncf', 'avenida-30-agosto', 'ciudad-victoria', 'calle-encuentro', 'cc-victoria', 'exito', 'parque-egoya', 'glorieta', 'popa', 'costados-carrera-6a', 'isletas-glorieta-carrera-6a', 'parque-de-la-paz', 'carrera-8', 'carrera-9', 'utp', 'milan', 'comercios', 'coomnes', 'avmilan', 'salesiano', 'makro', 'plazasol', 'postobon', 'arboleda', 'circunvalar', 'movich', 'energia', 'lucytejada', 'libertad', 'nudo', 'calle14']);
+    for (const ch of G.scene.children) if (LUG.has(ch.name)) cullAdd(ch, o => { if (ya.has(o) || o.userData.keep || o.renderOrder < 0 || o.isInstancedMesh) return 0; const bs = o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); return o.userData.lejos === undefined ? Math.max(3000, bs.radius * 30) : o.userData.lejos; }); }
   /* lo que no se mueve no se recorre en cada fotograma: miles de piezas fijas menos que revisar */
   for (const n of ['terreno', 'cordillera', 'via', 'ciudad', 'hitos', 'megacable', 'megabus', 'cerca', 'vegetacion']) { const o = G.scene.getObjectByName(n); if (o) { o.updateMatrixWorld(true); o.matrixWorldAutoUpdate = false; } }
   await say('Preparando los materiales', .99); camera(0); try { G.renderer.compile(G.scene, G.camera); } catch (_) { /* se compilarán al vuelo */ }
@@ -284,7 +295,7 @@ function bind() {
   $('#mini').addEventListener('click', e => { const q = miniClick(e); flyTo(q[0], q[1], 260, 210); flash('Modo libre'); cv.focus({ preventScroll: true }); });   /* un toque en el mapa: la cámara libre salta allí */
   $$('#views button').forEach(b => { b.onclick = () => { setView(b.dataset.v); cv.focus({ preventScroll: true }); }; });
   $$('#warp button').forEach(b => { b.onclick = () => { setWarp(+b.dataset.w); cv.focus({ preventScroll: true }); }; });
-  $('#btnRev').onclick = doReverse; $('#btnHorn').onclick = () => Snd.horn(); $('#btnTod').onclick = nextTod; $('#btnAuto').onclick = toggleAuto; $('#btnNames').onclick = toggleNames; $('#btnHelp').onclick = toggleHelp;
+  $('#btnRev').onclick = doReverse; $('#btnHorn').onclick = () => Snd.horn(); $('#btnTod').onclick = nextTod; $('#btnAuto').onclick = toggleAuto; $('#btnNames').onclick = toggleNames; $('#btnHelp').onclick = toggleHelp; $('#btnBrillo').onclick = () => { setPost(!POST.on, true); try { localStorage.setItem('tgv.brillo', POST.on ? '1' : '0'); } catch (_) { /* sin almacenamiento */ } brilloUI(); flash(POST.on ? 'Brillo y resplandor encendidos' : 'Brillo y resplandor apagados'); }; brilloUI();
   $('#btnSnd').onclick = () => { const on = Snd.toggle(); $('#btnSnd').setAttribute('aria-pressed', on); $('#btnSnd span').textContent = on ? 'Sonido sí' : 'Sonido no'; };
   T.ST.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = short(s.n); b.onclick = () => { if (rig.view === 'free') { flyTo(T.X[s.i], T.Y[s.i], 110, 38); flash(s.n); } else goto(i); cv.focus({ preventScroll: true }); }; $('#jump').appendChild(b); });
   /* fila «Ver»: los lugares */
@@ -304,6 +315,7 @@ function cullAdd(root, maxOf) { const walk = o => { if (o.userData.cull) { CULL.
     for (const ch of o.children) walk(ch); }; walk(root); }
 function cullRun() { const p = G.camera.position; for (const e of CULL) { const v = e.c.distanceTo(p) - e.r < e.max; if (e.o.visible !== v) e.o.visible = v; } }
 const dbg = { free: null };
-window.TGV = { dbg, fly, flyTo, PLACES, place: i => { placeI = i; setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, CAMPUS, MIL, CCS, COO, AVM, SAL, MAK, VALH, LPRA, PSO, POSTO, ARBO, CIRC, MOV, ENE, DIA, LUCY, SJUD, MOSQ, LIBE, NUDO, MAT, EST, CAN, LAGO, PRAD, STAM, HOSM, ABB, CMZ, ARAU, C14, setView, at, get ready() { return ready; }, time: t => { G.target = t; G.tod = t; }, warp: n => { warp = n; } };
+const brilloUI = () => { const b = $('#btnBrillo'); if (b) { b.setAttribute('aria-pressed', POST.on); b.disabled = !POST.ok; } };
+window.TGV = { POST, dbg, fly, flyTo, PLACES, place: i => { placeI = i; setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, CAMPUS, MIL, CCS, COO, AVM, SAL, MAK, VALH, LPRA, PSO, POSTO, ARBO, CIRC, MOV, ENE, DIA, LUCY, SJUD, MOSQ, LIBE, NUDO, MAT, EST, CAN, LAGO, PRAD, STAM, HOSM, ABB, CMZ, ARAU, C14, setView, at, get ready() { return ready; }, time: t => { G.target = t; G.tod = t; }, warp: n => { warp = n; } };
 requestAnimationFrame(frame);
 boot().catch(e => { fatal('No se pudo arrancar: ' + (e && e.message || e)); console.error(e); });
