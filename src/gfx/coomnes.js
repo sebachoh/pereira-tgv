@@ -7,7 +7,7 @@
      dos hileras del norte, terrazas de la hilera de la calle);
    · cómo es por fuera: la vista de calle de la Transversal 21. Reja negra sobre murete de ladrillo con albardilla; portón de dos
      hojas con arco, machones verdes y faroles; portería crema y verde con la dirección en letras doradas; andén de concreto; palmas
-     areca al sur; árboles de tronco encalado, macollas de duranta y bahía de adoquín al norte; paradero;
+     areca al sur; árboles de hoja menuda, macollas de duranta y bahía de adoquín al norte; paradero;
    · cómo es por dentro: las fotos de visitantes de la ficha del conjunto. Rótulo de ladrillo «CR Coomnes» en hierro; casas de dos
      pisos color crema con bóveda verde compartida por parejas, balcón de antepecho verde y tubo blanco, ventanas bajas con reja
      blanca y puerta en nicho de arco; parqueadero de adoquín con rayas amarillas; bloques de cinco pisos de bloque pintado, con
@@ -449,20 +449,20 @@ function bloque(O, M, A, P, sem, este) {
   const q = (u, v) => cj.pt(u * sn * L2, v * sn * W2), FSu = lado(q(-1, -1), q(1, -1)), FNo = lado(q(1, 1), q(-1, 1)), FEa = lado(q(1, -1), q(1, 1)), FWe = lado(q(-1, 1), q(-1, -1)), L = FSu.L, nb = Math.max(2, Math.round(L / 3.6)), bw = L / nb, nt = L > 17 ? 3 : 2;
   for (const F of [FSu, FNo, FEa, FWe]) { pano(B, F, 0, F.L, 0, z - .9, zc, bl); caj(Be, F, -.06, F.L + .06, -.22, .06, zc - .02, zc + .08, C.gris, 2); Bc.quad(p3(F, 0, .012, zc - 2.7), p3(F, F.L, .012, zc - 2.7), p3(F, F.L, .012, zc - .02), p3(F, 0, .012, zc - .02), [0, 0, F.L / 5, 0, F.L / 5, 1, 0, 1]); }
   /* relieve: zócalo verde, cinta de cada losa, pilastras de esquina, cornisa y bajantes */
-  for (const F of [FSu, FNo, FEa, FWe]) { caj(Be, F, -.05, F.L + .05, -.05, .06, z - .9, z + .55, C.verdeO, 2); for (let f = 1; f < 5; f++) caj(Be, F, -.04, F.L + .04, -.05, .05, z + f * PH - .16, z + f * PH - .02, C.hueso, 3); caj(Be, F, -.14, F.L + .14, -.05, .14, zT - .06, zT + .1, C.verde, 3); for (const c of [.18, F.L - .18]) caj(Be, F, c - .22, c + .22, -.05, .085, z + .55, zT - .06, C.hueso, 0); }
-  for (const [F, c] of [[FSu, .7], [FSu, L - .7], [FNo, .7], [FNo, L - .7], [FWe, FWe.L * .5 + .55]]) { barra(DT.L, F.pt(c, .13).concat(z), F.pt(c, .13).concat(zT), .05, C.gris); for (let f = 0; f < 5; f++) liston(DT.L, F, c - .09, c + .09, .05, .19, z + f * PH + 1.3, z + f * PH + 1.36, C.gris); }
+  for (const F of [FSu, FNo, FEa, FWe]) { caj(Be, F, -.05, F.L + .05, -.05, .06, z - .9, z + .55, C.verdeO, 2); for (let f = 1; f < 5; f++) caj(Be, F, -.04, F.L + .04, -.05, .05, z + f * PH - .2, z + f * PH - .02, C.verdeC, 3); caj(Be, F, -.14, F.L + .14, -.05, .14, zT - .06, zT + .1, C.verde, 3); for (const c of [.18, F.L - .18]) caj(Be, F, c - .22, c + .22, -.05, .085, z + .55, zT - .06, C.hueso, 0); }
+  for (const [F, c] of [[FSu, .7], [FSu, L - .7], [FNo, .7], [FNo, L - .7], [FWe, .7]]) { barra(DT.L, F.pt(c, .13).concat(z), F.pt(c, .13).concat(zT), .05, C.gris); for (let f = 0; f < 5; f++) liston(DT.L, F, c - .09, c + .09, .05, .19, z + f * PH + 1.3, z + f * PH + 1.36, C.gris); }
   /* sur: dos franjas por vano */
   for (let b = 0; b < nb; b++) for (let f = 0; f < 5; f++) { const r = hash(sem + b * 3.7 + f * 1.9); pon(Bd, A, FSu, 'bw' + (1 + ((r * 2.99) | 0)), (b + .34) * bw, z + f * PH, .025); pon(Bd, A, FSu, 'bn' + (1 + (((r * 7.7) % 1 * 1.99) | 0)), (b + .78) * bw, z + f * PH, .025); }
   /* norte: escaleras y, entre ellas, la franja de las cocinas */
   const tor = []; for (let k = 0; k < nt; k++) tor.push(L * (k + .5) / nt);
   for (const s of tor) { caj(B, FNo, s - 1.3, s + 1.3, -.05, 1.25, z - .9, zc + 1, bl, 1); caj(Be, FNo, s - .45, s + .45, 1.2, 1.27, z + PH, zc + 1, C.verdeO, 0); for (let f = 1; f < 5; f++) pon(Bd, A, FNo, 'lou', s, z + f * PH + 1.2, 1.29); pon(Bd, A, FNo, 'ptr', s, z + .05, 1.275);
     liston(DT.L, FNo, s - 1.15, s + 1.15, 1.2, 2.25, z + 2.52, z + 2.64, C.hueso); liston(DT.L, FNo, s - 1.2, s + 1.2, 2.2, 2.29, z + 2.46, z + 2.7, C.verde); for (const d of [-.95, .95]) barra(DT.H, [...FNo.pt(s + d, 1.25), z + 3.2], [...FNo.pt(s + d, 2.2), z + 2.66], .02);
-    liston(DT.L, FNo, s - .95, s + .95, 1.2, 1.75, z - .2, z + .1, C.gris); liston(DT.L, FNo, s + .72, s + 1.12, 1.24, 1.32, z + 1.1, z + 1.75, C.gris); for (const d of [-1.62, 1.62]) matera(DT, FNo.pt(s + d, .8), z, 1.25, s * 3 + d);
+    liston(DT.L, FNo, s - .95, s + .95, 1.2, 1.75, z - .2, z + .1, C.gris); liston(DT.L, FNo, s + .72, s + 1.12, 1.24, 1.32, z + 1.1, z + 1.75, C.gris); for (const d of [-1.62, 1.62]) maceta(DT, FNo.pt(s + d, .8), z, 1.25, s * 3 + d);
     for (const d of [-1.3, 1.3]) liston(DT.L, FNo, s + d - .1, s + d + .1, 1.1, 1.3, z + .55, zc + 1, C.hueso); liston(DT.L, FNo, s - 1.42, s + 1.42, 0, 1.38, zc + .98, zc + 1.12, C.verde); box(O.parts, FNo.pt(s, 1.33), z + 2.3, .16, .12, .2, FNo.d, O.M.luz, false); }
   for (let b = 0; b < nb; b++) { const s = (b + .5) * bw; if (tor.some(t => Math.abs(t - s) < 2.1)) continue; for (let f = 0; f < 5; f++) { pon(Bd, A, FNo, 'bn' + (1 + ((hash(sem + b * 2.1 + f * 5.3) * 1.99) | 0)), s - .5, z + f * PH, .025); pon(Bd, A, FNo, 'vb', s + .7, z + f * PH + 1.5, .025); } }
   /* testeros: el del oriente, con su raya verde y la rejilla arriba */
   if (este) { const c = FEa.L * .66; caj(B, FEa, c - 1.1, c + 1.1, -.05, .45, z - .9, zc + 1, bl, 1); caj(Be, FEa, c - .5, c + .5, .4, .47, z + PH, zc + 1, C.verdeO, 0); pon(Bd, A, FEa, 'lou', c, zc - .6, .49); pon(Bd, A, FEa, 'lou', c, z + 2 * PH + 1.2, .49); }
-  for (let f = 1; f < 5; f++) pon(Bd, A, FWe, 'vb', FWe.L * .5, z + f * PH + 1.5, .025);
+  { const c = FWe.L * .5; caj(B, FWe, c - 1.1, c + 1.1, -.05, .4, z - .9, zc + 1, bl, 1); caj(Be, FWe, c - .5, c + .5, .35, .42, z + PH, zc + 1, C.verdeO, 0); caj(Be, FWe, c - 1.2, c + 1.2, -.05, .5, zc + .98, zc + 1.12, C.verde, 1); for (let f = 1; f < 5; f++) { pon(Bd, A, FWe, 'vb', c, z + f * PH + 1.5, .44); for (const d of [-1, 1]) if (c + d * 2.6 > 1.2 && c + d * 2.6 < FWe.L - 1.2) pon(Bd, A, FWe, 'bn' + (1 + (f + (d > 0)) % 2), c + d * 2.6, z + f * PH, .025); } }
   O.tapa([q(-1, -1), q(1, -1), q(1, 1), q(-1, 1)], null, zT + .2, O.T.losa, 8, cj); for (const u of [-.45, .3]) tanque(O, M, q(u, -.3), zT + .2);
   O.losa(tira(FNo, -.6, L + .6, .02, 1.2), null, .16, O.S.con, 2, null, 4); O.losa(tira(FSu, -.6, L + .6, .02, 1.2), null, .16, O.S.con, 2, null, 4);
   return { FSu, FNo, FEa, FWe };
@@ -488,12 +488,12 @@ export function prepCoomnes() {
   for (const P of W.ways || []) { let n = 0; for (let q = 0; q < P.length; q += 2) if (dentro(P[q], P[q + 1], PERX)) n++; if (n * 2 === P.length) P.park = 1; }
   { const prev = W.sinPretil; W.sinPretil = (x, y) => (prev && prev(x, y)) || (oCalle(x, y) > 2.4 && oCalle(x, y) < 5.4 && tCalle(x, y) > -.02 && tCalle(x, y) < 1.02); }
   const bb = bbox(PERX, 14), m = new Mascara(bb[0], bb[1], bb[2], bb[3], 1.5); m.poli(PERX, .5); m.poli([rj(S_F0, 0), rj(S_F0, 9), rj(S_F1, 11), rj(S_F1, 0)], 0); m.aplica();
-  const enc = COO.encalados = [], lima = { w: 1.2, c: [.93, 1, .5] };
+  const lima = { w: 1.2, c: [.93, 1, .5] };
   /* frente: la franja entre la reja y la calzada, árbol por árbol. Al sur, macollas de palma areca inclinadas; hacia el portón y al norte, los árboles de
      hoja menuda y copa ancha que tapan media fachada; al pie, macollas de duranta. Sale de la vista de calle y de la foto aérea */
   const R = rnd(2695), pone = (p, h, esp, z) => { const x = Math.round(p[0] * 2) / 2, y = Math.round(p[1] * 2) / 2, k = Math.round(x * 2) + '_' + Math.round(y * 2); W.forceTree = W.forceTree || new Map(); if (W.forceTree.has(k)) return; const ci = Math.min(W.ly - 1, (y / 60) | 0) * W.lx + Math.min(W.lx - 1, (x / 60) | 0); (W.cellPT[ci] || (W.cellPT[ci] = [])).push(x, y); W.forceTree.set(k, { sp: 0, h, m3: 1 }); arbol(x, y, h, esp, z === undefined && esp !== 'saman' ? null : { z, ancho: esp === 'saman' ? h * (h > 7.9 ? .86 : 1.02) : 0 }); COO.plantas = (COO.plantas || 0) + 1; };
   for (const [s, e] of [[7.5, 1.15], [16, 1.2], [23.5, 1.1], [31, 1.2]]) for (let k = 0; k < 4; k++) { const a = k * 1.9 + s; pone(rj(s + Math.cos(a) * .75, e + Math.sin(a) * .4), 4.6 + R() * 2.2, 'plumosa'); }
-  for (const [s, e, h] of [[2, 4.4, 6], [27, 4.3, 5.2], [38, 4.4, 5.4], [43.5, 4.5, 6], [49, 4.6, 7], [64.6, 4.9, 9], [70.2, 2.6, 8], [74.6, 2.7, 8.6], [78.6, 2.5, 9], [82.8, 2.7, 8.4], [87.4, 2.4, 9.5]]) { const p = rj(s, Math.min(e, borde(s) - .7)); pone(p, h, 'saman'); enc.push(p); }
+  for (const [s, e, h] of [[2, 4.4, 6], [27, 4.3, 5.2], [38, 4.4, 5.4], [43.5, 4.5, 6], [49, 4.6, 7], [64.6, 4.9, 9], [70.2, 2.6, 8], [74.6, 2.7, 8.6], [78.6, 2.5, 9], [82.8, 2.7, 8.4], [87.4, 2.4, 9.5]]) { const p = rj(s, Math.min(e, borde(s) - .7)); pone(p, h, 'saman'); }
   for (let s = 71.6; s < 87; s += .95) pone(rj(s, 2.7 + (hash(s) - .5) * .9), .5 + hash(s * 3.1) * .35, 'duranta');
   for (let s = 5; s < 51; s += 6.5) pone(rj(s + R(), 4.4), .5 + R() * .3, R() < .5 ? 'duranta' : 'flor');
   /* el monte de la quebrada, detrás de la tapia del sur: en la foto aérea la copa es continua desde el lindero hasta la glorieta */
@@ -601,7 +601,6 @@ export function buildCoomnes() {
     caj(B, F, 0, .18, -.15, .15, zs - .2, zs + 1.56, C.verde, 1); caj(B, F, 2.22, 2.4, -.15, .15, zs - .2, zs + 1.56, C.verde, 1); caj(B, F, 0, 2.4, -.16, .16, zs + 1.45, zs + 1.56, C.verde, 1);
     caj(B, F, -.12, 2.52, .16, 1.05, zs - .3, zs + .28, C.verde, 1); box(O.parts, F.pt(1.2, .6), zs + .27, 2.4, .72, .03, F.d, M.piedra, false); for (const s of [.35, .85, 1.35]) maceta(DT, F.pt(s, .66), zs + .1, 1.15, s * 7);
     box(O.parts, F.pt(1.75, .62), zs + .36, .34, .2, .14, F.d, M.barro); for (const d of [-.13, .13]) cyl(O.parts, F.pt(1.75 + d, .74), zs + .3, .07, .07, .04, M.hierro, 8, false); bola(O, F.pt(1.75, .62), zs + .58, .13, M.mata);
-    for (const p of COO.encalados || []) void p;   /* troncos encalados */
   });
 
   paso('patio norte', () => {
