@@ -546,7 +546,7 @@ export function buildCoomnes() {
     for (let i = 0; i < N; i++) { const sm = (sDe(i) + sDe(i + 1)) / 2, h = (sm > PUERTA[0] - .8 && sm < PEATON[1] + .6) || sm > 71.3 ? .05 : .13;
       Bk.quad(at(i, HWC - .05, h), at(i, HWC + .17, h), at(i + 1, HWC + .17, h), at(i + 1, HWC - .05, h)); Bk.quad(at(i + 1, HWC - .05, -.35), at(i, HWC - .05, -.35), at(i, HWC - .05, h), at(i + 1, HWC - .05, h)); }
     /* asfalto hasta el sardinel: la calzada del mapa se queda corta y asomaba el prado */
-    { const Ba = O.buf(S.asf, false), u = (i, o) => [i / N * LC / 6, o / 6]; for (let i = 0; i < N; i++) Ba.quad(at(i, -HWC + .05, -.025), at(i, HWC - .04, -.025), at(i + 1, HWC - .04, -.025), at(i + 1, -HWC + .05, -.025), [...u(i, 0), ...u(i, 7), ...u(i + 1, 7), ...u(i + 1, 0)]); }
+    { const Ba = O.buf(S.asf, false), v = i => i / N * LC / 6, tr = (i, a, b) => Ba.quad(at(i, a, -.03), at(i, b, -.03), at(i + 1, b, -.03), at(i + 1, a, -.03), [v(i), a / 6, v(i), b / 6, v(i + 1), b / 6, v(i + 1), a / 6]); for (let i = 0; i < N; i++) { tr(i, 2.95, HWC - .04); tr(i, -HWC + .04, -2.95); } }
     /* «DESPACIO» en el carril que baja y los dos pasos de cebra */
     const zc = (x, y) => zCalle(tCalle(x, y)) + .05;
     { const rd = [.1799, .9837], we = [-.9837, .1799], c0 = [5125.6, 5009], q = (a, b) => { const x = c0[0] + rd[0] * a + we[0] * b, y = c0[1] + rd[1] * a + we[1] * b; return [x, y, zc(x, y)]; }; O.buf(M.calco, false, 3).quad(q(2.7, -1.2), q(2.7, 1.2), q(-2.7, 1.2), q(-2.7, -1.2)); }
