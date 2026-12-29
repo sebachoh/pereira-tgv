@@ -100,7 +100,7 @@ export function prepCircunvalar() {
 }
 
 /* ───────── materiales ───────── */
-function materiales() {
+export function materiales() {
   const R = rnd(505), M = {}, DS = THREE.DoubleSide;
   const std = (o, f) => new THREE.MeshStandardMaterial(Object.assign({ roughness: .93, metalness: 0, side: DS }, f ? { polygonOffset: true, polygonOffsetFactor: -f, polygonOffsetUnits: -2 * f } : {}, o));
   const ruido = (c, w, h, n, cols, a) => { for (let k = 0; k < n; k++) { c.fillStyle = cols[(R() * cols.length) | 0]; c.fillRect(R() * w, R() * h, 1 + R() * (a || 4), 1 + R() * (a || 4)); } };
