@@ -545,8 +545,9 @@ export function buildCoomnes() {
     const Bk = O.buf(O.M.hormigon), N = NQ * 4, at = (i, o, dz) => { const f = i / N; return [CN[0] + (CS[0] - CN[0]) * f + WR[0] * o, CN[1] + (CS[1] - CN[1]) * f + WR[1] * o, zCalle(f) + dz]; }, sDe = i => { const p = at(i, HWC, 0); return (p[0] - A0[0]) * FE[0] + (p[1] - A0[1]) * FE[1]; };
     for (let i = 0; i < N; i++) { const sm = (sDe(i) + sDe(i + 1)) / 2, h = (sm > PUERTA[0] - .8 && sm < PEATON[1] + .6) || sm > 71.3 ? .05 : .13;
       Bk.quad(at(i, HWC - .05, h), at(i, HWC + .17, h), at(i + 1, HWC + .17, h), at(i + 1, HWC - .05, h)); Bk.quad(at(i + 1, HWC - .05, -.35), at(i, HWC - .05, -.35), at(i, HWC - .05, h), at(i + 1, HWC - .05, h)); }
-    /* asfalto hasta el sardinel: la calzada del mapa se queda corta y asomaba el prado */
-    { const mA = S.asf.clone(); mA.polygonOffset = false; const Ba = O.buf(mA, false), v = i => i / N * LC / 6, tr = (i, a, b) => Ba.quad(at(i, a, -.035), at(i, b, -.035), at(i + 1, b, -.035), at(i + 1, a, -.035), [v(i), a / 6, v(i), b / 6, v(i + 1), b / 6, v(i + 1), a / 6]); for (let i = 0; i < N; i++) { tr(i, 1.2, HWC - .04); tr(i, -HWC + .04, -1.2); } }
+    /* la calzada del mapa se queda corta del sardinel y baila de cota: se cubre entera, con su raya amarilla partida y las blancas de borde */
+    { const mA = S.asf.clone(); mA.color.setScalar(.62); const mY = M.cebra.clone(); mY.color.set(0xd9a92c); const Ba = O.buf(mA, false), By = O.buf(mY, false, 3), Bw = O.buf(M.cebra, false, 3), v = i => i / N * LC / 6, tr = (B, i, i1, a, b, dz) => B.quad(at(i, a, dz), at(i, b, dz), at(i1, b, dz), at(i1, a, dz), [v(i), a / 6, v(i), b / 6, v(i1), b / 6, v(i1), a / 6]);
+      for (let i = 0; i < N; i++) { tr(Ba, i, i + 1, -HWC + .04, HWC - .04, -.02); for (const o of [-3.2, 3.1]) tr(Bw, i, i + 1, o, o + .1, .02); const f = (i + .5) / N; if (i % 3 === 0 && Math.abs(f - .689) > .045 && Math.abs(f - .878) > .045) tr(By, i, i + 1, -.06, .06, .02); } }
     /* «DESPACIO» en el carril que baja y los dos pasos de cebra */
     const zc = (x, y) => zCalle(tCalle(x, y)) + .05;
     { const rd = [.1799, .9837], we = [-.9837, .1799], c0 = [5125.6, 5009], q = (a, b) => { const x = c0[0] + rd[0] * a + we[0] * b, y = c0[1] + rd[1] * a + we[1] * b; return [x, y, zc(x, y)]; }; O.buf(M.calco, false, 3).quad(q(2.7, -1.2), q(2.7, 1.2), q(-2.7, 1.2), q(-2.7, -1.2)); }
