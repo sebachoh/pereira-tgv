@@ -240,10 +240,13 @@ export const PROPIO = { a: [0, 0], tx: 1, ty: 0, nx: 0, ny: -1 };
    anden (ancho máximo del andén, 3,3 m si no se dice) · escalones (los edificios de frente partido llevan fachada en cada tramo) · postes (+1 costado norte, −1 sur, 0 sin postes), posteCol, hilos, sinPoste(s) y corte [s que
    ningún cable cruza] · farola (+1: las farolas del juego van al costado derecho según crece s) y hwFarola · dens(cuadra, costado), libre(s, costado),
    taxi(cuadra), camion(cuadra), motos [por cuadra] · caja (dónde buscar las bocacalles) · y los ganchos antes(ctx), prep(ctx), calcos(ctx),
-   carros(ctx, lista) y piezas(ctx) para lo que solo tiene esa calle. */
+   carros(ctx, lista) y piezas(ctx) para lo que solo tiene esa calle · salta(lote) (los edificios que son de otra calle), tapa (cuánto más atrás
+   ha de quedar un muro para que otro lo tape, 2,5 m), sinEsquina [bocacalles sin remate de andén: las pavimenta otro módulo],
+   paramento [[costado, s0, s1, desvío]…] (hasta dónde va el andén donde el mapa no trae edificios), tono (claridad
+   de la calzada: .5, asfalto) y lienzo [ancho, alto] del lienzo de fachadas. */
 export function calle(cfg) {
   const C = { id: cfg.id, ready: false, listo: false, group: null, lotes: [], L: 0, cruces: cfg.cruces.slice(), n: 0, tri: 0, carros: 0, postes: 0, motos: 0, esquinas: 0 };
-  const HW = cfg.HW, BOCA = cfg.BOCA || 3.15, S0 = cfg.S0, S1 = cfg.S1, AND = cfg.anden || 3.3, FM = HW + AND + .1, SEM = cfg.semilla || 0, SENT = cfg.sentido || 1, LP = cfg.postes === undefined ? 1 : cfg.postes, TABLA = cfg.tabla || [], ESP = cfg.esp || {};
+  const HW = cfg.HW, BOCA = cfg.BOCA || 3.15, S0 = cfg.S0, S1 = cfg.S1, AND = cfg.anden || 3.3, FM = HW + AND + .1, SEM = cfg.semilla || 0, SENT = cfg.sentido || 1, LZ = cfg.lienzo || [4096, 2048], LP = cfg.postes === undefined ? 1 : cfg.postes, TABLA = cfg.tabla || [], ESP = cfg.esp || {};
   let AX = null, AD = null, BB = null, VIAS = null;
 
   /* el eje: s crece a lo largo; o > 0 es el costado izquierdo según se avanza (el norte, en las carreras que van hacia el oriente) */
@@ -278,10 +281,10 @@ export function calle(cfg) {
       const P = ringOf(b).P, n = P.length, E = []; let best = null;
       for (let k = 0; k < n; k++) { const p = P[k], q = P[(k + 1) % n], len = Math.hypot(q[0] - p[0], q[1] - p[1]); if (len < 1.5) continue; const a = st(p[0], p[1]), e = st(q[0], q[1]); if (Math.abs(a[0] - e[0]) / len < .8 || a[1] * e[1] <= 0) continue;
         const off = (Math.abs(a[1]) + Math.abs(e[1])) / 2, m = { b, k, s0: Math.min(a[0], e[0]), s1: Math.max(a[0], e[0]), off, sd: a[1] > 0 ? 1 : -1 }; E.push(m); if (!best || off < best.off) best = m; }
-      if (!best || best.off > HW + 10) continue; L.push(best);
+      if (!best || best.off > HW + 10 || (cfg.salta && cfg.salta(best))) continue; L.push(best);
       /* frente en escalón: los demás muros del edificio que dan a la calle sin taparse unos a otros */
       if (cfg.escalones) { const ya = [best]; E.sort((p, q) => p.off - q.off); for (const m of E) if (m !== best && m.sd === best.sd && m.s1 - m.s0 >= 2.4 && m.off <= best.off + 2.6 && !ya.some(y => Math.min(m.s1, y.s1) - Math.max(m.s0, y.s0) > 1)) { m.esc = 1; ya.push(m); L.push(m); } } }
-    for (const l of L) { let cov = 0; for (const m of L) if (m !== l && m.sd === l.sd && (l.esc ? m.b !== l.b && m.off < l.off - 1 : m.off < l.off - 2.5)) cov += Math.max(0, Math.min(l.s1, m.s1) - Math.max(l.s0, m.s0)); l.front = cov <= (l.esc ? .5 : .6) * (l.s1 - l.s0); }
+    for (const l of L) { let cov = 0; for (const m of L) if (m !== l && m.sd === l.sd && (l.esc ? m.b !== l.b && m.off < l.off - 1 : m.off < l.off - (cfg.tapa || 2.5))) cov += Math.max(0, Math.min(l.s1, m.s1) - Math.max(l.s0, m.s0)); l.front = cov <= (l.esc ? .5 : .6) * (l.s1 - l.s0); }
     return L.filter(l => l.front).sort((p, q) => q.sd - p.sd || p.s0 - q.s0);
   }
   /* lo que no se vio en las fotos: un surtido del barrio, sembrado por lote; cfg.comercio dice dónde hay más locales */
@@ -352,13 +355,14 @@ export function calle(cfg) {
     }
     /* 2. el paramento: hasta dónde llega el andén en cada punto (cada medio metro), y con qué baldosa */
     const NF = Math.ceil((S1 - S0) / .5) + 1, FN = new Float32Array(NF).fill(NaN), FS = new Float32Array(NF).fill(NaN), TN = new Uint8Array(NF), TS = new Uint8Array(NF);
+    for (const [sd, a, b, o] of cfg.paramento || []) for (let i = Math.max(0, Math.ceil((a - S0) / .5)); i <= Math.min(NF - 1, Math.floor((b - S0) / .5)); i++) (sd > 0 ? FN : FS)[i] = clamp(o, HW + 1.2, HW + AND);
     for (const l of L) { const A = l.sd > 0 ? FN : FS, T = l.sd > 0 ? TN : TS, sp = (l.sp.multi ? l.sp.multi[0][2] : l.sp); for (let i = Math.max(0, Math.ceil((l.s0 - S0) / .5)); i <= Math.min(NF - 1, Math.floor((l.s1 - S0) / .5)); i++) { A[i] = clamp(l.off, HW + 1.2, HW + AND); T[i] = sp.and || 0; } }
     for (const A of [FN, FS]) { let last = -1; for (let i = 0; i < NF; i++) if (!isNaN(A[i])) { if (last < 0) for (let k = 0; k < i; k++) A[k] = A[i]; else for (let k = last + 1; k < i; k++) A[k] = lerp(A[last], A[i], (k - last) / (i - last)); last = i; } for (let k = last + 1; k < NF; k++) A[k] = last >= 0 ? A[last] : HW + AND - .7; }
     const Fd = (sd, s) => { const A = sd > 0 ? FN : FS, x = clamp((s - S0) / .5, 0, NF - 1.001), i = x | 0; return lerp(A[i], A[i + 1], x - i); }, Td = (sd, s) => (sd > 0 ? TN : TS)[clamp(Math.round((s - S0) / .5), 0, NF - 1)];
     /* 3. calzada: losas de 4 × 3,5 m, de sardinel a sardinel */
     const NC = Math.round(HW), WC = 2 * HW / NC;
     for (let i = Math.floor(S0 / 1.75); i * 1.75 < S1; i++) { const sa = Math.max(S0, i * 1.75), sb = Math.min(S1, (i + 1) * 1.75); if (sb - sa < .05) continue;
-      for (let j = 0; j < NC; j++) { const o = -HW + j * WC, k = .84 + hash2(Math.floor(i / 2) * 1.7, o < 0 ? 3 : 9) * .16, c = [k, k, k * .99], va = sa / 3.5, vb = sb / 3.5, ua = j * WC / 4, ub = (j + 1) * WC / 4; BC.quad(p3(sa, o, ZC), p3(sb, o, ZC), p3(sb, o + WC, ZC), p3(sa, o + WC, ZC), [ua, va, ua, vb, ub, vb, ub, va], c); } }
+      for (let j = 0; j < NC; j++) { const o = -HW + j * WC, k = (.84 + hash2(Math.floor(i / 2) * 1.7, o < 0 ? 3 : 9) * .16) * (cfg.tono || 1), c = [k, k, k * .99], va = sa / 3.5, vb = sb / 3.5, ua = j * WC / 4, ub = (j + 1) * WC / 4; BC.quad(p3(sa, o, ZC), p3(sb, o, ZC), p3(sb, o + WC, ZC), p3(sa, o + WC, ZC), [ua, va, ua, vb, ub, vb, ub, va], c); } }
     /* 4. andenes, sardineles y remates de esquina */
     const segs = []; for (let k = 0; k < CC.length - 1; k++) segs.push([CC[k] + BOCA, CC[k + 1] - BOCA]);
     const sub = t => [(t % 2) * .5, t < 2 ? .5 : 0], E = .006;
@@ -379,7 +383,7 @@ export function calle(cfg) {
     { const EXT = CC.map(() => ({ 1: 99, [-1]: 99 })), cara = (a, b, c, d, uv, col) => { if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) >= 0) BP.quad(a, b, c, d, uv, col); else BP.quad(b, a, d, c, [uv[2], uv[3], uv[0], uv[1], uv[6], uv[7], uv[4], uv[5]], col); };
       W.roads.forEach(r => { if (r.cls > 2 || !C.otros || !C.otros.has(r.P)) return; const Q = r.P; for (let k = r.a + 1; k <= r.b; k++) { const x0 = Q[k * 2 - 2], y0 = Q[k * 2 - 1], x1 = Q[k * 2], y1 = Q[k * 2 + 1], m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 10)); let ax = x0, ay = y0;
         for (let q = 1; q <= m; q++) { const bx = lerp(x0, x1, q / m), by = lerp(y0, y1, q / m); if (en(ax, ay, 60) && !enTramo(ax, ay, bx, by)) { const a = st(ax, ay), b = st(bx, by); if (a[1] * b[1] > 0) CC.forEach((c, i) => { if (Math.abs(a[0] - c) < 7 && Math.abs(b[0] - c) < 7) { const sd = a[1] > 0 ? 1 : -1; EXT[i][sd] = Math.min(EXT[i][sd], Math.abs(a[1]), Math.abs(b[1])); } }); } ax = bx; ay = by; } } });
-      CC.forEach((sc, i) => { for (const sd of [1, -1]) for (const f of i < CC.length - 1 || cfg.pasa ? [-1, 1] : [-1]) { if (EXT[i][sd] > 40) continue; const sA = sc + f * BOCA, wd = clamp((PAR[i + '_' + sd + '_' + f] || BOCA + 1.9) - BOCA, 1.6, 5.5), sB = sA + f * wd, o0 = Fd(sd, sA) - .02, o1 = Math.min(EXT[i][sd], 20) + .4, gris = [.86, .86, .84]; if (o1 - o0 < .5) continue; C.esquinas++;
+      CC.forEach((sc, i) => { for (const sd of [1, -1]) for (const f of i < CC.length - 1 || cfg.pasa ? [-1, 1] : [-1]) { if (EXT[i][sd] > 40 || (cfg.sinEsquina && cfg.sinEsquina.includes(i))) continue; const sA = sc + f * BOCA, wd = clamp((PAR[i + '_' + sd + '_' + f] || BOCA + 1.9) - BOCA, 1.6, 5.5), sB = sA + f * wd, o0 = Fd(sd, sA) - .02, o1 = Math.min(EXT[i][sd], 20) + .4, gris = [.86, .86, .84]; if (o1 - o0 < .5) continue; C.esquinas++;
         for (let o = o0; o < o1 - .01; o += 1.2) { const ob = Math.min(o1, o + 1.2), vv = .5 + E + (ob - o) / 1.2 * (.5 - 2 * E);
           for (let u = 0; u < wd - .01; u += 1.2) { const ub = Math.min(wd, u + 1.2), uu = E + (ub - u) / 1.2 * (.5 - 2 * E); cara(p3(sA + f * u, sd * o, ZA), p3(sA + f * ub, sd * o, ZA), p3(sA + f * ub, sd * ob, ZA), p3(sA + f * u, sd * ob, ZA), [E, .5 + E, uu, .5 + E, uu, vv, E, vv], [.93, .93, .91]); }
           BP.quad(p3(sA, sd * o, .02), p3(sA, sd * ob, .02), p3(sA, sd * ob, ZA), p3(sA, sd * o, ZA), [E, .5 + E, .1, .5 + E, .1, .55, E, .55], gris); }
@@ -423,7 +427,7 @@ export function calle(cfg) {
     /* 8. lo que solo tiene esta calle */
     if (cfg.piezas) cfg.piezas(ctx);
     /* 9. los dos lienzos de fachadas y las mallas */
-    const AT = [atlas(QN, 4096, 2048), atlas(QS, 4096, 2048)]; for (const a of AT) grp.add(a.mesh);
+    const AT = [atlas(QN, ...LZ), atlas(QS, ...LZ)]; for (const a of AT) grp.add(a.mesh);
     if (hilo.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(hilo, 3)); wg.computeBoundingSphere(); const ln = new THREE.LineSegments(wg, PROPS.mWire); ln.matrixAutoUpdate = false; grp.add(ln); }
     const add = (B, m, cast, ord, name) => { const me = B.mesh(m, cast, ord); if (me) { me.name = name; grp.add(me); C.tri += B.i.length / 3; } };
     add(BC, mCalz, false, 1, 'calzada'); add(BP, mPiso, false, 2, 'andenes'); add(BK, mCalco, false, 3, 'calcos'); add(BL, mLiso, true, 0, 'relieve'); add(BM, mMalla, false, 0, 'malla'); if (BG.i.length) add(BG, una('mPrado', () => new THREE.MeshStandardMaterial(Object.assign({ map: texPrado(), vertexColors: true, roughness: 1, side: DS }, off(2)))), false, 2, 'prado');
