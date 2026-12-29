@@ -14,7 +14,7 @@
      crema de dos plantas; la planta de cada hangar y bodega, el hangar de cubierta azul y los bomberos.
    Aproximado: el despiece de las fachadas y los colores exactos, el interior (no se ve), la forma de la cubierta entre
    las cotas medidas, el campo de paneles solares, el rótulo de la fachada, la altura de hangares y bodegas (el IGAC no
-   la da bien), las letras PEREIRA de la glorieta, la planta de combustible, los carros de los parqueaderos, el número
+   la da bien), la planta de combustible, los carros de los parqueaderos, el número
    y sitio de las torres de alumbrado y de los faroles, y el andén a ras de suelo de los dos extremos de la terminal (el
    andén alto de salidas solo existe donde el viaducto se arrima al edificio, entre las abscisas 1 198 y 1 334). */
 import * as THREE from 'three';
@@ -263,11 +263,6 @@ export function buildEdif(g, ctx) {
   { const zg = suelo(...so(645, 112)); for (const s of [632, 645, 658]) { const p = so(s, 113); cyl(O.parts, p, zg - .3, 4.2, 4.2, 7.6, O.M.blanco, 20); cyl(O.parts, p, zg + 7.3, 4.2, .4, .9, O.M.blanco, 20); }
     for (const [a, b] of [[[622, 105], [668, 105]], [[668, 105], [668, 121]], [[668, 121], [622, 121]], [[622, 121], [622, 105]]]) Bc.quad(P3(a[0], a[1], zg - .5), P3(b[0], b[1], zg - .5), P3(b[0], b[1], zg + .9), P3(a[0], a[1], zg + .9), null, CONC);
     cajon(Bc, 676, 690, 104, 112, zg - .3, zg + 3.2, PAN, { ct: C(0x9aa3aa) }); for (const s of [680, 686]) cyl(O.parts, so(s, 117), zg, 1.2, 1.2, 2.4, O.M.blanco, 12); }
-
-  /* ═════ letras de la glorieta ═════ */
-  { const c = GLORIETA, zg = suelo(c[0], c[1]), n = [-.86, .5], t = [-n[1], n[0]], q = (a, b, z) => [c[0] + t[0] * a + n[0] * b, c[1] + t[1] * a + n[1] * b, z];
-    Bc.quad(q(-9.5, -.5, zg - .3), q(9.5, -.5, zg - .3), q(9.5, -.5, zg + .5), q(-9.5, -.5, zg + .5), null, CONC); Bc.quad(q(9.5, .5, zg - .3), q(-9.5, .5, zg - .3), q(-9.5, .5, zg + .5), q(9.5, .5, zg + .5), null, CONC); Bc.quad(q(-9.5, -.5, zg + .5), q(9.5, -.5, zg + .5), q(9.5, .5, zg + .5), q(-9.5, .5, zg + .5), null, CONC);
-    for (const b of [0, .22]) Bt.quad(q(-9, b, zg + .5), q(9, b, zg + .5), q(9, b, zg + 3.1), q(-9, b, zg + 3.1), [0, .44, 1, .44, 1, 1, 0, 1]); }
 
   /* ═════ parqueaderos: asfalto ancho bajo cada calle y carros a los dos lados ═════ */
   { const Ba = O.bs(O.S.asf), Br = O.buf(M.col, false); let nc = 0;
