@@ -18,6 +18,9 @@
    Sin vistas de calle. Se intentó contrastar el módulo con Street View (diciembre de 2026) y no se pudo: desde el entorno de trabajo
    las imágenes del coche de Google no cargan en este corredor y no hay fotoesferas de usuarios. Todo lo que arriba figura como
    estimado (pilas, canto, barreras, isla, sección, mobiliario, la isleta de la torre del Megacable) sigue estimado.
+   Después, con capturas de Street View de la glorieta (abril de 2024, enero y febrero de 2026) se corrigió lo que se ve desde la calle: baranda
+   amarilla de tubos en vez de barrera de concreto, vigas con mural turquesa de guacamayas, pilas redondas forradas en ladrillo rojizo, muros de
+   bloque gris con franja amarilla, sardinel de la isla gris con tramos amarillos, palmas pequeñas y matas de hoja larga. Las medidas de todo eso son a ojo.
 
    El relieve del juego mezclaba aquí los dos pisos (la malla es de 30 m y sus correcciones llevaban cotas del tablero): padCalle14 pone
    el suelo de verdad con una explanada a lo largo del eje —la rasante medida y, en el intercambiador, el piso de abajo— que vuelve al
@@ -41,7 +44,7 @@ export const C14 = { ready: false, listo: false, L: 0, tri: 0, bocas: [], vias: 
 const S0 = 2, ZC = .15, ZA = .33, BORD = .16, ANDEN = 3, MARGEN = 12.5, TALUD = 10, RADIO = 2.2;
 const { sN, sEN, sES, sS } = PUENTE;                 /* junta norte, estribos y junta sur del puente */
 const Z0 = sN - 42, Z1 = sS + 52;                     /* la zona del intercambiador: sin andenes pegados a la calzada */
-const BARR = .42, HBARR = .86, CANTO = 1.55;          /* barrera del puente y canto del tablero */
+const BARR = .42, HBARR = .26, CANTO = 1.55;          /* bordillo del puente (encima va la baranda amarilla de tubos) y canto del tablero */
 const RI = GLORIETA.r - 4.4, RO = GLORIETA.r + 4.6;   /* el anillo: borde de la isla y borde exterior */
 const HWR = { no: 3.2, nb: 3, ne: 3.5, ne2: 3, se: 3.5, so: 3.2 }, PISO = ['no', 'nb', 'ne', 'ne2', 'se', 'so'];
 const LLEG = [['bs', 'be', 5], ['cs', 'ce', 3.5]];     /* llegadas: sale, entra y medio ancho de cada calzada en el mapa del juego */
@@ -163,6 +166,13 @@ function materiales() {
   M.pint = std({ vertexColors: true, roughness: .78, map: rep(tex(128, 128, (c, w, h) => { c.fillStyle = '#f4f4f0'; c.fillRect(0, 0, w, h); ruido(c, w, h, 900, ['rgba(60,60,60,.16)', 'rgba(255,255,255,.2)'], 5); })) }, 3.2);
   M.galv = std({ color: 0x8e9396, roughness: .5, metalness: .55 }); M.negro = std({ color: 0x1d1f21, roughness: .55, metalness: .2 }); M.amar = std({ color: 0xe0b526, roughness: .7 });
   M.pintura = std({ vertexColors: true, roughness: .42, metalness: .3 });
+  /* el mural de las vigas del puente (Street View, abril de 2024 y enero de 2026): formas geométricas turquesa, azul, blanco y amarillo, con guacamayas */
+  M.mural = std({ roughness: .8, map: rep(tex(512, 128, (c, w, h) => { const R = rnd(77); c.fillStyle = '#2f9fb0'; c.fillRect(0, 0, w, h); const P = ['#1f6f9c', '#57c2c8', '#e8eef0', '#17557f', '#8fd6d2', '#f0c63a', '#2a86a8'];
+    for (let k = 0; k < 70; k++) { c.fillStyle = P[(R() * P.length) | 0]; c.beginPath(); const x = R() * w, y = R() * h; c.moveTo(x, y); for (let i = 0; i < 3 + ((R() * 3) | 0); i++) c.lineTo(x + (R() - .5) * 90, y + (R() - .5) * 70); c.closePath(); c.fill(); }
+    for (let k = 0; k < 5; k++) { const x = 40 + k * 100 + R() * 30, y = 40 + R() * 50; c.fillStyle = '#d8312a'; c.beginPath(); c.ellipse(x, y, 16, 7, -.3, 0, 6.3); c.fill(); c.fillStyle = '#f0c63a'; c.beginPath(); c.ellipse(x + 6, y + 3, 10, 4, .5, 0, 6.3); c.fill(); c.fillStyle = '#1f4fa8'; c.beginPath(); c.ellipse(x + 15, y + 7, 12, 3, .6, 0, 6.3); c.fill(); }
+    ruido(c, w, h, 2500, ['rgba(30,40,45,.12)', 'rgba(255,255,255,.07)']); })) });
+  /* las pilas: columnas redondas forradas en ladrillo rojizo; y el muro de las rampas, de bloque gris texturado */
+  M.ladr = std({ roughness: .92, map: rep(tex(128, 128, (c, w, h) => { c.fillStyle = '#a2604a'; c.fillRect(0, 0, w, h); ruido(c, w, h, 2200, ['rgba(60,30,20,.2)', 'rgba(220,160,130,.14)']); c.fillStyle = 'rgba(70,60,52,.55)'; for (let y = 0; y < h; y += 16) { c.fillRect(0, y, w, 2); for (let x = (y / 16 & 1) * 16; x < w; x += 32) c.fillRect(x, y, 2, 16); } })) });
   return M;
 }
 
@@ -170,8 +180,8 @@ function materiales() {
 export function buildCalle14() {
   if (!C14.listo || C14.ready) return;
   const O = new Obra('calle14'), R = rnd(1492), M = materiales(), B = C14.bocas;
-  const Ba = O.buf(M.asf, false, 2), Bc = O.buf(M.con, false, 2), Bm = O.buf(M.muro, true, 0), Bv = O.buf(M.pas, false, 2), Bp = O.buf(M.pint, false, 3);
-  const BLA = C('#ecece6'), AMA = C('#e3b21c'), GRIS = C('#cfcdc5'), SARD = C('#e0b526'), LOSA = C('#d6d3c9'), MURO = C('#d9d6cc'), OSC = C('#8d8a82'), JUNTA = C('#2a2a2c'), FONDO = C('#8f8f92');
+  const Ba = O.buf(M.asf, false, 2), Bc = O.buf(M.con, false, 2), Bm = O.buf(M.muro, true, 0), Bv = O.buf(M.pas, false, 2), Bp = O.buf(M.pint, false, 3), Bmu = O.buf(M.mural, true, 0);
+  const BLA = C('#ecece6'), AMA = C('#e3b21c'), GRIS = C('#cfcdc5'), SARD = C('#e0b526'), LOSA = C('#d6d3c9'), MURO = C('#d9d6cc'), BLOQ = C('#a9a9a6'), OSC = C('#8d8a82'), JUNTA = C('#2a2a2c'), FONDO = C('#8f8f92');
   const P3 = (s, o, z) => { const p = pt(s, o); return [p[0], p[1], z]; }, med = s => (oW(s) + oE(s)) / 2;
   /* banda horizontal entre los desvíos a y b (a < b), a la cota de la rasante más dz */
   const banda = (Bf, s0, s1, a0, a1, b0, b1, dz, t, col) => { if (b0 - a0 < .01 && b1 - a1 < .01) return; const z0 = zR(s0) + dz, z1 = zR(s1) + dz; Bf.quad(P3(s0, a0, z0), P3(s1, a1, z1), P3(s1, b1, z1), P3(s0, b0, z0), [a0 / t, s0 / t, a1 / t, s1 / t, b1 / t, s1 / t, b0 / t, s0 / t], col); };
@@ -202,8 +212,11 @@ export function buildCalle14() {
         cara(Bm, -sd, s0, s1, i0, i1, z0 + ZC - .02, z1 + ZC - .02, z0 + HBARR, z1 + HBARR, MURO); cara(Bm, sd, s0, s1, k0, k1, z0, z1, z0 + HBARR, z1 + HBARR, MURO);
         banda(Bm, s0, s1, Math.min(i0, k0), Math.min(i1, k1), Math.max(i0, k0), Math.max(i1, k1), HBARR, 3, MURO);
         /* debajo: el canto del tablero en el vano; en las rampas, el muro hasta el suelo */
-        if (vano) cara(Bm, sd, s0, s1, k0, k1, z0 - CANTO, z1 - CANTO, z0, z1, OSC);
-        else if (alto(s0) > .05 || alto(s1) > .05) cara(Bm, sd, s0, s1, k0, k1, zG(s0) - .6, zG(s1) - .6, z0, z1, MURO); }
+        if (vano) cara(Bmu, sd, s0, s1, k0, k1, z0 - CANTO, z1 - CANTO, z0, z1, null, CANTO);
+        else if (alto(s0) > .05 || alto(s1) > .05) { const f0 = Math.min(z0, zG(s0) + .45), f1 = Math.min(z1, zG(s1) + .45); cara(Bm, sd, s0, s1, k0, k1, zG(s0) - .6, zG(s1) - .6, f0, f1, AMA); cara(Bm, sd, s0, s1, k0, k1, f0, f1, z0, z1, BLOQ); }   /* bloque gris con franja amarilla abajo */
+        /* la baranda amarilla: tres tubos corridos y un poste en cuña cada tramo */
+        { const o0 = (i0 + k0) / 2, o1 = (i1 + k1) / 2, a = pt(s0, o0), b = pt(s1, o1); for (const hh of [.5, .82, 1.14]) beam(O.parts, [a[0], a[1], z0 + HBARR + hh - .26], [b[0], b[1], z1 + HBARR + hh - .26], .07, .07, M.amar, false);
+          const n = Math.max(1, Math.round((s1 - s0) / 2.6)); for (let i = 0; i < n; i++) { const f = i / n, q = pt(lerp(s0, s1, f), lerp(o0, o1, f)); box(O.parts, q, lerp(z0, z1, f) + HBARR - .02, .14, .2, .95, [0, 1], M.amar, false); } } }
       if (vano) { const zz0 = z0 - CANTO, zz1 = z1 - CANTO; Bm.quad(P3(s0, w0, zz0), P3(s0, e0, zz0), P3(s1, e1, zz1), P3(s1, w1, zz1), [w0 / 3, s0 / 3, e0 / 3, s0 / 3, e1 / 3, s1 / 3, w1 / 3, s1 / 3], OSC); }
       continue;
     }
@@ -248,8 +261,8 @@ export function buildCalle14() {
   const corona = (Bf, r0, r1, dz, t, col, salta) => { for (let k = 0; k < NA; k++) { if (salta && salta(k)) continue; const a0 = k / NA * 6.2832, a1 = (k + 1) / NA * 6.2832; Bf.quad(pol(r0, a0, dz), pol(r1, a0, dz), pol(r1, a1, dz), pol(r0, a1, dz), [r0 / t, a0 * r1 / t, r1 / t, a0 * r1 / t, r1 / t, a1 * r1 / t, r0 / t, a1 * r1 / t], col); } };
   corona(Ba, RI, GLORIETA.r, ZC, 12); corona(Ba, GLORIETA.r, RO + .6, ZC, 12);
   corona(Bp, RI + .3, RI + .42, ZPI, 2, BLA); corona(Bp, GLORIETA.r - .06, GLORIETA.r + .06, ZPI, 2, BLA, k => k % 3 === 2);
-  for (let k = 0; k < NA; k++) { const a0 = k / NA * 6.2832, a1 = (k + 1) / NA * 6.2832, A0 = pol(RI, a0, 0), A1 = pol(RI, a1, 0); Bc.quad([A0[0], A0[1], A0[2] + ZC - .03], [A1[0], A1[1], A1[2] + ZC - .03], [A1[0], A1[1], A1[2] + ZA + .05], [A0[0], A0[1], A0[2] + ZA + .05], null, SARD); }
-  corona(Bc, RI - .3, RI, ZA + .05, 3, SARD); for (const [r0, r1] of [[RI - 5, RI - .3], [RI - 10.5, RI - 5], [.01, RI - 10.5]]) corona(Bv, r0, r1, ZA + .02, 4);
+  for (let k = 0; k < NA; k++) { const a0 = k / NA * 6.2832, a1 = (k + 1) / NA * 6.2832, A0 = pol(RI, a0, 0), A1 = pol(RI, a1, 0); Bc.quad([A0[0], A0[1], A0[2] + ZC - .03], [A1[0], A1[1], A1[2] + ZC - .03], [A1[0], A1[1], A1[2] + ZA + .05], [A0[0], A0[1], A0[2] + ZA + .05], null, k % 4 === 0 ? SARD : GRIS); }
+  corona(Bc, RI - .3, RI, ZA + .05, 3, GRIS); corona(Bc, RI - .3, RI, ZA + .055, 3, SARD, k => k % 4 !== 0); for (const [r0, r1] of [[RI - 5, RI - .3], [RI - 10.5, RI - 5], [.01, RI - 10.5]]) corona(Bv, r0, r1, ZA + .02, 4);
 
   /* 5. los ramales: cintas de asfalto sobre el piso de abajo, que no se meten bajo los muros de las rampas */
   const fuera = p => { const q = st(p[0], p[1], 30); if (!q || q[0] <= sN - 3 || q[0] >= sS + 3) return p; const w = oW(q[0]) - .12, e = oE(q[0]) + .12; if (q[1] <= w || q[1] >= e) return p; return pt(q[0], q[1] < (w + e) / 2 ? w : e); };
@@ -286,7 +299,7 @@ export function buildCalle14() {
 
   /* 7. el puente por debajo: dos filas de pilas en la isla, con su dintel */
   for (const s of [(sEN + sES) / 2 - 9, (sEN + sES) / 2 + 9]) { const q = at(s), zt = zR(s) - CANTO, w = oW(s), e = oE(s);
-    for (const f of [.14, .5, .86]) { const p = pt(s, lerp(w, e, f)), g = gt(p[0], p[1]); cyl(O.parts, p, g - .4, .55, .55, zt - .9 - g + .4, O.M.hormigon, 14); }
+    for (const f of [.14, .5, .86]) { const p = pt(s, lerp(w, e, f)), g = gt(p[0], p[1]); cyl(O.parts, p, g - .4, .6, .6, zt - .9 - g + .4, M.ladr, 16); }
     const a = pt(s, w + .5), b = pt(s, e - .5); beam(O.parts, [a[0], a[1], zt - .45], [b[0], b[1], zt - .45], 1.5, .9, O.M.hormigon); }
 
   /* 8. el alumbrado del puente y sus rampas: báculos al tresbolillo sobre las barreras; y cuatro en torno al anillo */
@@ -304,6 +317,10 @@ export function buildCalle14() {
   /* la hilera del costado oriental entre la quebrada y la calle 17 bis, que se ve en la foto aérea (posiciones estimadas) */
   for (let s = 500; s < 905; s += 11 + R() * 5) { if (dBoca(s, 1) < RADIO + 2) continue; const p = pt(s, oE(s) + ANDEN + 1.6 + R() * 1.2); planta(p[0], p[1]); }
   for (let k = 0; k < 9; k++) { const a = k * 2.4 + .5, r = 4 + hash(k * 3.7) * (RI - 7), x = GX + Math.cos(a) * r, y = GY + Math.sin(a) * r, q = st(x, y, 30); if (q && q[1] > oW(q[0]) - 1.5 && q[1] < oE(q[0]) + 1.5) continue; arbol(x, y, 1.6 + hash(k) * 1.2, 'arbusto', { z: gt(x, y) + ZA }); }
+  /* la isla según Street View (abril de 2024, enero de 2026): palmas pequeñas en grupos y un borde de matas de hoja larga junto al sardinel */
+  const libre = (x, y) => { const q = st(x, y, 30); return !(q && q[1] > oW(q[0]) - 2 && q[1] < oE(q[0]) + 2); };
+  for (let k = 0; k < 7; k++) { const a = k * .9 + .25, r = RI - 3.2 - hash(k * 5.1) * 3, x = GX + Math.cos(a) * r, y = GY + Math.sin(a) * r; if (libre(x, y)) arbol(x, y, 3.6 + hash(k * 2.3) * 1.8, 'plumosa', { z: gt(x, y) + ZA }); }
+  for (let k = 0; k < 40; k++) { const a = k / 40 * 6.2832, r = RI - 1.1 - hash(k * 1.7) * .5, x = GX + Math.cos(a) * r, y = GY + Math.sin(a) * r; if (libre(x, y)) arbol(x, y, .8 + hash(k * 3.1) * .4, 'mata', { z: gt(x, y) + ZA }); }
 
   /* 10. los carros, quietos: dos carriles bajan hacia la UTP (occidente) y dos suben hacia el centro; y unos cuantos en el anillo */
   M.pintura.vertexColors = true; const color = () => (R() < .2 ? 7 : (R() * 7) | 0);
