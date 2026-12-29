@@ -7,7 +7,10 @@ En la carpeta de trabajo (fuera del repo) se guarda lo que se baja; lo que ya es
   · capa8.json … capa19.json: la cartografía 1:1.000 del IGAC (Pereira, Dosquebradas y La Virginia), por recuadro y con cotas
     (returnZ): Via (8), Cerca (10), Muro (11), Construccion_R (13), Zona_Dura (14), Deposito_Agua_R (16), Piscina (17) e Isla (19).
     El servidor del IGAC responde despacio y a veces con un 503: se reintenta.
-  · rel9591728.json: la pista atlética en OpenStreetMap (relación 9591728, leisure=track), por la API de openstreetmap.org.
+  · rel9591728.json: la pista (un patinódromo) en OpenStreetMap (relación 9591728, leisure=track), por la API de openstreetmap.org.
+  · barrio.json y capa8b.json, capa13b.json: el barrio de alrededor (las manzanas al occidente de la carrera 24 y las de los
+    bordes norte y sur): las plantas de sus casas en OpenStreetMap (map.json del recuadro BARRIO) y, del IGAC, las cubiertas por
+    manzana (Construccion_R) y los bordes de calle (Via) de ese mismo recuadro, para sacar los pisos de cada casa.
 
 Salida: src/gfx/lagopraderadata.js, en coordenadas del juego (x al este, y al norte, en metros) y con las cotas del IGAC (z, metros
 sobre el nivel del mar, sin retocar):
@@ -18,6 +21,8 @@ sobre el nivel del mar, sin retocar):
     cercas y casas (contorno de la cubierta con su cota más alta y más baja).
   · sendas: los ejes de los senderos, deducidos de sus dos bordes (ver sendas()).
   · arboles: las copas que se ven en la foto aérea de Esri (hace falta Pillow; con --sin-copas se omite): ver copas().
+  · barrio: las casas de alrededor, una por una: la planta de OpenStreetMap y los pisos que salen de la cota de cubierta del
+    IGAC más cercana menos la de la calle (2,7 m por piso; 0 si el IGAC no da cubierta ahí). Ver barrio().
   · pista: el estadio (dos rectas y dos medias vueltas) que mejor ajusta el muro que ciñe la pista en el IGAC, y su ancho, de
     OpenStreetMap (la diferencia entre las vueltas exterior e interior).
 """
@@ -28,7 +33,7 @@ OSM = "https://api.openstreetmap.org/api/0.6/relation/%d/full.json"
 BBOX = "-75.67480,4.82400,-75.67070,4.82760"
 CAPAS = (8, 10, 11, 13, 14, 16, 17, 19)
 PISTA = 9591728
-MURO_PISTA = 20608                                # Muro: el que ciñe la pista atlética
+MURO_PISTA = 20608                                # Muro: el que ciñe el patinódromo
 UA = {"User-Agent": "map-demo/1.0"}
 KX, KY = 110923.05495029295, 110574
 XY = lambda lon, lat: ((lon + 75.66) * KX + 6720, (lat - 4.84) * KY + 6360)
@@ -36,6 +41,9 @@ ZONA = (5140.0, 4592.0, 5480.0, 4950.0)           # recuadro del parque: lo que 
 MDT = (5128.0, 4580.0, 5492.0, 4964.0, 4.0)       # recuadro y paso de la malla de cotas
 LAGO, SUR = 551, 550                              # Deposito_Agua_R: el lago (con el estanque de los lotos) y el estanque del sur
 ORILLA = .25                                      # la orilla, sobre la cota del agua
+BARRIO = "-75.67640,4.82250,-75.67240,4.82740"   # recuadro del barrio de alrededor (OpenStreetMap y capas 8 y 13 del IGAC)
+ZBARRIO = (5030.0, 4440.0, 5340.0, 4962.0)        # lo que se exporta del barrio (el módulo descarta lo que cae en el parque o ya está en el mapa)
+OSMMAP = "https://api.openstreetmap.org/api/0.6/map.json?bbox=%s"
 YSUR = 4598.0                                     # hasta aquí se modela el estanque del sur
 
 
@@ -51,10 +59,10 @@ def pide(url, intentos=8):
     raise SystemExit('no se pudo bajar ' + url[:90])
 
 
-def capa(car, n):
-    f = os.path.join(car, 'capa%d.json' % n)
+def capa(car, n, bbox=BBOX, suf=''):
+    f = os.path.join(car, 'capa%d%s.json' % (n, suf))
     if not os.path.exists(f):
-        q = dict(geometry=BBOX, geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326, spatialRel="esriSpatialRelIntersects", outFields="*", returnZ="true", geometryPrecision=8, f="json")
+        q = dict(geometry=bbox, geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326, spatialRel="esriSpatialRelIntersects", outFields="*", returnZ="true", geometryPrecision=8, f="json")
         print('bajando la capa', n, 'del IGAC'); d = pide(IGAC + '/%d/query?' % n + urllib.parse.urlencode(q)); json.dump(d, open(f, 'w'))
     return json.load(open(f))['features']
 
@@ -229,6 +237,37 @@ def une(L):
     return r
 
 
+def barrio(car):
+    """Las casas del barrio que rodea el parque. La planta, de OpenStreetMap (edificios del recuadro BARRIO). Los pisos, del IGAC: la
+    capa Construccion_R da allí la cubierta de cada manzana entera, con la cota de cada vértice; a cada casa le tocan las cotas de
+    cubierta que caen a menos de 9 m de su planta (la mediana) y, como suelo, la mediana de los tres vértices de borde de calle
+    (Via) más cercanos. Pisos = (cubierta − calle) / 2,7 m, entre 1 y 6; 0 si no hay cotas cerca (el módulo los supone)."""
+    f = os.path.join(car, 'barrio.json')
+    if not os.path.exists(f): print('bajando el barrio de OpenStreetMap'); json.dump(pide(OSMMAP % BARRIO), open(f, 'w'))
+    E = json.load(open(f))['elements']; N = {e['id']: XY(e['lon'], e['lat']) for e in E if e['type'] == 'node'}
+    cub = [p for g in capa(car, 13, BARRIO, 'b') for r in geo(g) for p in r if p[2] > 1300]
+    via = [p for g in capa(car, 8, BARRIO, 'b') for r in geo(g) for p in r if p[2] > 1300]
+    G = {}
+    for p in cub: G.setdefault((int(p[0] // 10), int(p[1] // 10)), []).append(p)
+    out = []; H = []
+    for e in E:
+        if e['type'] != 'way' or 'building' not in e.get('tags', {}) or any(i not in N for i in e['nodes']): continue
+        P = anillo([N[i] + (0.0,) for i in e['nodes']], .3); c = centro(P)
+        if len(P) < 3 or abs(area(P)) < 12 or not (ZBARRIO[0] < c[0] < ZBARRIO[2] and ZBARRIO[1] < c[1] < ZBARRIO[3]): continue
+        ci, cj = int(c[0] // 10), int(c[1] // 10)
+        Z = [p[2] for a in range(ci - 3, ci + 4) for b in range(cj - 3, cj + 4) for p in G.get((a, b), []) if dentro(p[0], p[1], P) or min(dseg(p[0], p[1], P[k], P[(k + 1) % len(P)]) for k in range(len(P))) < 9]
+        n = 0
+        if Z:
+            zs = med([d[1] for d in sorted((math.dist(p[:2], c), p[2]) for p in via)[:3]]); H.append(med(Z) - zs); n = max(1, min(6, round((med(Z) - zs) / 2.7 + .1)))
+        niv = e['tags'].get('building:levels', '')
+        if niv.isdigit(): n = max(1, min(8, int(niv)))
+        out.append((e['id'], n, P))
+    out.sort()
+    H.sort(); print('barrio: cubierta sobre la calle, cuartiles %.1f, %.1f y %.1f m' % (H[len(H) // 4], H[len(H) // 2], H[3 * len(H) // 4]))
+    print('barrio: %d casas de OpenStreetMap; pisos: %s' % (len(out), {k: sum(1 for o in out if o[1] == k) for k in range(0, 9) if any(o[1] == k for o in out)}))
+    return out
+
+
 def main():
     car = sys.argv[1]; os.makedirs(car, exist_ok=True)
     out = sys.argv[2] if len(sys.argv) > 2 and not sys.argv[2].startswith('--') else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'gfx', 'lagopraderadata.js')
@@ -274,7 +313,7 @@ def main():
     send = sendas(vias); print('%d tramos de sendero, %.0f m; anchos de %.1f a %.1f m' % (len(send), sum(t['L'] for t in send), min(t['w'] for t in send), max(t['w'] for t in send)))
     print('%d placas, %d sendas, %d muros, %d cercas, %d construcciones, %d piscinas' % (len(duras), len(vias), len(muros), len(cercas), len(casas), len(pisc)))
 
-    # ── la pista atlética: el muro que la ciñe (IGAC) es un estadio (dos rectas y dos medias vueltas); el ancho, de OpenStreetMap ──
+    # ── el patinódromo: el muro que lo ciñe (IGAC) es un estadio (dos rectas y dos medias vueltas); el ancho, de OpenStreetMap ──
     N = {e['id']: XY(e['lon'], e['lat']) for e in E if e['type'] == 'node'}; Wy = {e['id']: e['nodes'] for e in E if e['type'] == 'way'}
     rel = next(e for e in E if e['type'] == 'relation'); vuelta = {}
     for rol in ('outer', 'inner'):
@@ -292,6 +331,8 @@ def main():
         if not mejora: paso /= 2
     pista = {'c': [(v[0], v[1]), (v[2], v[3])], 'r': v[4], 'ancho': ancho}
     print('pista: centros (%.1f, %.1f) y (%.1f, %.1f), radio exterior %.2f m, recta %.1f m, ancho %.2f m (OSM: vueltas de %.0f y %.0f m); error medio del ajuste %.2f m' % (v[0], v[1], v[2], v[3], v[4], math.dist(v[:2], v[2:4]), ancho, vuelta['outer'], vuelta['inner'], math.sqrt(e0 / len(M))))
+
+    casasb = barrio(car)
 
     # ── los árboles, de la foto aérea ──
     arboles = []
@@ -344,7 +385,7 @@ def main():
 
     with open(out, 'w', encoding='utf-8') as o:
         o.write("/* Parque Recreacional Lago de La Pradera (Dosquebradas): planta y cotas de la cartografía 1:1.000 del IGAC (capas Via, Cerca,\n"
-                "   Muro, Construccion_R, Zona_Dura, Deposito_Agua_R, Piscina e Isla) y la pista atlética de OpenStreetMap, en coordenadas del\n"
+                "   Muro, Construccion_R, Zona_Dura, Deposito_Agua_R, Piscina e Isla), el patinódromo y las casas del barrio de OpenStreetMap, en coordenadas del\n"
                 "   juego. Lo escribe tools/lagopradera.py: no se edita a mano. Las cotas (z) son las del IGAC, en metros sobre el nivel del\n"
                 "   mar, sin retocar; los contornos cerrados van en sentido antihorario y sin repetir el primer punto. */\n")
         o.write("export const LPD = {\n")
@@ -366,7 +407,9 @@ def main():
         o.write("  casas: [\n" + ",\n".join("    { id: %d, t: %d, z: %.2f, z0: %.2f, P: %s }" % (e['id'], e['t'], e['z'], e['z0'], js(e['P'])) for e in casas) + "\n  ],\n")
         o.write("  /* copas de árbol leídas de la foto aérea (Esri World Imagery): x, y y radio aproximado de la copa (m) */\n")
         o.write("  arboles: [" + ", ".join("[%.1f, %.1f, %d]" % t for t in arboles) + "],\n")
-        o.write("  /* la pista atlética: centros de las dos medias vueltas y radio exterior (ajuste al muro %d del IGAC) y ancho (OpenStreetMap, relación %d) */\n" % (MURO_PISTA, PISTA))
+        o.write("  /* el barrio de alrededor: cada casa, [pisos (0: sin cota del IGAC), x, y, x, y…] con la planta de OpenStreetMap */\n")
+        o.write("  barrio: [" + ", ".join("[%d, %s]" % (n, ', '.join('%.1f, %.1f' % (q[0], q[1]) for q in P)) for _, n, P in casasb) + "],\n")
+        o.write("  /* el patinódromo: centros de las dos medias vueltas y radio exterior (ajuste al muro %d del IGAC) y ancho (OpenStreetMap, relación %d) */\n" % (MURO_PISTA, PISTA))
         o.write("  pista: { c: %s, r: %.2f, ancho: %.2f }\n" % (js(pista['c']), pista['r'], pista['ancho']))
         o.write("};\n")
     print(out, os.path.getsize(out), 'bytes')
