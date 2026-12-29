@@ -230,7 +230,7 @@ export function buildColmenares() {
     /* sardinel de las dos calles y el andén de la acera de enfrente, que se va con el genérico */
     const zT = f => { const t = clamp(f, 0, 1); return gz(lerp(CN[0], CS[0], t), lerp(CN[1], CS[1], t)) + 1.4 * t + .05; }, zG = f => gz(lerp(GA[0], GB[0], f), lerp(GA[1], GB[1], f)) + .05;
     for (const [a, b, zf, g, hw, f0, f1] of [[CN, CS, zT, 1, 3.5, .03, .97], [GA, GB, zG, -1, 3, .03, .97]]) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, pt = (f, o) => [lerp(a[0], b[0], f) + nx * o, lerp(a[1], b[1], f) + ny * o], N = 24;
-      for (let k = 0; k < N; k++) { const u = lerp(f0, f1, k / N), v = lerp(f0, f1, (k + 1) / N), zu = zf(u) + .15, zv = zf(v) + .15; Bc.wall(pt(u, g * (hw + .06)), pt(v, g * (hw + .06)), zu, zv, zu - .35, zv - .35, .16, 3, C.gris); Bc.wall(pt(u, -g * (hw + .98)), pt(v, -g * (hw + .98)), zu, zv, zu - .9, zv - .9, 1.9, 2, C.anden); } }
+      for (let k = 0; k < N; k++) { const u = lerp(f0, f1, k / N), v = lerp(f0, f1, (k + 1) / N), zu = zf(u) + .15, zv = zf(v) + .15; Bc.wall(pt(u, g * (hw + .06)), pt(v, g * (hw + .06)), zu, zv, zu - .35, zv - .35, .16, 3, C.gris); if (g < 0) Bc.wall(pt(u, -g * (hw + .98)), pt(v, -g * (hw + .98)), zu, zv, zu - .9, zv - .9, 1.9, 2, C.anden); } }
     /* sardineles del parqueadero */
     for (let k = 0; k < ASF.length; k++) { if (k === 5) continue; const a = ASF[k], b = ASF[(k + 1) % ASF.length]; Bc.wall(a, b, zs(a) + .2, zs(b) + .2, zs(a) - .1, zs(b) - .1, .15, 3, C.gris); }
   });
