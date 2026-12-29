@@ -218,10 +218,14 @@ function rotulos() {
   PRAD.rotulos = LST.length; return L;
 }
 
+/* materiales y calcas de la calle, una sola vez: los comparte la transversal 21 (transversal21.js) */
+let KIT = null;
+export function kitCalle() { if (KIT) return KIT; const M = materiales(), K = calcas(), mK = K.mat(.85); mK.vertexColors = true; TRK.nightMats = (TRK.nightMats || []).concat([mK]); return KIT = { M, K, mK }; }
+
 /* ───────── la obra ───────── */
 export function buildPradera() {
   if (!PRAD.listo || PRAD.ready) return;
-  const O = new Obra('pradera'), R = rnd(2203), M = materiales(), K = calcas(), Z = rotulos(), mK = K.mat(.85), mZ = Z.mat(.8); mK.vertexColors = true; mZ.vertexColors = true; TRK.nightMats = (TRK.nightMats || []).concat([mK, mZ]);
+  const O = new Obra('pradera'), R = rnd(2203), { M, K, mK } = kitCalle(), Z = rotulos(), mZ = Z.mat(.8); mZ.vertexColors = true; TRK.nightMats = (TRK.nightMats || []).concat([mZ]);
   const suel = m => O.buf(m, false, 2), Bc = suel(M.cal), Ba = suel(M.asf), Bn = suel(M.and), Bd = suel(M.dam), Bt = suel(M.tab), Bb = suel(M.bei), Bv = suel(M.pas), Bk = suel(M.con), Bp = O.buf(M.pint, false, 3), Bm = O.buf(M.mur), Bl = O.buf(M.liso, false), Bj = O.buf(M.reja, false), Btj = O.buf(M.teja), Bf = O.buf(M.fib), Bx = O.buf(M.lona), Bw = O.buf(mK, false), Bs = O.buf(mZ, false);
   const MURO = { lad: O.buf(M.lad), pie: O.buf(M.pie), mad: O.buf(M.mad), bal: Bm }, PISO = { d: [Bd, 1.6], t: [Bt, 1.6], b: [Bb, 1.6], c: [Bn, 2.4], verde: [Bb, 1.6] };
   const GRIS = C('#c9c7be'), AMA = C('#e3b21c'), BLA = C('#ecece6'), NEGRO = C('#17181a'), LOSA = C('#d2cfc6'), ASF = C('#cfcfd2'), LADRI = C('#a85a42'), VERDE = C('#8fd07a');
