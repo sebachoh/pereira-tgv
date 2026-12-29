@@ -93,7 +93,7 @@ export function atlas(Q, SW, SH) {
   /* 3. la malla: un rectángulo por fachada */
   const pos = [], nor = [], uv = [], idx = [];
   for (const q of Q) { const ex = q.p1[0] - q.p0[0], ey = q.p1[1] - q.p0[1], l = Math.hypot(ex, ey) || 1, nx = ey / l, ny = -ex / l, o = pos.length / 3, zb = q.z0 - q.below, u0 = q.ax / SW, u1 = (q.ax + q.wp) / SW, v0 = 1 - (q.ay + q.hp) / SH, v1 = 1 - q.ay / SH;
-    pos.push(q.p0[0], zb, -q.p0[1], q.p1[0], zb, -q.p1[1], q.p1[0], q.z1, -q.p1[1], q.p0[0], q.z1, -q.p0[1]); for (let k = 0; k < 4; k++) nor.push(nx, 0, -ny); uv.push(u0, v0, u1, v0, u1, v1, u0, v1); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+    const [d0, d1] = q.dz || [0, 0];   /* dz: muro que baja con la calle (calle19.js) */ pos.push(q.p0[0], zb + d0, -q.p0[1], q.p1[0], zb + d1, -q.p1[1], q.p1[0], q.z1 + d1, -q.p1[1], q.p0[0], q.z1 + d0, -q.p0[1]); for (let k = 0; k < 4; k++) nor.push(nx, 0, -ny); uv.push(u0, v0, u1, v0, u1, v1, u0, v1); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeBoundingSphere();
   const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.name = 'fachadas';
   return { mesh, mat, canvas: cv, scale };
