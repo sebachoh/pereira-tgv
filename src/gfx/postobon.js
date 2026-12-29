@@ -9,8 +9,8 @@
    · Alrededor: oficinas entre árboles, bodegas del rincón occidental, anexos y tanques, portería de la diagonal 25, la vía
      perimetral, el patio de maniobras con remolques, el parqueadero del frente y, entre este y la avenida, la quebrada a cielo
      abierto que corre por dentro de la cerca hasta pasar bajo el puente.
-   · Cerramiento: malla sobre postes de concreto con seto recortado por la avenida, tapia blanca de zócalo azul por la avenida del
-     Ferrocarril y la diagonal 25, y malla por la quebrada. Prados con árboles y el monte del rincón de la quebrada.
+   · Cerramiento: malla sobre postes de concreto con seto recortado por la avenida y por la del Ferrocarril (Street View, 2024), tapia blanca
+     de zócalo azul por la diagonal 25, y malla por la quebrada. Prados con árboles y el monte del rincón de la quebrada.
 
    Aproximado: los colores y portones de la nave (apenas se ve desde la calle), la posición de remolques, camiones, carros, postes
    de alumbrado y árboles, la torre de comunicaciones (se ve desde la avenida; su sitio exacto no está en los datos) y el nivel:
@@ -163,7 +163,7 @@ export function buildPostobon() {
   { const Bm = O.buf(M.malla, false), Bs = O.buf(M.seto), Bw = O.buf(M.tapia), cerca = xy(P.cercas[9039]).reverse();
     valla(Bm, PL([[4, FEN], [131.5, FEN]]).concat(cerca), 2.3, 2.5, zs); valla(Bs, PL([[5, FEN + .7], [127.5, FEN + .7]]), 1.9, 2, zs, .95);
     valla(Bm, CERCA_Q(), 2.3, 2.5, zs);
-    valla(Bw, TAPIA1, 2.6, 2, zs); valla(Bw, TAPIA2.slice(8), 2.6, 2, zs);   /* entre una y otra, el portón y la portería, que hace de cerramiento */
+    valla(Bm, TAPIA1.slice(0, 12), 2.3, 2.5, zs); valla(Bs, TAPIA1.slice(0, 12), 1.9, 2, zs, .95); valla(Bw, TAPIA1.slice(11), 2.6, 2, zs); valla(Bw, TAPIA2.slice(8), 2.6, 2, zs);   /* entre una y otra, el portón y la portería, que hace de cerramiento */
     valla(Bw, xy(P.muros[14416]).reverse().slice(0, 9), 1.1, 2, zs); valla(Bw, xy(P.muros[12905]), 2.2, 2, zs);
     /* portón corredizo de la diagonal 25, a medio abrir, y su caseta de control */
     { const a = TAPIA1[TAPIA1.length - 1], b = TAPIA2[0]; valla(Bm, [a, mix(a, b, .55)], 2.2, 2.5, zs); for (const q of [a, b]) box(O.parts, q, zs(q) - .2, .5, .5, 3.1, [1, 0], M.conc); }
