@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth, RAD, DEG } from '../util.js';
 
-export const G = { renderer: null, scene: null, camera: null, sun: null, hemi: null, sky: null, tod: 9.6, target: 9.6, night: 0, day: 1, warm: 0, sunDir: new THREE.Vector3(0, 1, 0), env: null, envAt: -99, time: 0, shadowR: 260 };
+export const G = { renderer: null, scene: null, camera: null, sun: null, hemi: null, sky: null, tod: 9.6, target: 9.6, night: 0, day: 1, warm: 0, sunDir: new THREE.Vector3(0, 1, 0), env: null, envAt: -99, time: 0, shadowR: 260, sombraPx: 2048 };
 /* de coordenadas del mapa (este, norte, altura) a las de la escena (x, y arriba, z hacia el sur) */
 export const P3 = (x, y, z, out) => (out || new THREE.Vector3()).set(x, z, -y);
 
@@ -67,17 +67,25 @@ export function applyTime(dt) {
   cSun.setRGB(1, lerp(.96, .62, warm), lerp(.9, .36, warm));
   const u = G.skyMat.uniforms; u.uTop.value.copy(cTop); u.uHor.value.copy(cHor); u.uSunDir.value.copy(G.sunDir); u.uSunCol.value.copy(cSun); u.uNight.value = G.night; u.uTime.value = G.time;
   cFog.copy(cHor).lerp(tmp.setRGB(.62, .72, .82), day * .35); G.scene.fog.color.copy(cFog); G.scene.fog.near = lerp(150, 500, day); G.scene.fog.far = lerp(14000, 34000, day);
-  const sunI = 3.5 * smooth(-2, 13, el) * (1 + .3 * warm), moonI = .55 * moon;
+  const sunI = 4.0 * smooth(-2, 13, el) * (1 + .3 * warm), moonI = .55 * moon;
   if (moon > .5) G.sun.color.setRGB(.62, .74, 1); else G.sun.color.copy(cSun); G.sun.intensity = Math.max(sunI, moonI) + .02; G.sun.castShadow = true;
   G.hemi.color.copy(cTop).lerp(cHor, .45).lerp(tmp.setRGB(1, .72, .5), warm * .35 * day).lerp(tmp.setRGB(.42, .52, .9), G.night * .7); G.hemi.groundColor.setRGB(.30, .30, .24).multiplyScalar(lerp(.45, 1, day));
-  G.hemi.intensity = lerp(.62, 1.2, day) * (1 - .3 * warm * day);
+  G.hemi.intensity = lerp(.62, 1.02, day) * (1 - .3 * warm * day);
   G.renderer.toneMappingExposure = lerp(.86, .92, day);
   if (Math.abs(G.tod - G.envAt) > .12) { G.envAt = G.tod; if (G.env) G.env.dispose(); G.env = G.pmrem.fromScene(G.envScene, 0, .1, 10); G.scene.environment = G.env.texture; }
 }
 /* el Sol y su mapa de sombras siguen al punto de interés; el cielo, a la cámara */
-const tv = new THREE.Vector3();
+const tv = new THREE.Vector3(), SOMBRA_R = [90, 130, 180, 260];
+/* el tamaño del mapa de sombras (2048 o 1024): el regulador de main.js lo baja si el equipo va justo */
+export function setSombraPx(n) { const s = G.sun; if (!s || s.shadow.mapSize.x === n) return; G.sombraPx = n; s.shadow.mapSize.set(n, n); if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; } G.renderer.shadowMap.needsUpdate = true; }
 export function follow(focus) {
-  const s = G.sun, texel = G.shadowR * 2 / s.shadow.mapSize.x; tv.copy(focus); tv.x = Math.round(tv.x / texel) * texel; tv.y = Math.round(tv.y / texel) * texel; tv.z = Math.round(tv.z / texel) * texel;
+  const s = G.sun;
+  /* la caja de sombras se ciñe a lo que se mira: de cerca abarca 90 m a cada lado (9 cm por texel con el mapa de 2048, frente a los 25 de antes) y la sombra sale nítida;
+     al alejarse la cámara se abre hasta los 260 m de siempre. Va por escalones, con holgura para no saltar de uno a otro en el límite. */
+  { const d = G.camera.position.distanceTo(focus), E = SOMBRA_R; let k = E.indexOf(G.shadowR); if (k < 0) k = E.length - 1;
+    while (k < E.length - 1 && d * 2.2 > E[k] * 1.1) k++; while (k > 0 && d * 2.2 < E[k - 1] * .9) k--;
+    if (E[k] !== G.shadowR) { G.shadowR = E[k]; const c = s.shadow.camera; c.left = c.bottom = -G.shadowR; c.right = c.top = G.shadowR; c.updateProjectionMatrix(); s.shadow.normalBias = Math.max(.1, .35 * G.shadowR / 260); G.renderer.shadowMap.needsUpdate = true; } }
+  const texel = G.shadowR * 2 / s.shadow.mapSize.x; tv.copy(focus); tv.x = Math.round(tv.x / texel) * texel; tv.y = Math.round(tv.y / texel) * texel; tv.z = Math.round(tv.z / texel) * texel;
   s.target.position.copy(tv); s.position.copy(tv).addScaledVector(G.sunDir, 1200); s.target.updateMatrixWorld();
   G.sky.position.copy(G.camera.position); G.sky.scale.setScalar(100000);
 }

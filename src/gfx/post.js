@@ -83,3 +83,21 @@ export function aguaViva(mat, escala, fuerza) {
   };
   mat.customProgramCacheKey = () => 'agua' + e + f; return mat;
 }
+
+/* Vidrio vivo: en un material de fachada con atlas, lo que en la textura es vidrio (azulado y oscuro, o marcado en el mapa de luces de la
+   noche) se vuelve liso y algo metálico, de modo que refleja el cielo y devuelve el Sol en un destello que el resplandor recoge; el muro
+   sigue mate. No añade texturas ni pasadas: son tres líneas en el sombreador del material. */
+export function vidrioVivo(mat) {
+  mat.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  float fVidrio = 0.0;
+  #ifdef USE_MAP
+    fVidrio = smoothstep(.03, .14, sampledDiffuseColor.b - sampledDiffuseColor.r) * smoothstep(.8, .45, dot(sampledDiffuseColor.rgb, vec3(.3333)));
+  #endif
+  #ifdef USE_EMISSIVEMAP
+    fVidrio = max(fVidrio, smoothstep(.2, .6, dot(texture2D(emissiveMap, vEmissiveMapUv).rgb, vec3(.3333))));
+  #endif
+  roughnessFactor = mix(roughnessFactor, .1, fVidrio);`).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = mix(metalnessFactor, .55, fVidrio);');
+  };
+  mat.customProgramCacheKey = () => 'vidrio'; return mat;
+}

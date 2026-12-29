@@ -1,6 +1,7 @@
 /* La ciudad de cerca: las celdas de 240 m alrededor del tren se levantan con detalle (fachadas con puertas, ventanas y balcones;
    tejados de teja, zinc o plancha según la casa) y sustituyen ahí a los volúmenes lejanos. Se construyen poco a poco, sin tirones. */
 import * as THREE from 'three';
+import { vidrioVivo } from './post.js';
 import { orthoPatch } from './ortho.js';
 import { clamp, lerp, hash2 } from '../util.js';
 import { W, CHUNK, analyze } from '../world.js';
@@ -140,7 +141,7 @@ function build(b, F, RF) {
 /* ───────── celdas ───────── */
 export function initNear() {
   const fa = facadeAtlas(), g = NEAR.group = new THREE.Group(); g.name = 'cerca';
-  const mf = NEAR.mFac = new THREE.MeshStandardMaterial({ map: fa.map, vertexColors: true, side: THREE.DoubleSide, roughness: .86, metalness: 0, envMapIntensity: .8, emissive: 0xffffff, emissiveMap: fa.em, emissiveIntensity: 0 });
+  const mf = NEAR.mFac = new THREE.MeshStandardMaterial({ map: fa.map, vertexColors: true, side: THREE.DoubleSide, roughness: .86, metalness: 0, envMapIntensity: .8, emissive: 0xffffff, emissiveMap: fa.em, emissiveIntensity: 0 }); vidrioVivo(mf);   /* los vidrios reflejan el cielo y el Sol (gfx/post.js) */
   /* el pañete se tiñe con el color de la casa; los vidrios (azulados y sin tinte) reflejan el cielo */
   mf.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#if defined( USE_COLOR )\n diffuseColor.rgb *= mix(vec3(1.0), vColor, sampledDiffuseColor.a);\n#endif\n float gls = (1.0 - sampledDiffuseColor.a) * step(sampledDiffuseColor.r * 1.2 + 0.004, sampledDiffuseColor.b) * step(sampledDiffuseColor.r, 0.25);\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.60, 0.68), gls * 0.6);')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.06, gls);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(metalness, 0.85, gls);'); };

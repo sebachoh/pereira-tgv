@@ -4,7 +4,7 @@ import { $, $$, clamp, lerp, angDiff, RAD, fmt } from './util.js';
 import { W, M, loadWorld, gz, gzDraw, CELL } from './world.js';
 import { T, initTrack, initGrade, at, tunAt, planCrossings } from './track.js';
 import { S, step, reverse, place, cars, LEN, poses, updatePoses } from './sim.js';
-import { G, initScene, resize, applyTime, follow } from './gfx/scene.js';
+import { G, initScene, resize, applyTime, follow, setSombraPx } from './gfx/scene.js';
 import { buildTerrain, updateTerrain } from './gfx/terrain.js';
 import { POST, AGUA, initPost, postBegin, postEnd, setPost } from './gfx/post.js';
 import { prepRios, RIO } from './rios.js';
@@ -218,6 +218,7 @@ function frame(now) {
   if (nacc >= 40) { const iv = acc / nacc;
     if (gov.probando) { gov.probando = false; if (iv > gov.iv * .92) { scale = gov.antes; gov.hasta = now + 60000; size(); } }
     else if (iv > 30 && scale > .6 && now > gov.hasta) { gov.antes = scale; gov.iv = iv; gov.probando = true; scale = Math.max(.6, scale - .2); size(); }
+    else if (iv > 34 && scale <= .61 && G.sombraPx > 1024) setSombraPx(1024);   /* con la resolución al mínimo sigue justo: sombras a la mitad */
     else if (iv > 34 && scale <= .61 && POST.on && !POST.forzado) { setPost(false); brilloUI(); }   /* ni con la resolución al mínimo llega: fuera el posproceso */
     else if (iv < 18.5 && scale < 1) { scale = Math.min(1, scale + .05); size(); }
     acc = 0; nacc = 0; }
