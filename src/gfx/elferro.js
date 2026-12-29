@@ -27,7 +27,7 @@ import { arbol } from './arboles.js';
 
 export const FERRO = { escala: 1, ready: false, group: null, casas: 0, murales: 0, tri: 0 };
 const PS = D.paso, X0 = D.x0, Y0 = D.y0, NX = 265, NY = D.ny, X1 = X0 + (NX - 1) * PS, Y1 = Y0 + (NY - 1) * PS, CX = (NX - 1) / 4, CY = (NY - 1) / 4;
-const lin = v => Math.pow(clamp(v, 0, 1), 2.2), S0 = 10;   /* s: metros desde la vía del aeropuerto; hasta S0 la calzada es de la entrada (entradaaero.js) */
+const lin = v => Math.pow(clamp(v, 0, 1), 2.2), S0M = 10;   /* s: metros desde la vía del aeropuerto; hasta S0 la calzada es de la entrada (entradaaero.js) */
 /* las calles del mapa que son esta misma y las del aeropuerto, que no se tocan */
 const CRA11 = new Set([800864394, 800864392, 535119841, 535111639, 512352006, 512167338]), AEROP = new Set([687476680, 686996798, 689762542, 686997425, 1067214890, 687476678, 687476679, 1057651867, 1057651868, 1057651869]);
 
@@ -44,8 +44,10 @@ const and = (s, sd) => sd > 0 && s < 100 ? 4.6 : hw(s) + lerp(1.15, .75, smooth(
 
 /* ───────── el suelo: malla propia de 2,5 m que se funde con la del anexo ───────── */
 let H = null, PW = null, ACT = null;
-const zv = s => { const e = en(clamp(s, 0, SF)); return e[3]; };
-export function zCalle(s) { const e = en(clamp(s, 0, SF)), w = smooth(S0 + 4, S0 + 26, s) * (1 - smooth(SF - 22, SF - 4, s)); return w > .999 ? e[3] : lerp(Math.max(...[-3, 0, 3].map(o => { const p = so(clamp(s, 0, SF), o); return sueloMat(p[0], p[1]); })) + .1, e[3], w); }
+let S0 = S0M, ZC = null, PREVIO = null; const zv = s => { const e = en(clamp(s, 0, SF)); return e[3]; };
+/* perfil de la calle: el del IGAC, que en los primeros metros se acomoda al suelo que ya hay. Se guarda metro a metro antes de tocar el suelo */
+function zPerfil(s) { const e = en(clamp(s, 0, SF)), w = smooth(S0 + 4, S0 + 26, s) * (1 - smooth(SF - 22, SF - 4, s)); return w > .999 ? e[3] : lerp(Math.max(...[-3, 0, 3].map(o => { const p = so(clamp(s, 0, SF), o); return sueloMat(p[0], p[1]); })) + .1, e[3], w); }
+export const zCalle = s => { const q = clamp(s, 0, SF - .01), k = q | 0; return lerp(ZC[k], ZC[k + 1], q - k); };
 const CANCHA = D.cancha, canchaZ = () => zv(82) + 1.15;
 function sueloFer(x, y) {
   if (x <= X0 || x >= X1 || y <= Y0 || y >= Y1) return sueloMat(x, y);
@@ -54,12 +56,15 @@ function sueloFer(x, y) {
 }
 const activo = (x, y) => { const i = ((x - X0) / 10) | 0, j = ((y - Y0) / 10) | 0; return x > X0 && y > Y0 && i < CX && j < CY && ACT[j * CX + i] === 1; };
 const zona = (x, y) => { if (x <= X0 || x >= X1 || y <= Y0 || y >= Y1) return false; return PW[Math.round((y - Y0) / PS) * NX + Math.round((x - X0) / PS)] > .02; };
-const enCra = (x, y) => { if (x < X0 - 10 || x > X1 + 10 || y < Y0 || y > Y1) return false; const p = proy(x, y); return p[2] < 6 && p[0] > S0 - 1; };
+const enCra = (x, y) => { if (x < X0 - 10 || x > X1 + 10 || y < Y0 || y > Y1) return false; const p = proy(x, y); return p[2] < 6 && p[0] > S0 - 1 && p[0] < SF - 7; };
 
 export function prepElFerro() {
   if (!MAT.listo || !MAT.H) return;
   const bin = atob(D.H), dat = (i, j) => { if (i >= D.nx) return 0; const o = (j * D.nx + i) * 2; return bin.charCodeAt(o) | (bin.charCodeAt(o + 1) << 8); };
   H = new Float32Array(NX * NY); PW = new Float32Array(NX * NY); ACT = new Uint8Array(CX * CY);
+  const previo = PREVIO = MAT.ajeno, deOtro = (x, y) => { if (!previo || x < -1330 || y > Y1) return false; if (previo(x, y, 6)) return true; for (let a = 0; a < 6.2; a += .7854) if (previo(x + Math.cos(a) * 2.6, y + Math.sin(a) * 2.6, 6)) return true; return false; };
+  S0 = S0M; while (S0 < 40 && previo && [-2, 0, 2].some(o => { const p = so(S0, o); return previo(p[0], p[1], 6); })) S0 += .5;   /* si la entrada del aeropuerto ya trae la boca, se arranca donde ella termina */
+  ZC = new Float32Array(Math.ceil(SF) + 2); for (let k = 0; k < ZC.length; k++) ZC[k] = zPerfil(k);
   const vias = MD.vias.filter(v => AEROP.has(v[4])).map(v => dmP(v, 5));
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
     const k = j * NX + i, x = X0 + i * PS, y = Y0 + j * PS, zm = sueloMat(x, y), [s, o, da] = proy(x, y), ao = Math.abs(o); H[k] = zm; if (da > 42) continue;
@@ -67,7 +72,7 @@ export function prepElFerro() {
     const dc = o > 4 && s > 62 && s < 106 ? (dentro(x, y, CANCHA) ? 0 : dlinea(x, y, CANCHA, true)) : 99;
     /* explanada del parque infantil */
     const dj = s > 40 && s < 70 && o > 4 ? smooth(43, 46, s) * (1 - smooth(65, 67.5, s)) * smooth(4.6, 5.4, o) * (1 - smooth(lerp(7.2, 12.4, (s - 45) / 20) + .4, lerp(7.2, 12.4, (s - 45) / 20) + 2.6, o)) : 0;
-    const w = Math.max(dj, 1 - smooth(2.4, 5, dc), (1 - smooth(4.8, 8, ao)) * smooth(3.9, 6, dv) * (1 - smooth(-1284, -1274, x)) * smooth(X0 + 4, X0 + 24, x), (1 - smooth(24, 40, da)) * smooth(10, 17, dv) * (1 - smooth(-1298, -1276, x)) * smooth(X0 + 4, X0 + 24, x)); if (w <= 0) continue;
+    const w = Math.max(dj, 1 - smooth(2.4, 5, dc), (1 - smooth(4.8, 8, ao)) * smooth(3.9, 6, dv) * (1 - smooth(-1284, -1274, x)) * smooth(X0 + 4, X0 + 24, x), (1 - smooth(24, 40, da)) * smooth(10, 17, dv) * (1 - smooth(-1298, -1276, x)) * smooth(X0 + 4, X0 + 24, x)); if (w <= 0 || deOtro(x, y)) continue;
     const h = dat(i, j); let z = h ? 1200 + h / 100 : zm;
     /* el talud de la pista: del lado sur no hay casas desde s ≈ 300; donde el IGAC no trae puntos se dibuja la ladera que se ve en Street View */
     if (o > 4 && s > 296 && s < 440) z = Math.max(z, zv(s) + Math.min((o - 4.6) * .72, 11) * smooth(298, 312, s) * (1 - smooth(415, 440, s)));
@@ -77,6 +82,8 @@ export function prepElFerro() {
     H[k] = lerp(zm, z, w); PW[k] = w;
   }
   for (let j = 0; j < CY; j++) for (let i = 0; i < CX; i++) { let a = 0; for (let q = 0; q <= 4 && !a; q++) for (let p = 0; p <= 4; p++) if (PW[(j * 4 + q) * NX + i * 4 + p] > 0) { a = 1; break; } ACT[j * CX + i] = a; }
+  /* sueloMat() también responde con este suelo (la entrada del aeropuerto le pone el suyo de la misma manera: MAT.fino) */
+  const fino = MAT.fino; MAT.fino = (x, y) => activo(x, y) ? sueloFer(x, y) : fino ? fino(x, y) : undefined;
   /* fuera de los cuadros activos manda la explanada anterior que hubiera (la entrada del aeropuerto, el anexo) */
   const antes = (W.pads = W.pads || []).slice(), ant = (x, y, z, f) => { for (const p of antes) if (x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1) z = p[f](x, y, z); return z; };
   W.pads.push({ x0: X0, y0: Y0, x1: X1, y1: Y1, top: (x, y, z) => activo(x, y) ? sueloFer(x, y) : ant(x, y, z, 'top'), cut: (x, y, z) => activo(x, y) ? sueloFer(x, y) : ant(x, y, z, 'cut') });
@@ -84,7 +91,6 @@ export function prepElFerro() {
   const QC = D.casas.map(c => [so(c[0], c[2]), so(c[1], c[2]), so(c[1], c[3]), so(c[0], c[3])]), cen = [], med = Q => [(Q[0][0] + Q[2][0]) / 2, (Q[0][1] + Q[2][1]) / 2], QM = QC.map(med);
   for (const c of MD.casas) { const P = [[c[1] / 10, c[2] / 10]]; let sx = P[0][0], sy = P[0][1]; if (sx < X0 - 60 || sx > X1 + 90 || sy < Y0 - 60 || sy > Y1 + 60) continue; for (let k = 3; k < c.length; k += 2) { const a = P[P.length - 1], q = [a[0] + c[k] / 10, a[1] + c[k + 1] / 10]; P.push(q); sx += q[0]; sy += q[1]; } sx /= P.length; sy /= P.length;
     cen.push([sx, sy, QM.some(q => dentro(q[0], q[1], P)) || QC.some(Q => dentro(sx, sy, Q) || P.some(p => dentro(p[0], p[1], Q)))]); }
-  const previo = MAT.ajeno;
   const mio = (x, y, m) => { if (m !== undefined) return zona(x, y) || enCra(x, y); for (const c of cen) if (Math.abs(c[0] - x) < .02 && Math.abs(c[1] - y) < .02) return c[2]; return zona(x, y); };
   MAT.ajeno = (x, y, m) => (previo && previo(x, y, m)) || mio(x, y, m);
   siembra();
@@ -109,10 +115,11 @@ function siembra() {
 const CANCHITA = [[-1438, 3768], [-1420, 3768], [-1420, 3781], [-1438, 3781]];
 
 function mallaSuelo(root) {
-  /* 1. los cuadros de 10 m que se rehacen salen de la malla del anexo */
-  const g0 = MAT.group && MAT.group.getObjectByName('suelo');
-  if (g0) g0.traverse(o => { if (!o.isMesh || !o.geometry.index) return; const p = o.geometry.attributes.position, ix = o.geometry.index.array, out = []; let quita = 0;
-    for (let k = 0; k < ix.length; k += 3) { const x = (p.getX(ix[k]) + p.getX(ix[k + 1]) + p.getX(ix[k + 2])) / 3, y = -(p.getZ(ix[k]) + p.getZ(ix[k + 1]) + p.getZ(ix[k + 2])) / 3, zz = Math.abs(p.getY(ix[k]) - p.getY(ix[k + 1])) + Math.abs(p.getY(ix[k]) - p.getY(ix[k + 2])); if (zz < 80 && activo(x, y)) quita++; else out.push(ix[k], ix[k + 1], ix[k + 2]); }
+  /* 1. los cuadros que se rehacen salen de la malla que los tuviera: la del anexo o la de la entrada del aeropuerto */
+  const cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2;
+  G.scene.traverse(o => { if (!o.isMesh || o.material !== TERR.mat || !o.geometry.index) return; const bs = o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); if (Math.hypot(bs.center.x - cx, -bs.center.z - cy) > bs.radius + 360) return;
+    const p = o.geometry.attributes.position, ix = o.geometry.index.array, out = []; let quita = 0;
+    for (let k = 0; k < ix.length; k += 3) { const a = ix[k], b = ix[k + 1], c = ix[k + 2], x = (p.getX(a) + p.getX(b) + p.getX(c)) / 3, y = -(p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3, lado = Math.abs(p.getX(a) - p.getX(b)) + Math.abs(p.getX(a) - p.getX(c)); if (lado < 24 && activo(x, y)) quita++; else out.push(a, b, c); }
     if (quita) o.geometry.setIndex(out); });
   /* 2. la malla fina */
   const id = new Int32Array(NX * NY).fill(-1), pos = [], nor = [], col = [], idx = [], h = (i, j) => H[clamp(j, 0, NY - 1) * NX + clamp(i, 0, NX - 1)];
@@ -215,14 +222,23 @@ function casas(root, O, BP, Q) {
 }
 
 /* ───────── la calle ───────── */
+/* la boca: la cuña de concreto entre el borde oblicuo de la entrada del aeropuerto y el arranque de la calle, abierta hacia el norte */
+function boca(B) {
+  if (!PREVIO) return; const da = 1, u = o => (FR.losa[0] + 44 + clamp((o + 3) / 6, 0, 1) * 300) / 2048, de = (s, o) => { const p = so(s, o); return PREVIO(p[0], p[1], 6); };
+  const fin = o => o < -3 ? S0 + .3 - (-3 - o) * 1.9 : S0 + .3, ini = o => { let s = fin(o); while (s > -14 && !de(s, o)) s -= .1; return s <= -14 ? null : s - .45; }, P = (q, o) => { const p = so(q, o), g = sueloMat(p[0], p[1]); return [p[0], p[1], lerp(g + .15, Math.max(g + .08, zCalle(Math.max(0, q)) + .02), smooth(S0 - 7, S0, q))]; };
+  for (let o = -7; o < 3; o += da) { const w = o + da, a0 = ini(o), b0 = ini(w), a1 = fin(o), b1 = fin(w); if (a0 === null || b0 === null) continue; const n = Math.max(1, Math.ceil(Math.max(a1 - a0, b1 - b0)));
+    for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, a = lerp(a0, a1, t0), b = lerp(a0, a1, t1), c = lerp(b0, b1, t0), d = lerp(b0, b1, t1); B.quad(P(c, w), P(a, o), P(b, o), P(d, w), [u(w), c / 6 + 9.1, u(o), a / 6 + 9.1, u(o), b / 6 + 9.1, u(w), d / 6 + 9.1]); } }
+}
 function calzada(root) {
   const B = new Buf(), BB = new Buf(), P = (s, o, z) => { const p = so(s, o); return [p[0], p[1], z]; };
   const cinta = (s0, s1, oa, ob, dz, f, paso) => { const u0 = FR[f][0] / 2048, u1 = FR[f][1] / 2048, n = Math.max(1, Math.ceil((s1 - s0) / (paso || 4))); for (let k = 0; k < n; k++) { const a = lerp(s0, s1, k / n), b = lerp(s0, s1, (k + 1) / n), g = (q, s) => (typeof q === 'function' ? q(s) : q), za = zCalle(a) + dz, zb = zCalle(b) + dz; B.quad(P(a, g(ob, a), za), P(a, g(oa, a), za), P(b, g(oa, b), zb), P(b, g(ob, b), zb), [u1, a / 6, u0, a / 6, u0, b / 6, u1, b / 6]); } };
   const canto = (s0, s1, o, z0, z1, sg, col) => { const n = Math.ceil((s1 - s0) / 4); for (let k = 0; k < n; k++) { const a = lerp(s0, s1, k / n), b = lerp(s0, s1, (k + 1) / n), za = zCalle(a), zb = zCalle(b), oa = o(a), ob = o(b), c = typeof col === 'function' ? col(k) : col; BB.quad(P(a, oa, za + z0), P(b, ob, zb + z0), P(b, ob, zb + z1), P(a, oa, za + z1), null, c); BB.quad(P(a, oa, za + z1), P(b, ob, zb + z1), P(b, ob + sg * .16, zb + z1 + .004), P(a, oa + sg * .16, za + z1 + .004), null, c); } };
-  const CAM = 118, gris = [.42, .41, .39], s1 = SF - 6; cinta(S0, CAM, s => -hw(s), hw, .02, 'losa'); cinta(CAM, s1, s => -hw(s), hw, .02, 'hex');
+  const CAM = 118, gris = [.42, .41, .39], s1 = SF - 6, SA = Math.max(26, S0 + 2), firme = s => { const p = so(s, 5.5); return zona(p[0], p[1]) && PW[Math.round((p[1] - Y0) / PS) * NX + Math.round((p[0] - X0) / PS)] > .85; }; let SB = SA; while (SB < 46 && !firme(SB)) SB++;
+  boca(B);
+  cinta(S0, CAM, s => -hw(s), hw, .02, 'losa'); cinta(CAM, s1, s => -hw(s), hw, .02, 'hex');
   /* andenes: concreto al oriente; tableta terracota desde s ≈ 300 */
-  cinta(26, 300, s => -and(s, -1), s => -hw(s) - .1, .14, 'con'); cinta(300, s1, s => -and(s, -1), s => -hw(s) - .1, .14, 'terra'); cinta(26, 100, 3.2, 4.35, .14, 'con'); cinta(100, 300, s => hw(s) + .1, s => and(s, 1), .14, 'con'); cinta(612, s1, s => hw(s) + .1, s => and(s, 1), .14, 'con');
-  canto(26, s1, s => -hw(s), -.1, .15, -1, gris); canto(26, 300, hw, -.1, .15, 1, gris); canto(300, 612, hw, -.1, .1, 1, gris); canto(612, s1, hw, -.1, .15, 1, gris); canto(26, s1, s => -and(s, -1), -1, .14, 1, [.36, .35, .33]);
+  cinta(SA, 300, s => -and(s, -1), s => -hw(s) - .1, .14, 'con'); cinta(300, s1, s => -and(s, -1), s => -hw(s) - .1, .14, 'terra'); cinta(SB, 100, 3.2, 4.35, .14, 'con'); cinta(100, 300, s => hw(s) + .1, s => and(s, 1), .14, 'con'); cinta(612, s1, s => hw(s) + .1, s => and(s, 1), .14, 'con');
+  canto(SA, s1, s => -hw(s), -.1, .15, -1, gris); canto(SB, 300, hw, -.1, .15, 1, gris); canto(300, 612, hw, -.1, .1, 1, gris); canto(612, s1, hw, -.1, .15, 1, gris); canto(SA, s1, s => -and(s, -1), -1, .14, 1, [.36, .35, .33]);
   const m = B.mesh(new THREE.MeshStandardMaterial({ map: texPiso(), roughness: .93, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), false, 2); m.name = 'calle-ferro'; m.userData.lejos = 3500; root.add(m);
   const mb = BB.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, metalness: 0, side: THREE.DoubleSide }), false, 2); mb.name = 'bordillos-ferro'; mb.userData.lejos = 700; root.add(mb);
 }
@@ -314,7 +330,7 @@ export function buildElFerro() {
   if (!FERRO.listo) return; const root = new THREE.Group(); root.name = 'la-ferro'; muros.ya = 0;
   const O = new Obra('obra-ferro'), BP = new Buf(), Q = [];
   mallaSuelo(root); calzada(root);
-  { const cerca = (x, y) => { for (let a = 0; a < 6.2; a += .7854) if (zona(x + Math.cos(a) * 7, y + Math.sin(a) * 7)) return true; return zona(x, y); }, V = MD.vias.filter(v => !CRA11.has(v[4]) && !AEROP.has(v[4]) && dmP(v, 5).some(p => p[0] > X0 - 60 && p[0] < X1 + 60 && p[1] > Y0 - 60 && p[1] < Y1 + 60)); tiendeVias(root, V, (x, y) => sueloFer(x, y), { corta: (x, y) => !cerca(x, y) || enCra(x, y), nombre: '-ferro' }); }
+  { const cerca = (x, y) => { for (let a = 0; a < 6.2; a += .7854) if (zona(x + Math.cos(a) * 7, y + Math.sin(a) * 7)) return true; return zona(x, y); }, V = MD.vias.filter(v => (!CRA11.has(v[4]) || v[4] === 512167338) && !AEROP.has(v[4]) && dmP(v, 5).some(p => p[0] > X0 - 60 && p[0] < X1 + 60 && p[1] > Y0 - 60 && p[1] < Y1 + 60)); tiendeVias(root, V, (x, y) => sueloFer(x, y), { corta: (x, y) => !cerca(x, y) || enCra(x, y), nombre: '-ferro' }); }
   casas(root, O, BP, Q); muros(BP, Q); parque(root, O, BP); const BC = cuelga(root); calleMenor(root, O, BP, BC);
   const A = atlas(Q, 4096, 3072); A.mesh.name = 'murales-ferro'; A.mesh.userData.lejos = 3500; root.add(A.mesh); FERRO.escala = A.scale; TRK.nightMats = (TRK.nightMats || []).concat([A.mat]);
   const vc = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: .05, side: THREE.DoubleSide }), mp = BP.mesh(vc, true, 0); mp.name = 'piezas-ferro'; mp.userData.lejos = 1100; root.add(mp);
