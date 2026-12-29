@@ -147,9 +147,9 @@ export function buildCircunvalar() {
   for (const c of CEBRAS) { const q = st(c[0], c[1], 6); if (!q || q[0] < S0 + 5 || q[0] > S1 - 5) continue; const u = Z[Z.length - 1], k = c[2] === 1 ? 1 : 0; if (u && q[0] - u.s < 7) { u.s = (u.s + q[0]) / 2; u.k = Math.max(u.k, k); } else Z.push({ s: q[0], k }); }
   { const q = st(4500.3, 2842.8, 8); if (q) for (const z of Z) if (Math.abs(z.s - q[0]) < 6) z.k = 1; }   /* frente a Comfamiliar hay semáforo (Street View), aunque el mapa no lo diga */
   for (let i = 1; i < Z.length; i++) if (Z[i].k && Z[i].s - Z[i - 1].s < 20) Z[i].sal = 1;   /* la cebra de salida de un cruce: sin línea de pare, sin cola y sin semáforo propio */
-  CIRC.cebras = Z; const enCebra = (s, m) => Z.some(z => Math.abs(s - z.s) < m);
+  CIRC.cebras = Z; const PE = CIRC.paso, enCebra = (s, m) => Z.some(z => Math.abs(s - z.s) < m) || (!!PE && s > PE[0] - m && s < PE[1] + m);   /* CIRC.paso: el paso elevado que tiende parquejulia.js */
   const PAR = [];
-  for (const p of PARADEROS) { const q = st(p[0], p[1], 14); if (!q || q[0] < S0 + 8 || q[0] > S1 - 8) continue; let s = q[0]; const m = B.find(v => v.sd < 0 && Math.abs(s - v.s) < v.hb + RADIO + 3.5); if (m) s = m.s + (s < m.s ? -1 : 1) * (m.hb + RADIO + 4); const z = Z.find(v => Math.abs(s - v.s) < 5.5); if (z) s = z.s - 7;
+  for (const p of PARADEROS) { const q = st(p[0], p[1], 14); if (!q || q[0] < S0 + 8 || q[0] > S1 - 8) continue; let s = q[0]; const m = B.find(v => v.sd < 0 && Math.abs(s - v.s) < v.hb + RADIO + 3.5); if (m) s = m.s + (s < m.s ? -1 : 1) * (m.hb + RADIO + 4); const z = Z.find(v => Math.abs(s - v.s) < 5.5); if (z) s = z.s - 7; { const c = pt(s, CS - 2.1); if (CIRC.ajeno && CIRC.ajeno(c[0], c[1])) continue; }
     if (!PAR.some(v => Math.abs(v.s - s) < 26)) PAR.push({ s, caseta: p[2] }); else if (p[2]) { const v = PAR.find(v => Math.abs(v.s - s) < 26); v.caseta = 1; } }
 
   /* 2. los cortes: cada 3 m y, además, en los bordes y las curvas de cada bocacalle y en cada cebra */
@@ -227,7 +227,7 @@ export function buildCircunvalar() {
     box(O.parts, pt(s + 2.02, -eC), z + .25, .12, 1.3, 1.95, dir, M.negro); for (const g of [-1, 1]) { const a = pt(s + 2.02 + g * .07, -eC + g * .6), b = pt(s + 2.02 + g * .07, -eC - g * .6); D.quad([a[0], a[1], z + .34], [b[0], b[1], z + .34], [b[0], b[1], z + 2.1], [a[0], a[1], z + 2.1], A.uv('mupi')); } }
 
   /* 8. lo que el mapa trae suelto: bolardos, canecas, bancas y aparcabicis (los que caen dentro de los carriles no se ponen) */
-  const sitio = (p, lim) => { const q = st(p[0], p[1], lim || 22); if (!q || q[0] < S0 || q[0] > S1) return null; const o = q[1], enAnden = (o < CS && o > CS - ANDEN) || (o > CN && o < CN + ANDEN); return { s: q[0], o, z: gt(p[0], p[1]) + (o > CS && o < CN ? ZC : enAnden || (o < 0 ? -o : o) < MAXA ? ZA : .02), q: at(q[0]) }; };
+  const sitio = (p, lim) => { if (CIRC.ajeno && CIRC.ajeno(p[0], p[1])) return null; const q = st(p[0], p[1], lim || 22); if (!q || q[0] < S0 || q[0] > S1) return null; const o = q[1], enAnden = (o < CS && o > CS - ANDEN) || (o > CN && o < CN + ANDEN); return { s: q[0], o, z: gt(p[0], p[1]) + (o > CS && o < CN ? ZC : enAnden || (o < 0 ? -o : o) < MAXA ? ZA : .02), q: at(q[0]) }; };
   let sb0 = 1e9, sb1 = -1e9;
   for (const p of BOLARDOS) { const v = sitio(p); if (!v || (v.o > CS + 2.6 && v.o < SEP)) continue; if (v.o > CS && v.o < SEP) { sb0 = Math.min(sb0, v.s); sb1 = Math.max(sb1, v.s); } cyl(O.parts, p, v.z, .075, .06, .86, M.tach, 8, false); cyl(O.parts, p, v.z + .52, .08, .08, .1, M.negro, 8, false); }
   for (const p of CANECAS) { const v = sitio(p); if (!v || (v.o > CS - .3 && v.o < CN + .3)) continue; cyl(O.parts, p, v.z + .12, .2, .24, .72, M.verde, 10, false); cyl(O.parts, p, v.z, .04, .04, .14, M.negro, 6, false); }
@@ -239,7 +239,7 @@ export function buildCircunvalar() {
   for (const a of ARBOLES) { const q = st(a[0], a[1], 13); if (!q || q[0] < S0 || q[0] > S1 || q[1] < -9 || q[1] > 12) continue; let s = q[0], o = q[1];
     if (o > CS - .5 && o < CN + .5) o = o < (CS + CN) / 2 ? CS - .72 : CN + .72;   /* el que el mapa pone sobre la calzada va a la franja verde de su lado */
     const sd = o < 0 ? -1 : 1, m = B.find(v => v.sd === sd && Math.abs(s - v.s) < v.hb + RADIO + 1); if (m) s = clamp(m.s + (s < m.s ? -1 : 1) * (m.hb + RADIO + 1.6), S0 + 1, S1 - 1);
-    const h1 = hash(a[0] * 7.1 + a[1] * 3.3), h2 = hash(a[0] * 1.3 + a[1] * 9.7), e = a[2] < 0 ? (h1 < .42 ? 'saman' : h1 < .6 ? 'ficus' : h1 < .76 ? 'guayacan' : h1 < .9 ? 'mango' : 'rosado') : ESPN[a[2]], r = ALT[e], p = pt(s, o);
+    const h1 = hash(a[0] * 7.1 + a[1] * 3.3), h2 = hash(a[0] * 1.3 + a[1] * 9.7), e = a[2] < 0 ? (h1 < .42 ? 'saman' : h1 < .6 ? 'ficus' : h1 < .76 ? 'guayacan' : h1 < .9 ? 'mango' : 'rosado') : ESPN[a[2]], r = ALT[e], p = pt(s, o); if (CIRC.ajeno && CIRC.ajeno(p[0], p[1])) continue;
     arbol(p[0], p[1], lerp(r[0], r[1], h2), e, { z: gt(p[0], p[1]) + (o > CS - ANDEN && o < CN + ANDEN ? ZA - .06 : 0) }); CIRC.arboles++; }
 
   /* 10. los carros: cola en cada semáforo y el resto repartido por los tres carriles (uno de cada cinco, taxi) */
