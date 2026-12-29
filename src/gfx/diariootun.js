@@ -51,7 +51,7 @@ const PAV = [[-50, -12], [38, -12], [38, 37], [33.6, 37], [33.6, 23.8], [33.3, 2
 const WG = [[23.2, 23.8], [33.6, 23.8], [33.6, 36.2], [23.2, 36.2]];
 /* lo que se rehace: los volúmenes genéricos con el centro aquí dentro se ocultan */
 const ZONA = [[-47.5, -8], [35, -8], [35, 34], [21, 34], [21, 22.4], [13, 22.4], [-4, 23.5], [-23, 23.5], [-23, 13.6], [-47.5, 15.4]];
-const ZCB = 1419, ZCB3 = 1422.4, ZCBR = 1425.8, ZCBP = 1426.4;   /* esquina de la calle 20: pisos segundo y tercero, cubierta y antepecho */
+const ZCB = 1412.6, ZCB3 = 1416, ZCBR = 1419.4, ZCBP = 1420;   /* esquina de la calle 20: pisos segundo y tercero, cubierta y antepecho (bajó con el suelo: padCarrera10) */
 const ZMB = 1427, ZWG = 1427.9, ZCAN = 1419.3;                   /* bloque del centro comercial, ala de la calle 19 y losa del pórtico (abajo) */
 const C = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const SALM = C('#e2a98c'), SALO = C('#d29a7e'), GRIS = C('#8f8d88'), BLA = C('#efede7'), CRE = C('#e6d9c3'), TERR = C('#9c4d36'), TECH = C('#9a9a96'), TECO = C('#7c7c79'), BALD = C('#6f655e');
