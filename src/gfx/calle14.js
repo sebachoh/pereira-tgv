@@ -12,6 +12,12 @@
      líneas de la cartografía 1:1.000 del IGAC;
    · la sección (cuatro carriles en una calzada de 12,4 m con doble línea amarilla, andenes de 3 m), la isla, las pilas, las barreras,
      el alumbrado del puente, las isletas y la pintura: foto aérea de Esri y lo usual en estas vías. Es lo estimado del módulo.
+   · la bahía pavimentada del costado norte de Belalcázar, junto a la rampa (de donde sale la senda que trepa al norte): se ve, con un
+     bus parado, en la foto aérea de Esri; su contorno va a ojo.
+
+   Sin vistas de calle. Se intentó contrastar el módulo con Street View (diciembre de 2026) y no se pudo: desde el entorno de trabajo
+   las imágenes del coche de Google no cargan en este corredor y no hay fotoesferas de usuarios. Todo lo que arriba figura como
+   estimado (pilas, canto, barreras, isla, sección, mobiliario, la isleta de la torre del Megacable) sigue estimado.
 
    El relieve del juego mezclaba aquí los dos pisos (la malla es de 30 m y sus correcciones llevaban cotas del tablero): padCalle14 pone
    el suelo de verdad con una explanada a lo largo del eje —la rasante medida y, en el intercambiador, el piso de abajo— que vuelve al
@@ -39,6 +45,9 @@ const BARR = .42, HBARR = .86, CANTO = 1.55;          /* barrera del puente y ca
 const RI = GLORIETA.r - 4.4, RO = GLORIETA.r + 4.6;   /* el anillo: borde de la isla y borde exterior */
 const HWR = { no: 3.2, nb: 3, ne: 3.5, ne2: 3, se: 3.5, so: 3.2 }, PISO = ['no', 'nb', 'ne', 'ne2', 'se', 'so'];
 const LLEG = [['bs', 'be', 5], ['cs', 'ce', 3.5]];     /* llegadas: sale, entra y medio ancho de cada calzada en el mapa del juego */
+/* la bahía pavimentada del costado norte de Belalcázar, pegada a la rampa (donde paran buses): contorno a ojo sobre la foto aérea */
+const BAHIA = [[3245, 2603], [3252.3, 2602.6], [3258.6, 2603.9], [3264.2, 2606.8], [3269, 2611.4], [3272, 2617.5], [3272, 2623], [3264, 2623.5], [3257, 2622.5], [3251.5, 2618.5], [3247.5, 2611.5]];
+const enBahia = (x, y) => { let c = false; for (let i = 0, j = BAHIA.length - 1; i < BAHIA.length; j = i++) { const a = BAHIA[i], b = BAHIA[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 const gt = (x, y) => Math.max(gz(x, y), gzDraw(x, y)), sst = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const C = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, rep = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 const tabla = (T, c) => s => { if (s <= T[0][0]) return T[0][c]; const n = T.length - 1; if (s >= T[n][0]) return T[n][c]; let i = 1; while (T[i][0] < s) i++; const a = T[i - 1], b = T[i]; return lerp(a[c], b[c], (s - a[0]) / (b[0] - a[0])); };
@@ -116,6 +125,8 @@ export function prepCalle14() {
       let j = k, len = 0, f = q; while (j + dk >= 0 && j + dk < n && len < 22) { len += Math.hypot(Q[(j + dk) * 2] - Q[j * 2], Q[(j + dk) * 2 + 1] - Q[j * 2 + 1]); j += dk; f = st(Q[j * 2], Q[j * 2 + 1], 400) || f; }
       const mid = (oW(q[0]) + oE(q[0])) / 2; if (f[1] > oW(q[0]) - 2 && f[1] < oE(q[0]) + 2) continue; const sd = f[1] > mid ? 1 : -1, borde = sd > 0 ? oE(q[0]) : oW(q[0]), pend = clamp((f[0] - q[0]) / Math.max(4, Math.abs(f[1] - q[1])), -1, 1);
       M.push({ s: q[0] + pend * Math.abs(borde - q[1]), sd, hb: Q.hw + .6 + Math.abs(pend) * 1.2 }); } }
+  /* la senda que arranca en la bahía de Belalcázar no pinta su cinta dentro de ella, y los árboles del mapa tampoco caen allí */
+  for (const Q of W.ways) { if (Q.cls < 5 || Q.rio || mias.has(Q) || otras.has(Q)) continue; const n = Q.length / 2; let t = 0; for (let k = 0; k < n && !t; k++) if (enBahia(Q[k * 2], Q[k * 2 + 1])) t = 1; if (t) gancho(Q, 'sinCalzada', enBahia); }
   if (mias.size < 8) return;
   M.sort((a, b) => a.sd - b.sd || a.s - b.s); const B = [];
   for (const m of M) { const u = B[B.length - 1]; if (u && u.sd === m.sd && m.s - m.hb < u.s + u.hb + 2 * RADIO + .5) { const a = Math.min(u.s - u.hb, m.s - m.hb), b = Math.max(u.s + u.hb, m.s + m.hb); u.s = (a + b) / 2; u.hb = (b - a) / 2; } else B.push(m); }
@@ -127,7 +138,7 @@ export function prepCalle14() {
   { const prev = W.sinSenal; W.sinSenal = (x, y) => (prev && prev(x, y)) || (Math.abs(x - 3250) < 260 && y > 1500 && y < 2960 && ((enCalz(x, y, ANDEN + 3) && st(x, y, 22)[0] > 14) || dGlo(x, y) < RO + 6 || enRamal(x, y, 3))); }
   /* los árboles del mapa que caen en la calzada, el anillo, la isla o un ramal */
   { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of AX) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
-    const m = new Mascara(x0 - 50, y0 - 6, x1 + 50, y1 + 6, 2); m._caja([x0 - 50, y0 - 6, x1 + 50, y1 + 6], (x, y) => enCalz(x, y, .9) || enRamal(x, y, 1) || dGlo(x, y) < RO + .5 || (enZona((st(x, y, 22) || [0])[0]) && enCalz(x, y, 2.5))); m.aplica(); }
+    const m = new Mascara(x0 - 50, y0 - 6, x1 + 50, y1 + 6, 2); m._caja([x0 - 50, y0 - 6, x1 + 50, y1 + 6], (x, y) => enCalz(x, y, .9) || enRamal(x, y, 1) || dGlo(x, y) < RO + .5 || (enZona((st(x, y, 22) || [0])[0]) && enCalz(x, y, 2.5)) || enBahia(x, y)); m.aplica(); }
   /* y las casas del mapa que pisan la obra (su centro o la mitad de sus esquinas) */
   if (W.bHide) for (let b = 0; b < W.nb; b++) { const x = W.bCx[b], y = W.bCy[b]; if (Math.abs(x - 3250) > 260 || y < 1500 || y > 2960 || W.bHide[b]) continue; const pisa = (px, py) => enCalz(px, py, 0) || enRamal(px, py, -.6) || dGlo(px, py) < RO;
     let k = pisa(x, y) ? 99 : 0; if (!k) { const n = W.bN[b], o = W.bOff[b] * 2; for (let i = 0; i < n; i++) if (pisa(W.V[o + i * 2], W.V[o + i * 2 + 1])) k++; k = k * 2 >= n ? 99 : 0; } if (k) { W.bHide[b] = 1; C14.ocultos++; } }
@@ -160,7 +171,7 @@ export function buildCalle14() {
   if (!C14.listo || C14.ready) return;
   const O = new Obra('calle14'), R = rnd(1492), M = materiales(), B = C14.bocas;
   const Ba = O.buf(M.asf, false, 2), Bc = O.buf(M.con, false, 2), Bm = O.buf(M.muro, true, 0), Bv = O.buf(M.pas, false, 2), Bp = O.buf(M.pint, false, 3);
-  const BLA = C('#ecece6'), AMA = C('#e3b21c'), GRIS = C('#cfcdc5'), SARD = C('#e0b526'), LOSA = C('#d6d3c9'), MURO = C('#d9d6cc'), OSC = C('#8d8a82'), JUNTA = C('#2a2a2c');
+  const BLA = C('#ecece6'), AMA = C('#e3b21c'), GRIS = C('#cfcdc5'), SARD = C('#e0b526'), LOSA = C('#d6d3c9'), MURO = C('#d9d6cc'), OSC = C('#8d8a82'), JUNTA = C('#2a2a2c'), FONDO = C('#8f8f92');
   const P3 = (s, o, z) => { const p = pt(s, o); return [p[0], p[1], z]; }, med = s => (oW(s) + oE(s)) / 2;
   /* banda horizontal entre los desvíos a y b (a < b), a la cota de la rasante más dz */
   const banda = (Bf, s0, s1, a0, a1, b0, b1, dz, t, col) => { if (b0 - a0 < .01 && b1 - a1 < .01) return; const z0 = zR(s0) + dz, z1 = zR(s1) + dz; Bf.quad(P3(s0, a0, z0), P3(s1, a1, z1), P3(s1, b1, z1), P3(s0, b0, z0), [a0 / t, s0 / t, a1 / t, s1 / t, b1 / t, s1 / t, b0 / t, s0 / t], col); };
@@ -259,6 +270,20 @@ export function buildCalle14() {
     for (let i = 1; i < F.length; i++) { const a = F[i - 1], b = F[i]; Bc.quad(z(a[0], ZA), z(a[1], ZA), z(b[1], ZA), z(b[0], ZA), null, LOSA); for (const q of [0, 1]) Bc.quad(z(a[q], ZC - .05), z(b[q], ZC - .05), z(b[q], ZA), z(a[q], ZA), null, SARD); }
     for (const f of [F[0], F[F.length - 1]]) if (f) Bc.quad(z(f[0], ZC - .05), z(f[1], ZC - .05), z(f[1], ZA), z(f[0], ZA), null, SARD); }
 
+  /* 6 bis. un fondo de asfalto entre las dos calzadas de cada llegada, de la glorieta hasta 10 m más allá de donde el mapa las
+     separa y 2,5 m por fuera de cada eje: la calzada genérica dejaba ver ahí un triángulo de prado. Va por debajo de la calzada del mapa. */
+  for (const [ks, ke] of LLEG) { const A = denso(RAMALES[ks]), E = denso(RAMALES[ke]).reverse(), U = [], z = p => [p[0], p[1], gt(p[0], p[1]) + .07];
+    for (const a of A) { if (dGlo(a[0], a[1]) < RO + 1) continue; const e = E.reduce((m, p) => (Math.hypot(p[0] - a[0], p[1] - a[1]) < Math.hypot(m[0] - a[0], m[1] - a[1]) ? p : m), E[0]); const d = Math.hypot(a[0] - e[0], a[1] - e[1]) || 1, ux = (a[0] - e[0]) / d * 2.5, uy = (a[1] - e[1]) / d * 2.5; U.push([[a[0] + ux, a[1] + uy], [e[0] - ux, e[1] - uy]]); }
+    if (U.length > 3) { const u = U[U.length - 1], v = U[U.length - 4], dx = u[0][0] - v[0][0], dy = u[0][1] - v[0][1], l = Math.hypot(dx, dy) || 1; for (const f of [5, 10]) U.push([[u[0][0] + dx / l * f, u[0][1] + dy / l * f], [u[1][0] + dx / l * f, u[1][1] + dy / l * f]]); }
+    for (let i = 1; i < U.length; i++) { const a = U[i - 1], b = U[i], zz = (b[0][0] - a[0][0]) * (a[1][1] - a[0][1]) - (b[0][1] - a[0][1]) * (a[1][0] - a[0][0]) > 0; const mix = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)]; for (let k = 0; k < 5; k++) { const p0 = mix(a[0], a[1], k / 5), p1 = mix(b[0], b[1], k / 5), p2 = mix(b[0], b[1], (k + 1) / 5), p3 = mix(a[0], a[1], (k + 1) / 5), Qd = zz ? [p0, p1, p2, p3] : [p3, p2, p1, p0]; Ba.quad(z(Qd[0]), z(Qd[1]), z(Qd[2]), z(Qd[3]), Qd.flatMap(p => [p[0] / 12, p[1] / 12]), FONDO); } } }
+  /* la bahía de Belalcázar: una losa de concreto tendida sobre el suelo en abanico desde su centro */
+  { const n = BAHIA.length, cx = BAHIA.reduce((v, p) => v + p[0], 0) / n, cy = BAHIA.reduce((v, p) => v + p[1], 0) / n, PB = [], COLB = C('#b5b2a8');
+    for (let i = 0; i < n; i++) { const a = BAHIA[i], b = BAHIA[(i + 1) % n], m = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.2)); for (let k = 0; k < m; k++) PB.push([lerp(a[0], b[0], k / m), lerp(a[1], b[1], k / m)]); }
+    const v = (p, f) => { const x = cx + (p[0] - cx) * f, y = cy + (p[1] - cy) * f; return [x, y, gt(x, y) + .1]; }, uv = (...P) => P.flatMap(p => [p[0] / 3, p[1] / 3]), NR = 5;
+    for (let i = 0; i < PB.length; i++) { const a = PB[i], b = PB[(i + 1) % PB.length]; { const A = v(a, 1 / NR), B2 = v(b, 1 / NR), O0 = v(a, 0); Bc.tri(O0, A, B2, uv(O0, A, B2), COLB); }
+      for (let r = 1; r < NR; r++) { const A = v(a, r / NR), B2 = v(b, r / NR), C2 = v(b, (r + 1) / NR), D = v(a, (r + 1) / NR); Bc.quad(A, D, C2, B2, uv(A, D, C2, B2), COLB); } }
+    C14.bahia = PB.length; }
+
   /* 7. el puente por debajo: dos filas de pilas en la isla, con su dintel */
   for (const s of [(sEN + sES) / 2 - 9, (sEN + sES) / 2 + 9]) { const q = at(s), zt = zR(s) - CANTO, w = oW(s), e = oE(s);
     for (const f of [.14, .5, .86]) { const p = pt(s, lerp(w, e, f)), g = gt(p[0], p[1]); cyl(O.parts, p, g - .4, .55, .55, zt - .9 - g + .4, O.M.hormigon, 14); }
@@ -284,6 +309,7 @@ export function buildCalle14() {
   M.pintura.vertexColors = true; const color = () => (R() < .2 ? 7 : (R() * 7) | 0);
   for (let li = 0; li < 4; li++) for (let s = 30 + R() * 60; s < S1 - 20; s += 34 + R() * 90) { if (enCebra(s, 6) || ((li === 1 || li === 2) && enIsleta(s, 14))) continue; const b = enPuente(s) ? BARR : 0, w = oW(s) + b, e = oE(s) - b, m = med(s), o = li === 0 ? lerp(w, m, .25) : li === 1 ? lerp(w, m, .75) : li === 2 ? lerp(m, e, .25) : lerp(m, e, .75), q = at(s), p = pt(s, o + (R() - .5) * .3), d = li < 2 ? 1 : -1;
     auto(O, M, p, [q[2] * d, q[3] * d], color(), zR(s) + ZC); C14.carros++; }
+  for (const [x, y, dx, dy] of [[3262, 2616.5, .95, .3], [3254.5, 2613.5, .8, .6]]) { auto(O, M, [x, y], [dx, dy], color(), gt(x, y) + .1); C14.carros++; }
   for (let k = 0; k < 5; k++) { const a = .4 + k * 1.31 + R() * .3, r = GLORIETA.r + (k & 1 ? 2.2 : -2.2), x = GX + Math.cos(a) * r, y = GY + Math.sin(a) * r; auto(O, M, [x, y], [-Math.sin(a), Math.cos(a)], color(), gt(x, y) + ZC); C14.carros++; }
 
   const g = O.fin(); G.scene.add(g); C14.group = g; C14.tri = O.tri; C14.at = at; C14.pt = pt; C14.st = st; C14.zR = zR; C14.zG = zG; C14.ready = true;
