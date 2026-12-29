@@ -15,25 +15,32 @@
      hacia la calle 13 y casi nada de oriente a occidente; en las manzanas vecinas el plano se funde con el relieve.
    · El parque (medido en la foto aérea, ±1 m): isla de 88 × 86 m entre calzadas; ocho prados entre ocho senderos que
      salen del centro —cuatro por los ejes y cuatro hacia las esquinas—, cuatro prados pequeños en rombo sobre los ejes,
-     que abren en Y cada sendero al llegar a la plazoleta central; el monumento ecuestre a Bolívar (1989) en el centro;
-     la galería de puestos de artesanías de toldo salmón a lo largo del costado sur, partida frente al atrio, con dos
-     hileras cortas a los lados de la entrada; dos quioscos de teja al norte; y el cinturón de árboles en los costados
-     occidental, norte y oriental, abierto hacia la iglesia.
+     que abren en Y cada sendero al llegar a la plazoleta central; dos quioscos de teja al norte; y el cinturón de
+     árboles en los costados occidental, norte y oriental, abierto hacia la iglesia.
+   · Visto en Street View. En Santa Rosa no hay recorrido del coche de Google: son fotoesferas de visitantes dentro de la
+     plaza y en el atrio (may. 2019, feb. y jul. 2020, feb., sep. y nov. 2021, ene. 2025) y dos de dron (oct. 2022, ene. 2024). De ahí salen
+     el piso de concreto estampado en paños grises y ocres; los setos recortados verde limón y el bordillo rojo de los
+     prados; los faroles de columna blanca sobre pedestal rojo y crema; las bancas de hierro negro; el Bolívar ecuestre
+     de bronce oscuro en el centro, de perfil a quien viene de la iglesia, con su baranda de balaustres blancos y
+     pasamanos rojo; las dos fuentes redondas del colibrí en los prados del sur; y, en el marco, la casa cural, los
+     edificios altos de las esquinas de la calle 12, los dos del costado norte y el color de las cubiertas (lámina gris
+     y teja parda, casi ninguna losa blanca). La franja salmón que la foto aérea muestra en el costado sur eran toldos
+     de fiesta: no se modela.
    · Las araucarias: se sembraron doce hacia 1930 («los doce apóstoles») y una se perdió en un incendio en 1988; quedan
      once. Modelo propio: fuste recto y alto, pisos de ramas en verticilo desde media altura, más cortas hacia la punta,
      con el follaje en cordones a lo largo de cada rama.
    · El marco: ocho manzanas levantadas lote a lote —casas de bahareque de dos pisos, blancas, con corredor de balcones
-     de madera pintada y teja de barro, mezcladas con edificios de pañete de tres a cinco pisos y locales en el primer
-     piso—, el Centro Administrativo Municipal (ocho pisos, huella de OpenStreetMap), el teatro y unos pocos edificios
-     altos que se ven en la foto aérea. Las cuatro calles del marco se rehacen (calzada de losas de concreto, andenes,
-     cebras) y enlazan con las del mapa una cuadra más allá. Jeeps Willys en la carrera 15, donde OpenStreetMap marca
-     el paradero.
-   Estimado (sin fuente mejor que la foto aérea): la pendiente de la plaza; la altura de las araucarias (28 a 36 m, por
-   su sombra comparada con la de las torres), su especie y la posición de cada una (se cuentan once repartidas por las
-   masas de copa oscura de tres costados); el dibujo fino de senderos, bancas, faroles y puestos; el jinete (una figura
-   sencilla, no una copia); y todo el marco salvo lo dicho: loteo, pisos, colores y fachadas de las manzanas son un
-   surtido verosímil del centro de un pueblo de la colonización antioqueña, no un levantamiento. Un sismo derribó el
-   Bolívar en 2026; aquí figura en su pedestal. */
+     de madera pintada y teja de barro, mezcladas con edificios de pañete de tres a ocho pisos y locales en el primer
+     piso—, el Centro Administrativo Municipal (ocho pisos, huella de OpenStreetMap), el teatro y los edificios vistos
+     en las fotos. Las cuatro calles del marco se rehacen (calzada de losas de concreto, andenes, cebras) y enlazan con
+     las del mapa una cuadra más allá. Jeeps Willys en la carrera 15, donde OpenStreetMap marca el paradero.
+   Estimado: la pendiente de la plaza; la altura de las araucarias (28 a 36 m, por su sombra comparada con la de las
+   torres) y la posición de cada una (se cuentan once repartidas por las masas de copa oscura de tres costados); el
+   trazado fino de los prados (los reales tienen bordes festoneados y jardineras redondas) y el sitio de bancas y
+   faroles; las medidas del pedestal y las figuras del jinete y de los colibríes (sencillas, no copias); los quioscos;
+   y el marco salvo lo dicho: el loteo, los pisos, los colores y las fachadas del resto de las manzanas son un surtido
+   verosímil del centro de un pueblo de la colonización antioqueña, no un levantamiento (no hay vistas a pie de calle
+   de las calles del marco). */
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../util.js';
 import { W, M as MAPA } from '../world.js';
@@ -41,7 +48,7 @@ import { G } from './scene.js';
 import { TRK } from './trackgfx.js';
 import { tex } from './landmarks.js';
 import { beam, box, cyl } from './victoria.js';
-import { Obra, Mascara, dentro, dlinea, areaP, bbox, caja, rnd, suelo } from './bloques.js';
+import { Obra, Mascara, dentro, dlinea, areaP, bbox, caja, corrido, rnd, suelo } from './bloques.js';
 import { kit } from './plazasol.js';
 import { arbol } from './arboles.js';
 import { basilica, IGLESIA } from './araucariasiglesia.js';
@@ -140,10 +147,18 @@ const tVia = () => rep(tex(256, 256, (c, w, h) => { const R = rnd(905); c.fillSt
   c.fillStyle = 'rgba(45,43,40,.1)'; c.fillRect(w * .18, 0, w * .16, h); c.fillRect(w * .66, 0, w * .16, h); c.fillStyle = 'rgba(30,30,28,.45)'; c.fillRect(0, 0, w, 2); c.fillRect(0, 0, 2, h); c.fillRect(w / 2, 0, 1.5, h); }));
 /* andén de baldosa gris de 40 cm */
 const tAnden = () => rep(tex(256, 256, (c, w, h) => { const R = rnd(31); c.fillStyle = '#a9a69b'; c.fillRect(0, 0, w, h); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const g = (R() - .5) * 14; c.fillStyle = `rgb(${172 + g | 0},${168 + g | 0},${156 + g | 0})`; c.fillRect(i * 32 + 1, j * 32 + 1, 30, 30); } manchas(c, R, w, h, 24); moteado(c, R, w, h, 1500, ['rgba(50,48,42,.1)', 'rgba(240,238,228,.08)'], 2); }));
-/* piso de la plaza: tableta de gres ocre en espina, con cenefas de 3,2 m */
-const tPlaza = () => rep(tex(256, 256, (c, w, h) => { const R = rnd(77); c.fillStyle = '#a8977a'; c.fillRect(0, 0, w, h); const K = ['#cdbb99', '#c6b28e', '#d3c2a2', '#bfab88', '#c9b693'];
-  for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) { c.fillStyle = K[(R() * K.length) | 0]; c.fillRect((i + (j & 1) * .5) * 32 + 1, j * 16 + 1, 30.4, 14.4); } manchas(c, R, w, h, 26); moteado(c, R, w, h, 1800, ['rgba(70,58,40,.1)', 'rgba(250,244,228,.08)'], 2);
-  c.fillStyle = 'rgba(120,70,50,.28)'; c.fillRect(0, 0, w, 5); c.fillRect(0, 0, 5, h); }));
+/* piso de la plaza: concreto estampado con dibujo de laja irregular, en paños de 1,6 m que alternan gris y ocre */
+const tPlaza = () => rep(tex(512, 512, (c, w, h) => { const R = rnd(77);
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { c.fillStyle = (i + j) & 1 ? '#b3a077' : '#9b9a93'; c.fillRect(i * 256, j * 256, 256, 256); }
+  manchas(c, R, w, h, 60); moteado(c, R, w, h, 9000, ['rgba(60,54,44,.1)', 'rgba(245,240,226,.08)'], 2);
+  /* las juntas de la laja: celdas de Voronoi dibujadas por vecindad */
+  const S = []; for (let k = 0; k < 64; k++) S.push([R() * w, R() * h]); const cerca = (x, y) => { let a = 1e9, b = 1e9; for (const p of S) { const dx = Math.abs(x - p[0]), dy = Math.abs(y - p[1]), d = Math.hypot(Math.min(dx, w - dx), Math.min(dy, h - dy)); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; };
+  c.fillStyle = 'rgba(52,48,42,.45)'; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (cerca(x, y) < 2.4) c.fillRect(x, y, 1, 1);
+  c.fillStyle = 'rgba(60,54,46,.4)'; c.fillRect(0, 0, w, 3); c.fillRect(0, 0, 3, h); c.fillRect(255, 0, 3, h); c.fillRect(0, 255, w, 3); }));
+/* seto recortado de duranta, verde limón */
+const tSeto = () => rep(tex(128, 128, (c, w, h) => { const R = rnd(313); c.fillStyle = '#6f8c2c'; c.fillRect(0, 0, w, h); for (let k = 0; k < 2600; k++) { c.fillStyle = ['rgba(170,190,66,.5)', 'rgba(58,92,28,.5)', 'rgba(132,164,48,.5)', 'rgba(40,70,22,.45)', 'rgba(196,206,90,.4)'][(R() * 5) | 0]; c.beginPath(); c.arc(R() * w, R() * h, 1 + R() * 2.6, 0, 6.3); c.fill(); } }));
+/* baranda de balaustres blancos (se recorta por alfa) */
+const tBalaustre = () => { const t = tex(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#f2f0e8'; for (let i = 0; i < 4; i++) { const x = i * 32 + 16; c.beginPath(); c.moveTo(x - 5, h); c.lineTo(x - 5, h - 10); c.quadraticCurveTo(x - 13, h - 44, x - 4, h - 78); c.lineTo(x - 4, 0); c.lineTo(x + 4, 0); c.lineTo(x + 4, h - 78); c.quadraticCurveTo(x + 13, h - 44, x + 5, h - 10); c.lineTo(x + 5, h); c.closePath(); c.fill(); c.fillStyle = 'rgba(120,116,104,.35)'; c.fillRect(x + 2, 4, 3, h - 8); c.fillStyle = '#f2f0e8'; } }); t.wrapS = THREE.RepeatWrapping; return t; };
 const tPasto = () => rep(tex(256, 256, (c, w, h) => { const R = rnd(733); c.fillStyle = '#427a31'; c.fillRect(0, 0, w, h); for (let k = 0; k < 60; k++) { c.fillStyle = R() < .6 ? 'rgba(30,70,25,.12)' : 'rgba(150,160,80,.1)'; c.beginPath(); c.ellipse(R() * w, R() * h, 6 + R() * 30, 5 + R() * 20, R() * 3, 0, 6.3); c.fill(); }
   for (let k = 0; k < 7000; k++) { c.fillStyle = R() < .5 ? 'rgba(25,60,20,.22)' : 'rgba(150,190,90,.16)'; c.fillRect(R() * w, R() * h, 1, 1 + R() * 3); } }));
 const tBase = () => rep(tex(128, 128, (c, w, h) => { const R = rnd(5); c.fillStyle = '#98958c'; c.fillRect(0, 0, w, h); manchas(c, R, w, h, 16); moteado(c, R, w, h, 1500, ['rgba(40,40,36,.12)', 'rgba(235,232,222,.1)'], 2); c.fillStyle = 'rgba(30,30,28,.3)'; c.fillRect(0, 0, w, 1.5); c.fillRect(0, 0, 1.5, h); }));
@@ -239,12 +254,13 @@ function araucarias(root) {
    { r: [u0, v0, u1, v1], f: frentes ('S', 'E', 'N', 'W'), n: pisos, t: 'casa' | 'edif', c: color, loc: 1 con locales } */
 const MANZ = [
   { id: 'S', r: [5.9, -92, 88.9, -PAR], sem: 12, huecos: [[IGLESIA.u0 - .2, IGLESIA.v1 - 1, IGLESIA.u1 + .2, 0]], fijos: [
-    { r: [5.9, -31, IGLESIA.u0 - .3, -PAR], f: 'NW', n: 2, t: 'casa', c: '#f3efe2', k: 3 },   /* la casa cural, en la esquina de la carrera 15 */
-    { r: [IGLESIA.u1 + .3, -44, 65.5, -PAR], f: 'N', n: 3, t: 'edif', c: '#ece8dc' },           /* el edificio de cubierta blanca pegado al templo */
+    /* la casa cural: dos pisos blancos de balcones crema; el cuerpo pegado al templo va retirado, sobre el podio del atrio */
+    { r: [5.9, -31, 17.5, -PAR], f: 'NW', n: 2, t: 'edif', c: '#f1eee4', bal: 0xe6d9ae, zinc: 1 }, { r: [17.5, -31, IGLESIA.u0 - .3, IGLESIA.vw - .2], f: 'N', n: 2, t: 'edif', c: '#f1eee4', bal: 0xe6d9ae, dz: IGLESIA.hp - .25, tanque: 1 },
+    { r: [IGLESIA.u1 + .3, -44, 65.5, -PAR], f: 'N', n: 3, t: 'edif', c: '#b9b2a8', loc: 1, zinc: 1 },   /* los locales oscuros de tres pisos pegados al templo */
     { r: [65.5, -30, 77.5, -PAR], f: 'N', n: 2, t: 'casa', c: '#f4f1e6', k: 1, loc: 1 }, { r: [77.5, -31, 88.9, -PAR], f: 'NE', n: 3, t: 'edif', c: '#e9dcc0', loc: 1 }] },
   { id: 'N', r: [5.2, 99.6, 87.4, 185], sem: 23, huecos: [], fijos: [
-    { r: [5.2, 99.6, 13.2, 123], f: 'SW', n: 3, t: 'edif', c: '#e8e6e0', loc: 1 }, { r: [13.2, 99.6, 23.6, 121], f: 'S', n: 4, t: 'edif', c: '#efe3c4', loc: 1 },
-    { r: [23.6, 99.6, 40.2, 124], f: 'S', n: 5, t: 'edif', c: '#f2f1ec', loc: 1 }, { r: [40.2, 99.6, 49.6, 120], f: 'S', n: 2, t: 'casa', c: '#f4f1e6', k: 0, loc: 1 },
+    { r: [5.2, 99.6, 23.6, 123], f: 'SW', n: 4, t: 'edif', c: '#f3f1ec', bal: 0xa9382f, loc: 1 },   /* el edificio blanco de antepechos rojos */
+    { r: [23.6, 99.6, 40.2, 124], f: 'S', n: 5, t: 'edif', c: '#ece0b2', bal: 0xe2d6a8, loc: 1 }, { r: [40.2, 99.6, 49.6, 120], f: 'S', n: 2, t: 'casa', c: '#f4f1e6', k: 0, loc: 1 },
     { r: [49.6, 99.6, 62, 122], f: 'S', n: 3, t: 'edif', c: '#ead9d2', loc: 1 }, { r: [62, 99.6, 71.6, 119], f: 'S', n: 2, t: 'casa', c: '#f5f2e8', k: 2, loc: 1 },
     { r: [71.6, 99.6, 79, 121], f: 'S', n: 2, t: 'casa', c: '#f1ecd9', k: 3, loc: 1 }, { r: [79, 99.6, 87.4, 123], f: 'SE', n: 3, t: 'edif', c: '#e3e6ea', loc: 1 }] },
   { id: 'W', r: [-92, 6.3, -7.2, 85.6], sem: 34, huecos: [[-92, 44, -33, 85.6]], fijos: [
@@ -254,11 +270,11 @@ const MANZ = [
     { r: [-30, 17.5, -7.2, 28], f: 'E', n: 2, t: 'casa', c: '#f3efe2', k: 0, loc: 1 }, { r: [-31, 6.3, -7.2, 17.5], f: 'SE', n: 2, t: 'casa', c: '#f4f1e6', k: 1, loc: 1 }] },
   { id: 'E', r: [101.6, 6.2, 184.5, 87.2], sem: 45, huecos: [[108.6, 6.2, 148.5, 37]], fijos: [
     { r: [101.6, 6.2, 108.6, 20], f: 'SW', n: 2, t: 'edif', c: '#e6e2d6', loc: 1 }, { r: [101.6, 20, 108.6, 37], f: 'W', n: 2, t: 'edif', c: '#efe9d6', loc: 1 },
-    { r: [101.6, 37, 127, 52], f: 'W', n: 2, t: 'casa', c: '#f4f1e6', k: 2, loc: 1 }, { r: [101.6, 52, 126, 87.2], f: 'WN', n: 4, t: 'edif', c: '#f1f0ea', loc: 1 }] },
-  { id: 'SW', r: [-92, -92, -8, -7.8], sem: 56, huecos: [], fijos: [{ r: [-38, -21, -8, -7.8], f: 'NE', n: 5, t: 'edif', c: '#f0efea', loc: 1 }] },
-  { id: 'SE', r: [103, -92, 184.5, -7.6], sem: 67, huecos: [], fijos: [{ r: [103, -22, 128, -7.6], f: 'NW', n: 6, t: 'edif', c: '#f2f1ec', loc: 1 }] },
+    { r: [101.6, 37, 127, 52], f: 'W', n: 2, t: 'casa', c: '#f4f1e6', k: 2, loc: 1 }, { r: [101.6, 52, 126, 87.2], f: 'WN', n: 5, t: 'edif', c: '#f1ead8', bal: 0xa9382f, loc: 1 }] },
+  { id: 'SW', r: [-92, -92, -8, -7.8], sem: 56, huecos: [], fijos: [{ r: [-36, -24, -8, -7.8], f: 'NE', n: 7, t: 'edif', c: '#efeee8', bal: 0x2f7f9a, loc: 1 }]   /* el edificio blanco de balcones azul verdoso de la esquina de la carrera 15 */ },
+  { id: 'SE', r: [103, -92, 184.5, -7.6], sem: 67, huecos: [], fijos: [{ r: [103, -24, 128, -7.6], f: 'NW', n: 8, t: 'edif', c: '#ebe2c8', bal: 0x4a4a48, loc: 1 }]   /* el edificio crema de balcones curvos de la esquina de la carrera 14 */ },
   { id: 'NW', r: [-92, 99, -9.2, 185], sem: 78, huecos: [], fijos: [{ r: [-34, 99, -9.2, 115], f: 'SE', n: 3, t: 'edif', c: '#e9e2cf', loc: 1 }] },
-  { id: 'NE', r: [100.6, 100.6, 184.5, 185], sem: 89, huecos: [], fijos: [{ r: [100.6, 100.6, 124, 118], f: 'SW', n: 3, t: 'edif', c: '#e6e9ec', loc: 1 }] }
+  { id: 'NE', r: [100.6, 100.6, 184.5, 185], sem: 89, huecos: [], fijos: [{ r: [100.6, 100.6, 124, 118], f: 'SW', n: 3, t: 'edif', c: '#e6e9ec', loc: 1, zinc: 1 }] }
 ];
 const CAL = ['#f5f3ec', '#f4f1e6', '#f2eee0', '#f6f4ee', '#efe9d6', '#f3efe2'], PAN = ['#eeeae0', '#e9dcc0', '#e3e6ea', '#ead9d2', '#efe3c4', '#dfe7dc', '#f0efea', '#e6d2b8', '#d9e2ea', '#f1e2a8'];
 const solapa = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > .4 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > .4;
@@ -268,12 +284,12 @@ function lotea(mz) {
   const libre = r => !ocup.some(o => solapa(o, r));
   const hilera = (lado, a0, a1, rect, esq0, esq1) => { let a = a0; while (a < a1 - 2.5) { let w = 6.5 + R() * 6.5; if (a1 - (a + w) < 6) w = a1 - a; const b = a + w, fondo = D * (a === a0 || b === a1 ? 1 : .7 + R() * .3), r = rect(a, b, fondo);
     let ok = libre(r); if (!ok) { /* se intenta con medio fondo y, si no, se deja el hueco a lo que lo ocupa */ const r2 = rect(a, b, 7); ok = false; if (libre(r2)) { r.splice(0, 4, ...r2); ok = true; } }
-    if (ok) { const alto = R(), casa = R() < .68, n = casa ? (alto < .14 ? 1 : 2) : alto < .5 ? 3 : alto < .78 ? 4 : alto < .94 ? 2 : 5; L.push({ r, f: lado + (a === a0 ? esq0 : '') + (b === a1 ? esq1 : ''), n, t: casa ? 'casa' : 'edif', c: casa ? CAL[(R() * CAL.length) | 0] : PAN[(R() * PAN.length) | 0], k: (R() * 4) | 0, loc: R() < (casa ? .55 : .9) ? 1 : 0, tj: !casa && n < 4 && R() < .45 }); }
+    if (ok) { const alto = R(), casa = R() < .68, n = casa ? (alto < .14 ? 1 : 2) : alto < .5 ? 3 : alto < .78 ? 4 : alto < .94 ? 2 : 5; L.push({ r, f: lado + (a === a0 ? esq0 : '') + (b === a1 ? esq1 : ''), n, t: casa ? 'casa' : 'edif', c: casa ? CAL[(R() * CAL.length) | 0] : PAN[(R() * PAN.length) | 0], k: (R() * 4) | 0, loc: R() < (casa ? .55 : .9) ? 1 : 0, tj: !casa && n < 4 && R() < .3, zinc: R() < (casa ? .42 : n < 5 ? .62 : 0) }); }
     a = b; } };
   hilera('S', u0, u1, (a, b, d) => [a, v0, b, v0 + d], 'W', 'E'); hilera('N', u0, u1, (a, b, d) => [a, v1 - d, b, v1], 'W', 'E');
   hilera('W', v0 + D, v1 - D, (a, b, d) => [u0, a, u0 + d, b], '', ''); hilera('E', v0 + D, v1 - D, (a, b, d) => [u1 - d, a, u1, b], '', '');
   /* el corazón: cuerpos bajos de teja y zinc, con sus patios */
-  for (const [a, b, c, d] of [[u0 + D * .82, v0 + D * .8, (u0 + u1) / 2 - 1.5, (v0 + v1) / 2 - 2], [(u0 + u1) / 2 + 1.5, v0 + D * .84, u1 - D * .8, (v0 + v1) / 2 - 1], [u0 + D * .8, (v0 + v1) / 2 + 2, (u0 + u1) / 2 - 2, v1 - D * .82], [(u0 + u1) / 2 + 2, (v0 + v1) / 2 + 1.5, u1 - D * .84, v1 - D * .8]]) { const r = [a, b, c, d]; if (c - a > 5 && d - b > 5 && libre(r)) L.push({ r, f: '', n: R() < .6 ? 1 : 2, t: R() < .7 ? 'casa' : 'edif', c: PAN[(R() * PAN.length) | 0], k: 0, loc: 0, zinc: R() < .4 }); }
+  for (const [a, b, c, d] of [[u0 + D * .82, v0 + D * .8, (u0 + u1) / 2 - 1.5, (v0 + v1) / 2 - 2], [(u0 + u1) / 2 + 1.5, v0 + D * .84, u1 - D * .8, (v0 + v1) / 2 - 1], [u0 + D * .8, (v0 + v1) / 2 + 2, (u0 + u1) / 2 - 2, v1 - D * .82], [(u0 + u1) / 2 + 2, (v0 + v1) / 2 + 1.5, u1 - D * .84, v1 - D * .8]]) { const r = [a, b, c, d]; if (c - a > 5 && d - b > 5 && libre(r)) L.push({ r, f: '', n: R() < .6 ? 1 : 2, t: R() < .7 ? 'casa' : 'edif', c: PAN[(R() * PAN.length) | 0], k: 0, loc: 0, zinc: R() < .6 }); }
   return L;
 }
 
@@ -298,7 +314,7 @@ export function buildAraucarias() {
     [[uE(HV) + HV, HV], [x1, HV], [x1, kN(x1)], [uE(89.9) + HV, kN(97.6)]], [[uE(97) + HV, kNo(97.5)], [x1, kNo(x1)], [x1, y1], [uE(y1) + HV, y1]],
     [[uW(96.3) + HV, kNo(2.5)], [uE(97) - HV, kNo(90.5)], [uE(y1) - HV, y1], [uW(y1) + HV, y1]], [[x0, kNo(x0)], [uW(96.3) - HV, kNo(-4.6)], [uW(y1) - HV, y1], [x0, y1]],
     [[x0, HV], [uW(HV) - HV, HV], [uW(89.2) - HV, kN(-4.6)], [x0, kN(x0)]]];
-  const mBord = O.M.hormigon, bordillo = (P, cerr, z0, z1, th) => { const B = O.buf(mBord), n = P.length; for (let k = 0; k < (cerr ? n : n - 1); k++) { const a = Q(P[k][0], P[k][1]), b = Q(P[(k + 1) % n][0], P[(k + 1) % n][1]); if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .05) continue; const za = suelo(a[0], a[1]), zb = suelo(b[0], b[1]); B.wall(a, b, za + z1, zb + z1, za + z0, zb + z0, th || .16, 1); } };
+  const mBord = O.M.hormigon, mBordR = std(0x8e3a33, { roughness: .9 }), bordillo = (P, cerr, z0, z1, th, mat) => { const B = O.buf(mat || mBord), n = P.length; for (let k = 0; k < (cerr ? n : n - 1); k++) { const a = Q(P[k][0], P[k][1]), b = Q(P[(k + 1) % n][0], P[(k + 1) % n][1]); if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .05) continue; const za = suelo(a[0], a[1]), zb = suelo(b[0], b[1]); B.wall(a, b, za + z1, zb + z1, za + z0, zb + z0, th || .16, 1); } };
   for (const P of AND) { losa(PL(P), null, DA, mAnden, 3.2, 8, ejU); bordillo(P, true, DV - .1, DA + .005, .18); }
   /* la isla: andén de borde de baldosa gris y, por dentro, el piso de tableta de la plaza */
   { const dentroI = ccw(ISLA.map(p => [CU + (p[0] - CU) * .93, CV + 1 + (p[1] - CV - 1) * .93])); losa(PL(dentroI), null, DA, mPlaza, [3.2, 3.2], 8, ejU); losa(PL(ISLA), [PL(dentroI)], DA, mAnden, 3.2, 8, ejU); bordillo(ISLA, true, DV - .1, DA + .005, .2); }
@@ -306,32 +322,58 @@ export function buildAraucarias() {
   for (const v of [HV + 1.2, kN(45) - 4.2]) for (const s of [0, 1]) { const ua = s ? uE(v) - HV : uW(v) - HV, ub = s ? uE(v) + HV : uW(v) + HV; losa(PL([[ua, v], [ub, v], [ub, v + 3], [ua, v + 3]]), null, DV + .02, mCebra, [1, 1], 6, ejU); }
   for (const u of [HV + 1.4, uE(45) - HV - 4.4]) for (const s of [0, 1]) { const va = s ? kN(u) : -HV, vb = s ? kNo(u) : HV; losa(PL([[u, va], [u + 3, va], [u + 3, vb], [u, vb]]), null, DV + .02, mCebra, [1, 1], 6, ejV); }
 
-  /* 2. los prados, con su bordillo, y las jardineras de las araucarias */
-  for (const P of PRADOS) { losa(PL(P), null, DP, mPasto, 5, 8); bordillo(P, true, DA - .05, DP + .09, .14); }
+  /* 2. los prados, con su bordillo rojo y su seto recortado de duranta a todo el contorno, y las jardineras de las araucarias */
+  { const mSeto = new THREE.MeshStandardMaterial({ map: tSeto(), roughness: 1, metalness: 0 }), BS = O.buf(mSeto), HSE = .62;
+    for (const P of PRADOS) { losa(PL(P), null, DP, mPasto, 5, 8); bordillo(P, true, DA - .05, DP + .09, .16, mBordR);
+      const S = corrido(P, -.5), n = S.length; for (let k = 0; k < n; k++) { const a = Q(S[k][0], S[k][1]), b = Q(S[(k + 1) % n][0], S[(k + 1) % n][1]), za = suelo(a[0], a[1]) + DP, zb = suelo(b[0], b[1]) + DP; BS.wall(a, b, za + HSE, zb + HSE, za, zb, .62, 1.6); } } }
   for (const [u, v] of ARAUC) { const P = [[u - JARD, v - JARD], [u + JARD, v - JARD], [u + JARD, v + JARD], [u - JARD, v + JARD]]; losa(PL(P), null, DP, mPasto, 5, 8); bordillo(P, true, DA - .05, DP + .13, .18); }
   for (const [u, v] of MENORES) { const P = [[u - 1, v - 1], [u + 1, v - 1], [u + 1, v + 1], [u - 1, v + 1]]; losa(PL(P), null, DP, mPasto, 5, 8); bordillo(P, true, DA - .05, DP + .1, .14); }
 
-  /* 3. el monumento a Bolívar: gradas, pedestal de piedra con placa y el jinete en bronce, mirando a la iglesia */
-  { const g = Om.parts, c = Q(CU, CV), z = suelo(c[0], c[1]) + DA, mPie = std(0xb8b2a2, { roughness: .9 }), mBr = std(0x4a4032, { roughness: .45, metalness: .55 }), mPl = std(0x8a6a2c, { roughness: .4, metalness: .6 }), d = [-EV[0], -EV[1]], n = [EU[0], EU[1]];
-    for (let k = 0; k < 3; k++) box(g, c, z + k * .17, 6.4 - k * .9, 5 - k * .9, .17, d, mPie);
-    box(g, c, z + .51, 3.5, 1.9, .5, d, mPie); box(g, c, z + 1.01, 3.1, 1.5, 2.3, d, mPie); box(g, c, z + 3.31, 3.5, 1.9, .28, d, mPie);
-    for (const s of [-1, 1]) box(g, [c[0] + n[0] * .77 * s, c[1] + n[1] * .77 * s], z + 1.6, 1.4, .04, .9, d, mPl, false);
-    const zc = z + 3.59, at = (a, l, h) => [c[0] + d[0] * a + n[0] * l, c[1] + d[1] * a + n[1] * l, zc + h];
-    /* caballo al paso: tronco, cuello, cabeza, patas (una mano levantada) y cola */
-    beam(g, at(-.95, 0, 1.55), at(.85, 0, 1.6), .62, .72, mBr); beam(g, at(.7, 0, 1.6), at(1.35, 0, 2.35), .36, .5, mBr); beam(g, at(1.25, 0, 2.3), at(1.75, 0, 2.05), .26, .3, mBr); beam(g, at(-.95, 0, 1.7), at(-1.45, 0, 1.0), .12, .14, mBr);
-    for (const [a, l, a2, h2] of [[.65, .2, .7, 0], [.65, -.2, 1.05, .55], [-.8, .2, -.9, 0], [-.8, -.2, -.6, 0]]) beam(g, at(a, l, 1.3), at(a2, l, h2), .16, .16, mBr);
-    /* el jinete: piernas, torso, brazo con la espada en alto, cabeza y capa */
-    for (const s of [-1, 1]) beam(g, at(.1, .36 * s, 1.85), at(.25, .4 * s, 1.0), .16, .18, mBr);
-    beam(g, at(.05, 0, 1.9), at(0, 0, 2.75), .4, .3, mBr); beam(g, at(0, 0, 2.7), at(0, 0, 3.02), .22, .22, mBr); beam(g, at(0, -.2, 2.6), at(.45, -.42, 3.05), .11, .11, mBr); beam(g, at(.45, -.42, 3.05), at(.75, -.5, 3.85), .04, .04, mBr); beam(g, at(-.12, 0, 2.65), at(-.6, 0, 1.75), .1, .5, mBr);
-    cyl(g, [at(0, 0, 0)[0], at(0, 0, 0)[1]], zc + 3, .16, .2, .1, mBr, 8);
-    /* reja baja alrededor */
-    { const mR = std(0x23272a, { roughness: .5, metalness: .5 }), E = [[-3.6, -2.9], [3.6, -2.9], [3.6, 2.9], [-3.6, 2.9]].map(([a, l]) => at(a, l, 0)); for (let k = 0; k < 4; k++) { const a = E[k], b = E[(k + 1) % 4]; beam(g, [a[0], a[1], z + .55], [b[0], b[1], z + .55], .04, .04, mR, false); for (let i = 0; i <= 6; i++) cyl(g, [lerp(a[0], b[0], i / 6), lerp(a[1], b[1], i / 6)], z, .025, .025, .6, mR, 5, false); } } }
+  /* 3. el monumento ecuestre a Bolívar (visto en una fotoesfera de nov. 2021): pedestal de piedra gris con placas oscuras y, encima,
+     el caballo al paso con la cabeza recogida y el jinete con el sable en alto, en bronce oscuro; alrededor, la baranda ochavada de
+     balaustres blancos con pasamanos rojo y pilares crema */
+  { const g = Om.parts, c = Q(CU, CV), z = suelo(c[0], c[1]) + DA, mPie = new THREE.MeshStandardMaterial({ map: tBase(), color: 0xa8a8a2, roughness: .9 }), mBr = std(0x34362e, { roughness: .42, metalness: .6 }), mPl = std(0x2c2a26, { roughness: .4, metalness: .5 }), d = [-EU[0], -EU[1]], n = [-EV[0], -EV[1]];   /* el caballo mira a la carrera 15 */
+    box(g, c, z, 4.4, 3.2, .22, d, mPie); box(g, c, z + .22, 3.3, 2.2, .5, d, mPie); box(g, c, z + .72, 2.9, 1.8, 2.25, d, mPie); box(g, c, z + 2.97, 3.3, 2.2, .26, d, mPie);
+    for (const sg of [-1, 1]) { box(g, [c[0] + n[0] * .92 * sg, c[1] + n[1] * .92 * sg], z + 1.35, 1.3, .05, 1.05, d, mPl, false); box(g, [c[0] + d[0] * 1.47 * sg, c[1] + d[1] * 1.47 * sg], z + 1.45, .05, .8, .85, d, mPl, false); }
+    const zc = z + 3.23, at = (a, l, h) => [c[0] + d[0] * a + n[0] * l, c[1] + d[1] * a + n[1] * l, zc + h], UP = new THREE.Vector3(0, 1, 0);
+    /* hueso: tronco de cono de a a b · bola: elipsoide alargado según la marcha */
+    const hueso = (a, b, ra, rb, seg) => { const A = new THREE.Vector3(a[0], a[2], -a[1]), Bv = new THREE.Vector3(b[0], b[2], -b[1]), m = new THREE.Mesh(new THREE.CylinderGeometry(rb, ra, A.distanceTo(Bv), seg || 7), mBr); m.position.copy(A).add(Bv).multiplyScalar(.5); m.quaternion.setFromUnitVectors(UP, Bv.clone().sub(A).normalize()); m.castShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; g.add(m); };
+    const bola = (p, r, sa, sl, sh) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 7), mBr); m.position.set(p[0], p[2], -p[1]); m.scale.set(sa || 1, sh || 1, sl || 1); m.rotation.y = Math.atan2(d[1], d[0]); m.castShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; g.add(m); };
+    box(g, c, zc - .02, 2.9, 1.1, .1, d, mBr);
+    /* el caballo: tronco, pecho y grupa; cuello arqueado y cabeza recogida; cola; tres patas en tierra y la mano derecha levantada */
+    bola(at(0, 0, 1.72), .5, 2.1, .92, 1); bola(at(.72, 0, 1.8), .5, 1, .95, 1.08); bola(at(-.78, 0, 1.78), .52, 1, 1, 1.05);
+    hueso(at(.85, 0, 1.95), at(1.28, 0, 2.62), .34, .21, 8); hueso(at(1.24, 0, 2.66), at(1.58, 0, 2.2), .2, .15, 8); hueso(at(1.56, 0, 2.24), at(1.72, 0, 1.92), .15, .1); for (const sg of [-1, 1]) hueso(at(1.2, .1 * sg, 2.72), at(1.16, .13 * sg, 2.92), .05, .02, 4);
+    hueso(at(1.02, 0, 2.5), at(.6, 0, 2.2), .1, .16, 5); hueso(at(-1.2, 0, 1.95), at(-1.62, 0, 1.55), .11, .13); hueso(at(-1.62, 0, 1.55), at(-1.66, 0, .75), .13, .05);
+    for (const [a, l, P] of [[.78, .24, [[.82, 1.0], [.78, .12]]], [.78, -.24, [[1.25, 1.3], [1.12, .62]]], [-.82, .26, [[-1.0, .95], [-.82, .12]]], [-.82, -.26, [[-.6, .98], [-.7, .12]]]]) { hueso(at(a, l, 1.62), at(P[0][0], l, P[0][1]), .17, .1); hueso(at(P[0][0], l, P[0][1]), at(P[1][0], l, P[1][1]), .09, .065); hueso(at(P[1][0], l, P[1][1]), at(P[1][0] + .1, l, P[1][1] - .1), .09, .11, 6); }
+    /* el jinete: muslos y botas, torso, cabeza, el brazo derecho con el sable en alto, el izquierdo a la rienda y la capa a la espalda */
+    for (const sg of [-1, 1]) { hueso(at(-.05, .2 * sg, 2.2), at(.3, .47 * sg, 1.82), .15, .12); hueso(at(.3, .47 * sg, 1.82), at(.22, .5 * sg, 1.18), .11, .08); hueso(at(.22, .5 * sg, 1.18), at(.42, .5 * sg, 1.1), .07, .05, 5); }
+    hueso(at(-.08, 0, 2.15), at(.02, 0, 2.95), .25, .27, 8); hueso(at(.02, 0, 2.95), at(.04, 0, 3.12), .1, .09, 6); bola(at(.06, 0, 3.26), .15, 1.05, .92, 1.1);
+    hueso(at(.02, -.3, 2.88), at(-.1, -.46, 3.22), .09, .075, 6); hueso(at(-.1, -.46, 3.22), at(.12, -.5, 3.6), .07, .055, 6); hueso(at(.12, -.5, 3.6), at(-.5, -.42, 4.5), .022, .012, 4);
+    hueso(at(.02, .3, 2.88), at(.3, .32, 2.5), .09, .07, 6); hueso(at(.3, .32, 2.5), at(.62, .12, 2.42), .065, .05, 6); hueso(at(-.14, 0, 2.92), at(-.62, 0, 2.05), .22, .34, 6);
+    /* la baranda: ocho paños; los dos del eje norte-sur quedan abiertos */
+    { const mBal = new THREE.MeshStandardMaterial({ map: tBalaustre(), alphaTest: .5, side: DS, roughness: .8 }), BB = O.buf(mBal, false), mPil = std(0xe6d59a, { roughness: .85 }), RB = 5.4, V8 = []; for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; V8.push([c[0] + d[0] * Math.cos(a) * RB + n[0] * Math.sin(a) * RB, c[1] + d[1] * Math.cos(a) * RB + n[1] * Math.sin(a) * RB]); }
+      for (let k = 0; k < 8; k++) { const a = V8[k], b = V8[(k + 1) % 8], L = Math.hypot(b[0] - a[0], b[1] - a[1]); box(g, a, z, .34, .34, 1.02, d, mPil); box(g, a, z + 1.02, .42, .42, .1, d, mBordR, false); if (k === 1 || k === 5) continue;
+        box(g, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], z, L, .3, .16, [b[0] - a[0], b[1] - a[1]], mBordR, false); box(g, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], z + .8, L, .26, .12, [b[0] - a[0], b[1] - a[1]], mBordR, false);
+        BB.quad([a[0], a[1], z + .16], [b[0], b[1], z + .16], [b[0], b[1], z + .8], [a[0], a[1], z + .8], [0, 0, L / 1.7, 0, L / 1.7, 1, 0, 1]); } } }
 
-  /* 4. bancas de listones verdes sobre patas de hierro, faroles de globo y canecas */
-  const mVerde = std(0x2f5d3a, { roughness: .6 }), mHierro = std(0x1f2326, { roughness: .5, metalness: .5 });
+  /* 4. bancas de hierro negro, faroles de columna blanca estriada sobre pedestal rojo y crema, con su linterna, y canecas */
+  const mVerde = std(0x1c1e20, { roughness: .5, metalness: .5 }), mHierro = std(0x1f2326, { roughness: .5, metalness: .5 }), mPedC = std(0xe9dcab, { roughness: .85 }), mCol = std(0xf1efe8, { roughness: .8 });
   const banca = (u, v, du, dv) => { const p = Q(u, v), z = suelo(p[0], p[1]) + DA, l = Math.hypot(du, dv) || 1, f = [(EU[0] * du + EV[0] * dv) / l, (EU[1] * du + EV[1] * dv) / l], d = [-f[1], f[0]];   /* f: hacia donde mira */
     box(Om.parts, [p[0] + f[0] * .05, p[1] + f[1] * .05], z + .42, 1.8, .46, .06, d, mVerde); box(Om.parts, [p[0] - f[0] * .22, p[1] - f[1] * .22], z + .56, 1.8, .06, .4, d, mVerde); for (const s of [-1, 1]) box(Om.parts, [p[0] + d[0] * .75 * s, p[1] + d[1] * .75 * s], z, .06, .5, .44, d, mHierro, false); };
-  const farol = (u, v, h) => { const p = Q(u, v), z = suelo(p[0], p[1]) + DA; cyl(Om.parts, p, z, .11, .08, .5, mHierro, 8); cyl(Om.parts, p, z + .5, .055, .045, (h || 3.6) - .5, mHierro, 8); const m = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8), O.M.luz); m.position.set(p[0], z + (h || 3.6) + .2, -p[1]); m.updateMatrix(); m.matrixAutoUpdate = false; Om.parts.add(m); cyl(Om.parts, p, z + (h || 3.6) - .05, .1, .1, .06, mHierro, 8, false); LUCES.push([p[0], p[1], z - DA + .07, 7.5]); ARAU.luces++; };
+  const farol = (u, v, h, zb, alto) => { const p = Q(u, v), z = zb === undefined ? suelo(p[0], p[1]) + DA : zb, H = h || 3.7, d = [EU[0], EU[1]], k = alto ? 1.35 : 1, g = Om.parts;
+    box(g, p, z, .6 * k, .6 * k, .14, d, mBordR); box(g, p, z + .14, .48 * k, .48 * k, .62 * k, d, mPedC); box(g, p, z + .14 + .62 * k, .6 * k, .6 * k, .12, d, mBordR); const zc = z + .26 + .62 * k;
+    cyl(g, p, zc, .15 * k, .15 * k, .12, mPedC, 8, false); cyl(g, p, zc + .12, .12 * k, .09 * k, H - (zc - z) - .5, mCol, 8); cyl(g, p, z + H - .38, .09 * k, .17 * k, .1, mPedC, 8, false);
+    cyl(g, p, z + H - .28, .1 * k, .17 * k, .34, O.M.luz, 6, false); cyl(g, p, z + H + .06, .24 * k, .04, .16, mHierro, 6, false); LUCES.push([p[0], p[1], z - (zb === undefined ? DA - .07 : .2), 7.5]); ARAU.luces++; };
+  /* las dos fuentes de los prados del sur, a los lados del sendero que va a la iglesia: pila redonda de borde blanco y, en el centro,
+     un colibrí de colores con las alas abiertas sobre su flor (visto en las fotoesferas de sep. 2021 y ene. 2025) */
+  const fuente = (u, v, sx) => { const g = Om.parts, p = Q(u, v), z = suelo(p[0], p[1]) + DP, mAgua = std(0x4f8f9a, { roughness: .15, metalness: .3 }), mAz = std(0x1f7fb5, { roughness: .5, metalness: .2, side: DS }), mTur = std(0x2aa59a, { roughness: .5, metalness: .2 }), mNar = std(0xd9622b, { roughness: .6 }), mTallo = std(0x3d7a35, { roughness: .7 });
+    cyl(g, p, z - .1, 3.1, 3.1, .58, mCol, 20); cyl(g, p, z + .44, 2.85, 2.85, .06, mAgua, 20, false); cyl(g, p, z, .45, .3, .9, mCol, 8); cyl(g, p, z + .9, .06, .05, 1.5, mTallo, 6);
+    const at = (a, l, h) => [p[0] + EV[0] * a + EU[0] * l * sx, p[1] + EV[1] * a + EU[1] * l * sx, z + h], P = (q) => new THREE.Vector3(q[0], q[2], -q[1]), UP = new THREE.Vector3(0, 1, 0);
+    const hueso = (a, b, ra, rb, mat, seg) => { const A = P(a), Bv = P(b), m = new THREE.Mesh(new THREE.CylinderGeometry(rb, ra, A.distanceTo(Bv), seg || 7), mat); m.position.copy(A).add(Bv).multiplyScalar(.5); m.quaternion.setFromUnitVectors(UP, Bv.clone().sub(A).normalize()); m.castShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; g.add(m); };
+    /* la flor; el cuerpo erguido, con la cabeza y el pico largo hacia ella; la cola en abanico y las alas abiertas hacia atrás */
+    cyl(g, p, z + 2.3, .12, .46, .42, mNar, 8); hueso(at(0, .2, 3.0), at(0, .75, 3.95), .16, .36, mTur, 8); hueso(at(0, .75, 3.95), at(0, .8, 4.45), .36, .24, mTur, 8); hueso(at(0, .8, 4.45), at(0, .62, 4.78), .24, .17, mAz, 8); hueso(at(0, .6, 4.8), at(0, .12, 3.25), .05, .012, mHierro, 4);
+    const B = O.buf(mAz), ala = (sg) => { B.tri(at(.25 * sg, .85, 4.3), at(2.5 * sg, 1.9, 5.3), at(1.7 * sg, 1.5, 4.2)); B.tri(at(.25 * sg, .85, 4.3), at(1.7 * sg, 1.5, 4.2), at(.3 * sg, .95, 3.8)); B.tri(at(2.5 * sg, 1.9, 5.3), at(2.7 * sg, 2.2, 4.4), at(1.7 * sg, 1.5, 4.2)); }; ala(1); ala(-1);
+    B.tri(at(-.6, 1.25, 2.6), at(.6, 1.25, 2.6), at(0, .55, 3.3)); B.tri(at(-.3, .4, 3.0), at(.3, .4, 3.0), at(0, 1.3, 2.5)); };
   { const hy = Math.hypot(RA, RW);
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
       /* frente a los rombos, al borde de los prados grandes, mirando al centro */
@@ -340,23 +382,15 @@ export function buildAraucarias() {
       /* al borde exterior de los prados, mirando hacia dentro */
       banca(CU + sx * (SA + .7), CV + sy * 13, -sx, 0); banca(CU + sx * 14, CV + sy * (SB + .7), 0, -sy);
       farol(CU + sx * (SA + 1), CV + sy * (SB + 1)); farol(CU + sx * (SA + 1), CV + sy * 5.5); farol(CU + sx * 7, CV + sy * (SB + 1)); farol(CU + sx * 8.2, CV + sy * 8.2, 3.9); }
+    for (const sx of [-1, 1]) fuente(CU + sx * 11.5, CV - 20.5, sx);
     for (const [u, v] of [[CU, CV + RC + RA + 1.1], [CU, CV - RC - RA - 1.1], [CU + RC + RA + 1.1, CV], [CU - RC - RA - 1.1, CV]]) farol(u, v);
     /* faroles del andén de borde */
     for (const v of [8, 30, 52, 74]) { farol(6.3 + uW(v), v, 4.2); farol(uE(v) - 6.4, v, 4.2); } for (const u of [18, 36, 63, 80]) farol(u, 86.4, 4.2);
     const mCan = std(0x3a6b46, { roughness: .6 }); for (const [u, v] of [[CU + 6.5, CV + 2.6], [CU - 6.5, CV - 2.6], [CU + SA + 1.4, CV - 9], [CU - SA - 1.4, CV + 9], [CU - 9, CV + SB + 1.4], [CU + 9, CV + SB + 1.4]]) { const p = Q(u, v); cyl(Om.parts, p, suelo(p[0], p[1]) + DA, .22, .26, .8, mCan, 8); } }
 
-  /* 5. la galería de puestos de artesanías del costado sur (toldo salmón) y las dos hileras de la entrada; los quioscos del norte */
-  { const mToldo = std(0xd98c7c, { roughness: .8, side: DS }), mToldo2 = std(0xe6a394, { roughness: .8, side: DS }), mMesa = std(0x8a6a44, { roughness: .8 }), mTubo = std(0xdedcd4, { roughness: .5, metalness: .3 }), GEN = [0xb9a27a, 0x8e4a3c, 0x4f7a8a, 0xc9b24a, 0x7a8a56, 0xd9d2c0, 0x7a4a8a].map(c => std(c));
-    const Bt = O.buf(mToldo), Bt2 = O.buf(mToldo2), Rp = rnd(88);
-    /* un módulo de ua a ub a lo largo de e (unitario en el marco), con fondo f hacia n */
-    const puesto = (u, v, e, n, w, f, k) => { const pt = (a, b) => [u + e[0] * a + n[0] * b, v + e[1] * a + n[1] * b], zz = zq(u + e[0] * w / 2, v + e[1] * w / 2) + DA, hA = 2.25, hC = 2.95, B = k & 1 ? Bt2 : Bt;
-      for (const [a, b] of [[.08, .08], [w - .08, .08], [w - .08, f - .08], [.08, f - .08]]) { const q = pt(a, b), p = Q(q[0], q[1]); cyl(Om.parts, p, zz, .035, .035, hA, mTubo, 5, false); }
-      const A = (a, b, h) => { const q = pt(a, b); return P3(q[0], q[1], zz + h); };
-      B.quad(A(-.15, -.35, hA - .12), A(w + .15, -.35, hA - .12), A(w + .15, f / 2, hC), A(-.15, f / 2, hC)); B.quad(A(w + .15, f + .35, hA - .12), A(-.15, f + .35, hA - .12), A(-.15, f / 2, hC), A(w + .15, f / 2, hC));
-      { const q = pt(w / 2, f / 2), p = Q(q[0], q[1]), d = [EU[0] * e[0] + EV[0] * e[1], EU[1] * e[0] + EV[1] * e[1]]; box(Om.parts, p, zz, w - .5, f - 1.1, .85, d, mMesa); for (let i = 0; i < 3; i++) { const q2 = pt(.55 + i * (w - 1.1) / 2, f / 2 + (Rp() - .5) * .5), p2 = Q(q2[0], q2[1]); box(Om.parts, p2, zz + .85, .5 + Rp() * .3, .4, .18 + Rp() * .3, d, GEN[(Rp() * GEN.length) | 0], false); } } };
-    let k = 0; for (const [ua, ub] of [[22.2, CU - 2.2], [CU + 2.2, 77.4]]) { const n = Math.round((ub - ua) / 2.9), w = (ub - ua) / n; for (let i = 0; i < n; i++) puesto(ua + i * w, 10.5, [1, 0], [0, 1], w, 2.9, k++); }
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) puesto(CU + s * (HS + .1) + (s < 0 ? -2.5 : 0), 15.4 + i * 3.1, [0, 1], [1, 0], 3.1, 2.5, k++);
-    for (const u of [35, 64]) O.kiosco(R4([u - 2.7, 71, u + 2.7, 73.7]), { m: 'teja', h: 2.75, barra: true }); }
+  /* 5. los dos quioscos de teja del norte. (La franja salmón que la foto aérea muestra en el costado sur eran toldos de fiesta: en las
+     fotoesferas de sep. 2021 y ene. 2025 ese borde está despejado, con los prados y sus setos hasta el andén) */
+  for (const u of [35, 64]) O.kiosco(R4([u - 2.7, 71, u + 2.7, 73.7]), { m: 'teja', h: 2.75, barra: true });
 
   /* 6. jeeps Willys en el paradero de la carrera 15 y carros arrimados en las otras calles */
   { const g = Om.parts, mNeg = std(0x17191b, { roughness: .8 }), mLona = std(0x2a2d2a, { roughness: .9 }), mCro = std(0xc9ccce, { roughness: .3, metalness: .7 }), COL = [0xb3261e, 0x1f4f9a, 0x2f7a3f, 0xe0b21c, 0xe9e6dc].map(c => std(c, { roughness: .45, metalness: .2 }));
@@ -372,8 +406,8 @@ export function buildAraucarias() {
 
   /* 7. las manzanas del marco */
   const F = fachadas(), mF = new THREE.MeshStandardMaterial({ map: F.map, vertexColors: true, emissive: 0xffffff, emissiveMap: F.emi, emissiveIntensity: 0, roughness: .9, metalness: 0 }); mF.userData.night = 1; TRK.nightMats = (TRK.nightMats || []).concat([mF]);
-  const mLiso = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .93, metalness: 0, side: DS }), mTeja = O.T.teja.clone(), mZinc = O.T.fib, mLosa = O.T.losa;
-  mTeja.color.set(0xb8a394);   /* la teja de barro vieja del pueblo, más parda que la nueva */
+  const mLiso = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .93, metalness: 0, side: DS }), mTeja = O.T.teja.clone(), mZinc = O.T.fib, mLosa = O.T.losa.clone(), mBalc = new Map();
+  mTeja.color.set(0xbcf2ee); mLosa.color.set(0xb9b6ae);   /* la teja de barro vieja del pueblo, parda, y las losas grises de humedad (dron de oct. 2022) */
   const BF = O.buf(mF), BL = O.buf(mLiso), BT = O.buf(mTeja), BZ = O.buf(mZinc), LOTES = [];
   const HG = 3.6, HP = 3.1, VANO = 3.2, ZOC = C('#8f8b82'), MED = C('#cfcac0'), ALE = C('#5a4630');
   const cel = (col, fr) => { const e = .0012, u0 = col / 8 + e, u1 = (col + 1) / 8 - e, v0 = 1 - (fr + 1) / 4 + .002, v1 = 1 - fr / 4 - .002; return [u0, v0, u1, v0, u1, v1, u0, v1]; };
@@ -381,7 +415,7 @@ export function buildAraucarias() {
     const [ua, va, ub, vb] = lt.r, E = [[ua, va], [ub, va], [ub, vb], [ua, vb]], LADO = 'SENW', Rr = rnd(sem * 7919 + 13), col = C(lt.c), n = lt.n, casaT = lt.t === 'casa', fam = lt.k === undefined ? (Rr() * 4) | 0 : lt.k;
     let zmin = 1e9, zf = 0, nf = 0; const Z = E.map(e => zq(e[0], e[1])); for (const z of Z) zmin = Math.min(zmin, z);
     for (let k = 0; k < 4; k++) if (lt.f.includes(LADO[k])) { zf += Z[k] + Z[(k + 1) % 4]; nf += 2; }
-    const z0 = (nf ? zf / nf : (Z[0] + Z[1] + Z[2] + Z[3]) / 4) + DA + .12, zt = z0 + HG + (n - 1) * HP, pp = casaT ? 0 : .9, puerta = (Rr() * 3) | 0;
+    const z0 = (nf ? zf / nf : (Z[0] + Z[1] + Z[2] + Z[3]) / 4) + DA + .12 + (lt.dz || 0), zt = z0 + HG + (n - 1) * HP, pp = casaT ? 0 : .9, puerta = (Rr() * 3) | 0;
     for (let k = 0; k < 4; k++) { const a = E[k], b = E[(k + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), fr = lt.f.includes(LADO[k]), A = (t, z) => P3(lerp(a[0], b[0], t), lerp(a[1], b[1], t), z);
       BL.quad(A(0, zmin - .7), A(1, zmin - .7), A(1, z0), A(0, z0), null, ZOC);
       if (!fr) { BL.quad(A(0, z0), A(1, z0), A(1, zt + pp), A(0, zt + pp), null, lt.f ? MED : col.map(x => x * .9)); continue; }
@@ -400,7 +434,10 @@ export function buildAraucarias() {
       for (const l of [l0, l1]) BL.tri(T(l, a0, zt), T(l, a1, zt), T(l, am, zt + rise), null, col.map(x => x * .93));
       /* el alero de madera, por debajo */
       if (casaT && lt.f) for (const [a, o, sg] of [[a0, o0, -1], [a1, o1, 1]]) if (o > .5) BL.quad(T(la, a + sg * o, zr - o * k0 - .05), T(lb, a + sg * o, zr - o * k0 - .05), T(lb, a, zt - .02), T(la, a, zt - .02), null, ALE); }
-    else { const P = R4(lt.r); O.tapa(P, null, zt + .3, mLosa, 8, caja(P)); if (Rr() < .45) { const q = Q(lerp(ua, ub, .3 + Rr() * .4), lerp(va, vb, .3 + Rr() * .4)); cyl(O.parts, q, zt + .3, .55, .55, 1.3, O.M.oscuro, 10); } }
+    else { const P = R4(lt.r); O.tapa(P, null, zt + .3, mLosa, 8, caja(P)); if (lt.tanque || Rr() < .45) { const q = Q(lerp(ua, ub, .3 + Rr() * .4), lerp(va, vb, .3 + Rr() * .4)); cyl(O.parts, q, zt + .3, .55, .55, 1.3, O.M.oscuro, 10); } }
+    /* antepechos de balcón corridos, del color del edificio, en los frentes de los pisos altos */
+    if (lt.bal) { let mb = mBalc.get(lt.bal); if (!mb) mBalc.set(lt.bal, mb = std(lt.bal, { roughness: .7 })); for (let k = 0; k < 4; k++) if (lt.f.includes(LADO[k])) { const a = E[k], b = E[(k + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / L, ny = -(b[0] - a[0]) / L, pa = Q(a[0], a[1]), pb = Q(b[0], b[1]);
+      for (let j = 1; j < n; j++) box(O.parts, Q((a[0] + b[0]) / 2 + nx * .45, (a[1] + b[1]) / 2 + ny * .45), z0 + HG + (j - 1) * HP - .12, L * .62, .9, 1.05, [pb[0] - pa[0], pb[1] - pa[1]], mb); } }
     lt.z0 = z0; LOTES.push(lt); ARAU.casas++;
   }
   MANZ.forEach((mz, i) => lotea(mz).forEach((lt, j) => casa(lt, i * 97 + j)));
@@ -415,7 +452,7 @@ export function buildAraucarias() {
       BA.quad(P3(a[0], a[1], z), P3(b[0], b[1], z), P3(b[0], b[1], z + .72), P3(a[0], a[1], z + .72), A.uv(i)); ARAU.avisos++; }); }
 
   /* 8. la basílica */
-  basilica(O, Om, { Q, UV, P3, zq, suelo, DA, C, std, LUCES });
+  basilica(O, Om, { Q, UV, P3, zq, suelo, DA, C, std, LUCES, farol });
 
   /* 9. de noche: el charco de luz de cada farol */
   K.charcos(LUCES);

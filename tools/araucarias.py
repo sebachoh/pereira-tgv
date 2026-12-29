@@ -7,7 +7,8 @@ la 1:2.000 del municipio), así que aquí las fuentes son OpenStreetMap y el rel
   · de Terrain Tiles (terrarium, AWS): el plano que mejor ajusta al relieve en un cuadro de 300 m alrededor del parque
     (el relieve trae el bulto de las copas y de los edificios: un plano regional lo alisa).
 Escribe src/gfx/araucariasdata.js en coordenadas del juego. Lo demás del módulo (senderos, prados, araucarias, iglesia,
-casas del marco) está medido o contado a mano sobre la foto aérea de Esri y va en src/gfx/araucarias.js.
+casas del marco) está medido o contado a mano sobre la foto aérea de Esri, y corregido mirando las fotoesferas de Street View
+de la plaza (no hay recorrido del coche de Google en Santa Rosa), y va en src/gfx/araucarias.js y araucariasiglesia.js.
 uso: python3 -I tools/araucarias.py [carpeta de trabajo]      (guarda allí lo que baja; por defecto, ./_araucarias)"""
 import sys, os, json, math, time, urllib.request
 
