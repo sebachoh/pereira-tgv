@@ -33,6 +33,7 @@ export const dmP = (a, o) => pares(a, o, .1);
 
 /* cota del anexo: la de la malla que se dibuja (cada cuadro de 10 m, dos triángulos con la diagonal de suroeste a noreste) */
 export function sueloMat(x, y) {
+  if (MAT.fino) { const z = MAT.fino(x, y); if (z !== undefined) return z; }   /* la vía de entrada trae su propia malla (entradaaero.js) */
   const H = MAT.H, fx = clamp((x - X0) / PS, 0, NX - 1.0001), fy = clamp((y - Y0) / PS, 0, NY - 1.0001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * NX + i, a = H[k], d = H[k + NX + 1];
   return u >= v ? a + (H[k + 1] - a) * u + (d - H[k + 1]) * v : a + (d - H[k + NX]) * u + (H[k + NX] - a) * v;
 }
@@ -80,7 +81,7 @@ function mallaSuelo(root) {
   for (let b0 = 0; b0 < NY - 1; b0 += CH) for (let a0 = 0; a0 < NX - 1; a0 += CH) {
     const a1 = Math.min(NX - 1, a0 + CH), b1 = Math.min(NY - 1, b0 + CH), mi = a1 - a0 + 1, mj = b1 - b0 + 1, pos = new Float32Array(mi * mj * 3), no = new Float32Array(mi * mj * 3), co = new Float32Array(mi * mj * 3), idx = []; let zmin = 1e9, zmax = -1e9;
     for (let v = 0; v < mj; v++) for (let u = 0; u < mi; u++) { const k = (b0 + v) * NX + a0 + u, q = (v * mi + u) * 3, z = H[k]; pos[q] = X0 + (a0 + u) * PS; pos[q + 1] = z; pos[q + 2] = -(Y0 + (b0 + v) * PS); no[q] = nor[k * 3]; no[q + 1] = nor[k * 3 + 1]; no[q + 2] = nor[k * 3 + 2]; co[q] = col[k * 3]; co[q + 1] = col[k * 3 + 1]; co[q + 2] = col[k * 3 + 2]; zmin = Math.min(zmin, z); zmax = Math.max(zmax, z); }
-    for (let v = 0; v < mj - 1; v++) for (let u = 0; u < mi - 1; u++) { const k = v * mi + u; idx.push(k, k + 1, k + mi + 1, k, k + mi + 1, k + mi); }
+    for (let v = 0; v < mj - 1; v++) for (let u = 0; u < mi - 1; u++) { if (MAT.sinCelda && MAT.sinCelda(a0 + u, b0 + v)) continue; const k = v * mi + u; idx.push(k, k + 1, k + mi + 1, k, k + mi + 1, k + mi); }
     const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(pos, 3)); ge.setAttribute('normal', new THREE.BufferAttribute(no, 3)); ge.setAttribute('color', new THREE.BufferAttribute(co, 3)); ge.setIndex(idx);
     ge.boundingSphere = new THREE.Sphere(new THREE.Vector3(X0 + (a0 + a1) * PS / 2, (zmin + zmax) / 2, -(Y0 + (b0 + b1) * PS / 2)), Math.hypot((a1 - a0) * PS / 2, (b1 - b0) * PS / 2, (zmax - zmin) / 2) + 2);
     const m = new THREE.Mesh(ge, TERR.mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.lejos = 0; g.add(m); MAT.tri += idx.length / 3;
@@ -200,7 +201,7 @@ function rios(root) {
 export function buildMatecana() {
   if (!MAT.listo) return;
   const root = new THREE.Group(); root.name = 'matecana';
-  mallaSuelo(root); tiendeVias(root, D.vias, sueloMat, { corta: MAT.ajeno ? (x, y) => MAT.ajeno(x, y, 6) : null }); casas(root); bosque(root); rios(root);
+  mallaSuelo(root); tiendeVias(root, MAT.omiteVias ? D.vias.filter(v => !MAT.omiteVias.has(v[4])) : D.vias, sueloMat, { corta: MAT.ajeno ? (x, y) => MAT.ajeno(x, y, 6) : null }); casas(root); bosque(root); rios(root);
   MAT.aero = buildAero(root, { D, suelo: sueloMat, muestreo, dmP });
   root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); });
   G.scene.add(root); MAT.group = root; MAT.ready = true;

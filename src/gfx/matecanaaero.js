@@ -99,9 +99,9 @@ export function buildAero(root, ctx) {
   for (let s = 0; s <= LP; s += 60) for (const lado of [-1, 1]) { const p = so(s, lado * 24); LZ.pon(p[0], p[1], suelo(p[0], p[1]) + .5, s > LP - 600 || s < 600 ? [1, .9, .55] : BL); }
   for (let k = -5; k <= 5; k++) { if (!k) continue; for (const [s, col] of [[4, VERDE], [U26, VERDE], [-116, RUBI], [LP + 46, RUBI]]) { const p = so(s, k * 4.2); LZ.pon(p[0], p[1], suelo(p[0], p[1]) + .45, col); } }
   for (const r of AE.rodajes) { const w = (r[1] || 12) / 2 + 1.2, S = muestreo(pares(r.slice(3)), 24); for (const p of S) for (const lado of [-1, 1]) { const x = p[0] - p[4] * w * lado, y = p[1] + p[3] * w * lado, q = aSO(x, y); if (Math.abs(q[1]) < 26 && q[0] > -130 && q[0] < LP + 60) continue; L2.pon(x, y, suelo(x, y) + .4, AZUL); } }
-  /* aproximación del 26: barras sobre postes en el talud del extremo oriental (la baliza del mapa queda a 160 m) */
+  /* aproximación del 26: una barra sobre postes en el talud del extremo oriental; la celosía de más allá, sobre la vía de entrada, va en entradaaero.js */
   const BS = new Buf(), GRIS = C(0x8a8d90), zFin = suelo(...so(LP + 40, 0));
-  for (let d = 30; d <= 210; d += 30) { const c = so(LP + 60 + d, 0), zt = Math.max(zFin + .6, suelo(c[0], c[1]) + 1.2); for (let k = -2; k <= 2; k++) { const p = so(LP + 60 + d, k * 1.5); LZ.pon(p[0], p[1], zt + .2, BL); }
+  for (let d = 30; d <= 30; d += 30) { const c = so(LP + 60 + d, 0), zt = Math.max(zFin + .6, suelo(c[0], c[1]) + 1.2); for (let k = -2; k <= 2; k++) { const p = so(LP + 60 + d, k * 1.5); LZ.pon(p[0], p[1], zt + .2, BL); }
     const a = so(LP + 60 + d, -3.6), b = so(LP + 60 + d, 3.6); BS.wall(a, b, zt, zt, zt - .15, zt - .15, .15, 2, GRIS); for (const q of [so(LP + 60 + d, -2.6), so(LP + 60 + d, 2.6)]) { const zg = suelo(q[0], q[1]); BS.wall([q[0] - .08, q[1]], [q[0] + .08, q[1]], zt, zt, zg - .3, zg - .3, .16, 2, GRIS); } }
   /* PAPI: cuatro cajas a la izquierda de quien aterriza (dos blancas y dos rojas: en senda) */
   const mEnc = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: 0, emissive: 0xffffff, emissiveIntensity: .9, side: THREE.DoubleSide }), BE = new Buf();
@@ -121,9 +121,9 @@ export function buildAero(root, ctx) {
     c.fillStyle = '#8d9296'; c.fillRect(0, 14, w, 3); c.fillRect(0, h - 3, w, 3); c.fillRect(0, 0, 5, h); c.strokeStyle = 'rgba(120,124,128,.95)'; for (const y of [3, 7, 11]) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } });
   tMalla.wrapS = THREE.RepeatWrapping;
   const BC = new Buf(), cerca = (P, alto) => { const S = muestreo(P, 3); for (let k = 1; k < S.length; k++) { const a = S[k - 1], b = S[k], za = suelo(a[0], a[1]), zb = suelo(b[0], b[1]), u0 = a[2] / 3, u1 = b[2] / 3; BC.quad([a[0], a[1], za - .1], [b[0], b[1], zb - .1], [b[0], b[1], zb + alto], [a[0], a[1], za + alto], [u0, 0, u1, 0, u1, 1, u0, 1]); } };
-  const lin = L => L.map(q => so(q[0], q[1])), CERCA_S = lin([[1790, 62], [2112, 62], [2112, -62], [-178, -62], [-178, 62], [560, 62]]);
+  const lin = L => L.map(q => so(q[0], q[1])), CERCA_S = [[-1063, 3637.5]].concat(lin([[2058, -36], [2048, -52], [2000, -62], [-178, -62], [-178, 62], [560, 62]]));
   const CERCA_N = [so(560, 62), [-2560, 3300], [-2530, 3362], [-2420, 3388], [-2360, 3418], [-2300, 3448], [-2232, 3470], [-2168, 3500], [-2140, 3562], [-2108, 3598], [-2052, 3612], [-2026, 3631]];
-  const CERCA_E = [[-1848, 3687], [-1616, 3685], [-1466, 3670], so(1790, 62)];
+  const CERCA_E = [[-1848, 3687], [-1616, 3685], [-1560, 3677], [-1500, 3671], [-1398, 3659]];   /* de ahí al retorno la pone entradaaero.js, junto al andén */
   cerca(CERCA_S, 2.7); cerca(CERCA_N, 2.7); cerca(CERCA_E, 2.7);
   add(BC.mesh(new THREE.MeshStandardMaterial({ map: tMalla, alphaTest: .35, transparent: false, roughness: .7, metalness: .3, side: THREE.DoubleSide }), false, 0), 'cerca', 2600);
 
