@@ -24,7 +24,7 @@ export const BUS = { list: [], group: null };
      deja el sitio entre el andén y los prados).
    · Condina (avenida 30 de Agosto, calzada sur): del lado del Parque Olaya, al norte del carril del bus, sobre su propio volumen del IGAC;
      la regla general la pasaba a los carriles de los carros y dejaba en pie la casa genérica. */
-const SITIO = { Villavicencio: [3635, 3352], Victoria: [3139.3, 3258.1], 'Otún': [2773, 3302.5], 'Libertad CL 13-K8': [3470.6, 3444.1], 'El Lago': [2406.8, 3532], Claret: [2410.9, 3612.9], Condina: [2750.4, 2897.8] };
+const SITIO = { Villavicencio: [3635, 3352], Victoria: [3139.3, 3258.1], 'Otún': [2773, 3302.5], 'Libertad CL 13-K8': [3470.6, 3444.1], 'El Lago': [2406.8, 3532], Claret: [2410.9, 3612.9], 'Cañarte K7-CL 28': [2027.7, 3658.2], Mercados: [2012, 3575.6], Condina: [2750.4, 2897.8] };
 
 /* antes de levantar la ciudad: qué estaciones caben (las que caen sobre la vía del tren, no) y fuera su volumen genérico */
 /* ¿un carro centrado en (x, y) quedaría montado en una estación? */

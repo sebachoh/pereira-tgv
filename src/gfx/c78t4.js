@@ -1,10 +1,11 @@
 /* Carreras 7.ª y 8.ª, tramo 4: de la calle 25 a la 29. Street View de marzo de 2024.
-   · Carrera 7.ª: asfalto, carril «SOLO BUS» al costado izquierdo tras los taches amarillos, dos carriles y la ciclorruta; árboles grandes en los dos andenes.
+   · Carrera 7.ª: asfalto, con el carril «SOLO BUS» en concreto al costado izquierdo, tras los taches amarillos, dos carriles y la ciclorruta; árboles grandes en los dos andenes.
      Hotel Milán, Audifarma, Surtimuebles, la torre blanca curva, la licorera de la 26, el edificio salmón de la 27, los hoteles Consota y César, las
      pinturas, la escuela de música, el restaurante Pekín y la estación Cañarte.
    · Carrera 8.ª: concreto, carril del bus al norte tras el sardinel amarillo y un solo carril para los demás. Listo el Pollo, hotel El Edén, Musical Cedar,
      el SENA (bloque crema y bloque verde), Contraseña, Comfamiliar, el parqueadero de rayas, el almacén azul y naranja y la estación Mercados.
    Estimado: alturas en metros, fondo de las casas que el mapa no trae, letreros ilegibles (van por su oficio), mercancía, y el largo exacto de cada frente. */
+import { W } from '../world.js';
 import { tramo, A, N, S, K, rgb, enF, caja, barra, tubo, gt, pie, sucia, local, letrero } from './carreras78.js';
 import { ROPA, VAR, g, fondo, locales, media, clampo, pCurvo, pCiego } from './c78t3b.js';
 
@@ -28,7 +29,7 @@ function pLlantas(d, w, h) { fondo(d, w, h, '#1f1f23'); d.f(0, h - 1.15, w, 1, '
 
 /* ───────── carrera 8.ª ───────── */
 /* el SENA: bloque crema de franjas salmón y ventanas largas */
-function pSenaCrema(d, w, h) { fondo(d, w, h, '#ece0c0'); const f = 3, hf = (h - 1.2) / f, n = Math.round(w / 4.2), m = w / n; for (let j = 0; j < f; j++) { const y = j * hf; d.f(0, y + hf - .55, w, .55, '#dc9078'); for (let k = 0; k < n; k++) if (j || k % 4 !== 1) { d.f(m * k + .3, y + .95, m - .6, hf - 1.75, '#f6efdc'); d.gl(m * k + .4, y + 1.05, m - .8, hf - 1.95, g(.85, { fr: '#8a8c90' })); } else { d.f(m * k + .6, 0, m - 1.2, 2.7, '#a8322a'); d.f(m * (k + .5) - .03, 0, .06, 2.7, '#5a1a16'); } } for (let k = 0; k <= n; k += 2) d.f(clampo(m * k - .2, w), 0, .4, h, '#e0d2ae'); d.f(0, h - .5, w, .5, '#dc9078'); d.f(0, -1.2, w, 1.7, '#b8745e'); d.t('SENA', w * .12, h - 1.05, .8, '#2f8a3a', { wt: '900', lit: '#8af09a' }); pie(d, w); }
+function pSenaCrema(d, w, h) { fondo(d, w, h, '#ece0c0'); const f = 3, hf = (h - 1.2) / f, n = Math.round(w / 4.2), m = w / n; for (let j = 0; j < f; j++) { const y = j * hf; d.f(0, y + hf - .55, w, .55, '#dc9078'); for (let k = 0; k < n; k++) if (j || k % 4 !== 1) { d.f(m * k + .3, y + .95, m - .6, hf - 1.75, '#f6efdc'); d.gl(m * k + .4, y + 1.05, m - .8, hf - 1.95, g(.85, { fr: '#8a8c90' })); } else { d.f(m * k + .6, 0, m - 1.2, 2.7, '#a8322a'); d.f(m * (k + .5) - .03, 0, .06, 2.7, '#5a1a16'); } } for (let k = 0; k <= n; k += 2) d.f(clampo(m * k - .2, w), 0, .4, h, '#e0d2ae'); d.f(0, h - .5, w, .5, '#dc9078'); d.f(0, -1.2, w, 1.7, '#b8745e'); if (w > 20) d.t('SENA', w * .12, h - 1.05, .8, '#2f8a3a', { wt: '900', lit: '#8af09a' }); pie(d, w); }
 /* el bloque verde, con los parteluces negros y la celosía de madera */
 function pSenaVerde(d, w, h) { fondo(d, w, h, '#a8c49a'); const n = Math.round(w / 3.4), m = w / n, f = 3, hf = (h - 1.6) / f; for (let k = 0; k < n; k++) { const x = m * k, cel = k === n - 4, ent = k === n - 6; for (let j = 0; j < f; j++) { const y = 1.2 + j * hf; if (cel) { for (let q = y; q < y + hf - .2; q += .22) d.f(x + .2, q, m - .4, .13, '#9a6a3e'); continue; } if (ent && !j) { d.g(x + .1, 0, m - .2, hf + .4, '#22282a', '#4a5450'); d.lit(x + .1, .8, m - .2, hf - .6, 'rgba(255,240,206,.7)'); for (let q = 0; q < 6; q++) d.f(x + .1, -.1 + q * .17, m - .2, .11, q % 2 ? '#9a9a94' : '#b4b4ae'); d.f(x - .3, hf + 1, m + .6, .3, '#2f5a3a'); continue; } d.gl(x + .3, y + .4, m - .6, hf - .9, g(.7, { c0: '#7a96a0', fr: '#26302c' })); for (let q = 1; q < 4; q++) d.f(x + .3 + (m - .6) * q / 4 - .05, y + .2, .1, hf - .5, '#17201c'); d.f(x + .2, y + hf - .45, m - .4, .16, '#c4dab6'); } d.f(clampo(x - .16, w), 0, .32, h, '#8fae82'); } d.f(0, -1.2, w, 2.2, '#2f5a3a'); d.f(0, h - .6, w, .6, '#2f5a3a'); d.t('SENA · CENTRO DE COMERCIO Y SERVICIOS', w * .3, h - .3, .42, '#f0f4ea', { wt: '900', mw: w * .4, lit: '#f0f4ea' }); pie(d, w); }
 /* Comfamiliar: blanco con pilastras y zócalo azules y calados de ladrillo */
@@ -41,7 +42,7 @@ function pAzulNar(d, w, h) { fondo(d, w, h, '#2458b0'); d.f(0, h - .7, w, .7, '#
 function pMascotas(d, w, h) { fondo(d, w, h, '#e6d8b4'); const f = 3, hf = (h - 3.9) / f; for (let j = 0; j < f; j++) { const y = 3.9 + j * hf; d.gl(.4, y + 1, w - .8, hf - 1.35, g(1)); d.f(0, y, w, .95, '#7a4a30'); for (let x = .4; x < w - .3; x += .8) d.poly([[x - .3, y + .47], [x, y + .85], [x + .3, y + .47], [x, y + .1]], '#e6d8b4'); } d.f(0, h - .35, w, .35, '#7a4a30'); d.f(0, 2.8, w, 1.05, '#3a9a4a'); d.t('MUNDO MASCOTAS', w / 2, 3.33, .62, '#ffffff', { wt: '900', mw: w * .86, lit: '#d8ffd8' }); d.f(0, -1.2, w, 4, '#f0f0ea'); locales(d, w, 2, ['#e0b030', '#c83a3a', '#3f8fd0', '#8a5a34']); pie(d, w); }
 /* los billares San Diego y la cantina de la 29 */
 function pBillares(d, w, h) { fondo(d, w, h, '#e8dcb4'); d.f(0, h * .52, w, h * .48, '#2a5aa8'); for (const q of [.1, .42, .72]) { d.gl(w * q, h * .6, w * .18, h * .24, g(.6)); } d.f(0, -1.2, w, 2.1, '#a8583e'); for (let q = 0; q < .9; q += .075) d.f(0, q, w, .016, 'rgba(232,222,205,.4)'); d.g(w * .32, 0, w * .36, 2.5, '#14201a', '#2c4a3a'); d.f(w * .36, .8, w * .28, .12, '#2f8a4a'); d.lit(w * .32, .4, w * .36, 2.1, 'rgba(150,255,190,.45)'); d.f(w * .06, 2.5, w * .88, .35, '#2f8a4a'); letrero(d, .3, 2.95, w - .6, .95, 'SAN DIEGO', '#f0ead4', '#24489a', 'CLUB DE BILLARES'); for (let k = 0; k < 6; k++) d.el(w * (.12 + k * .028), 1.5, .11, .11, ['#e8c83a', '#c8242a', '#2458b0', '#2f8a3a', '#17171b', '#e08a2a'][k]); pie(d, w); }
-function pCantina(d, w, h) { fondo(d, w, h, '#f0c42c'); d.f(0, -1.2, w, 2, '#c8872a'); const n = Math.max(2, Math.round(w / 3)), m = w / n; for (let k = 0; k < n; k++) { d.f(m * k + m * .25, 0, m * .5, 2.3, '#1f4ea8'); d.f(m * (k + .5) - .02, 0, .04, 2.3, '#0f2a60'); d.f(m * k + m * .25, 3.9, m * .5, h - 5, '#1f4ea8'); d.gl(m * k + m * .3, 4, m * .4, h - 5.2, g(.6)); } d.f(w * .06, 2.55, w * .88, 1, '#1f4ea8'); d.t('CANTINA BAR', w * .5, 3.05, .62, '#f4e03a', { wt: '900', mw: w * .7, lit: '#fff48a' }); d.f(0, h - .4, w, .4, '#1f4ea8'); sucia(d, w, h, .8); pie(d, w); }
+const pCantina = av => (d, w, h) => { fondo(d, w, h, '#f0c42c'); d.f(0, -1.2, w, 2, '#c8872a'); const n = Math.max(2, Math.round(w / 3)), m = w / n; for (let k = 0; k < n; k++) { d.f(m * k + m * .25, 0, m * .5, 2.3, '#1f4ea8'); d.f(m * (k + .5) - .02, 0, .04, 2.3, '#0f2a60'); d.f(m * k + m * .25, 3.9, m * .5, h - 5, '#1f4ea8'); d.gl(m * k + m * .3, 4, m * .4, h - 5.2, g(.6)); } d.f(0, 2.55, w, .22, '#1f4ea8'); if (av) { d.f(w * .06, 2.55, w * .88, 1, '#1f4ea8'); d.t('CANTINA BAR', w * .5, 3.05, .62, '#f4e03a', { wt: '900', mw: w * .7, lit: '#fff48a' }); } else { d.f(w * .3, 3.1, w * .4, .7, '#e8dcb4'); d.t('LA 29', w * .5, 3.46, .4, '#8a2420', { wt: '900', mw: w * .3 }); } d.f(0, h - .4, w, .4, '#1f4ea8'); sucia(d, w, h, .8); pie(d, w); };
 /* hotel El Edén: baldosa blanca y balcones curvos de baranda roja */
 function pEden(d, w, h) { fondo(d, w, h, '#efefec'); for (let q = 0; q < h; q += .3) d.f(0, q, w, .014, 'rgba(0,0,0,.14)'); for (let q = 0; q < w; q += .3) d.f(q, 0, .014, h, 'rgba(0,0,0,.1)'); const f = Math.max(3, Math.round((h - 3.9) / 2.9)), hf = (h - 3.9) / f; for (let j = 0; j < f; j++) for (const q of [.05, .55]) { const y = 3.9 + j * hf; d.g(w * q, y + .2, w * .4, hf - .6, '#2a2f34', '#5a5e62'); if (d.R() < .5) d.lit(w * q, y + .4, w * .4, hf - .9, 'rgba(255,220,170,.6)'); d.f(w * q - .1, y, w * .4 + .2, .22, '#dcdcd8'); d.bars(w * q - .1, y + .2, w * .4 + .2, .8, '#c8242a', .13); d.f(w * q - .1, y + .98, w * .4 + .2, .08, '#c8242a'); } d.f(w * .475, 5, .55, h - 6.4, '#c8242a'); [...'HOTEL EL EDÉN'].forEach((c, i) => d.t(c, w * .475 + .27, h - 1.8 - i * .62, .46, '#ffffff', { wt: '900', lit: '#ffd0d0' })); letrero(d, .15, 2.8, w - .3, .95, 'COLHOGAR', '#c8242a', '#ffffff'); locales(d, w, 2, ['#e8ecf4', '#8aa0c8', '#c8a878', '#e8e4da']); pie(d, w); }
 /* Musical Cedar: terracota de balcones con la banda gris */
@@ -56,7 +57,7 @@ function pMuroFlor(d, w, h) { fondo(d, w, h, '#e8d8b0'); d.f(0, 0, w, h * .72, '
 function pParqueo(d, w, h) { d.g(0, -1.2, w, h + 1.2, '#17181a', '#34363a'); d.f(0, h - .5, w, .5, '#a4a8ac'); for (let q = 0; q < w; q += .4) d.f(q, h - .5, .05, .5, '#7a7e82'); for (let k = 0; k < Math.round(w / 2.6); k++) { const x = .4 + k * 2.6; if (x > w - 2.2) break; const c = ['#d6d6d1', '#a8322a', '#2f4f8a', '#26262a'][k % 4]; d.f(x, .35, 2, .7, c); d.f(x + .3, 1, 1.4, .5, '#3a4650'); d.f(x + .15, .15, .4, .4, '#0a0a0c'); d.f(x + 1.45, .15, .4, .4, '#0a0a0c'); } d.f(0, -1.2, w, 2, '#f0c42c'); for (let q = -.5; q < w; q += .9) d.poly([[Math.max(0, q), 0], [Math.min(w, q + .45), 0], [Math.min(w, q + .95), .8], [Math.max(0, q + .5), .8]], '#17171b'); for (let q = 0; q <= w - .2; q += (w - .2) / Math.max(1, Math.round(w / 4))) d.f(q, 0, .2, h, '#f0c42c'); letrero(d, w * .3, h - 1.35, Math.min(5, w * .5), .8, 'PARQUEADERO', '#24489a', '#ffffff'); }
 
 const ESP = { licorera: pLicorera, salmon: pSalmon(), dime: pSalmon('DIME', '#5ac8b8', '#ffffff'), matera: pSalmon('LA MATERA', '#2a2420', '#e8c86a'), curva: pCurvo('#f0f0ee', '#f7f7f5', 'LA CAMPANA', '#2458b0', '#ffffff'), elec: pElec, naveOcre: pNaveOcre, madera: pMadera, floral: pFloral, llantas: pLlantas,
-  senaCrema: pSenaCrema, senaVerde: pSenaVerde, comfa: pComfa, placer: pPlacer, azulNar: pAzulNar, mascotas: pMascotas, billares: pBillares, cantina: pCantina, eden: pEden, cedar: pCedar('MUSICAL CEDAR'), cedar0: pCedar(), contra: pContra, balaus: pBalaus, muroFlor: pMuroFlor, parqueo: pParqueo, ciego: pCiego('#e6e4de'), gris: pCiego('#9c9a94') };
+  senaCrema: pSenaCrema, senaVerde: pSenaVerde, comfa: pComfa, placer: pPlacer, azulNar: pAzulNar, mascotas: pMascotas, billares: pBillares, cantina: pCantina(1), cantina0: pCantina(), eden: pEden, cedar: pCedar('MUSICAL CEDAR'), cedar0: pCedar(), contra: pContra, balaus: pBalaus, muroFlor: pMuroFlor, parqueo: pParqueo, ciego: pCiego('#e6e4de'), gris: pCiego('#9c9a94') };
 
 /* baranda metálica de estación o de rampa: del punto (x0,o0) al (x1,o1) */
 function baranda(X, x0, x1, o, h) { const { c, s } = X, { BL } = c, a = s(Math.min(x0, x1)), b = s(Math.max(x0, x1)); for (let q = a; q < b - .1; q += 1.5) { const F = c.marcoEje(q, o), z = gt(F.a[0], F.a[1]) + c.ZA; tubo(BL, F.a[0], F.a[1], z, z + (h || 1), .03, .03, [.62, .64, .66], 5); for (const k of [.35, .68, 1]) caja(BL, F, 0, Math.min(1.5, b - q), -.02, .02, z + (h || 1) * k - .03, z + (h || 1) * k, [.7, .72, .74]); } }
@@ -66,7 +67,7 @@ function taches(X, a, b, o) { const { c, s } = X; for (let q = s(a); q < s(b); q
 
 /* ───────── carrera 7.ª, de la calle 29 a la 25 ───────── */
 export const T7G = tramo({
-  id: 'c78-7g', cra: 7, x0: 1993.6, x1: 2364.5, HW: 4.9, corr: [[1998, -1.2], [2090, -1.1], [2183, -1], [2276, -.7], [2369, -.6]], semilla: 7700, esp: ESP, vario: 1, vecino: true, tono: .95, postes: 0, comercio: 1, anden: 4.2, lienzo: [2048, 2048], farola: 1, estaciones: ['Cañarte'],
+  id: 'c78-7g', cra: 7, x0: 1993.6, x1: 2364.5, HW: 4.9, corr: [[1998, -1.2], [2090, -1.1], [2183, -1], [2276, -.7], [2369, -.6]], semilla: 7700, esp: ESP, vario: 1, vecino: true, piso: 'asfalto', tono: .95, postes: 0, comercio: 1, anden: 4.2, lienzo: [2048, 2048], farola: 1, estaciones: ['Cañarte K7-CL 28'],
   cruces: [[1998, 'Cl. 29', { cebra: 'b' }], [2090, 'Cl. 28', { cebra: 'b' }], [2183, 'Cl. 27', { cebra: 'b' }], [2276, 'Cl. 26', { cebra: 'b' }], [2369, 'Cl. 25', { cebra: 'z' }]],
   casas: [
     /* norte, de la calle 25 a la 26 (f0 es el occidente) */
@@ -108,6 +109,7 @@ export const T7G = tramo({
     [N, 2082.4, 2086.6, { n: 2, h: 7.4, w: '#f2f1ec', zo: '#d8d6cc', zm: 'pie', g: 'v', u: 'v', rj: '#17171b' }],
     [N, 2062.5, 2069.9, { n: 2, h: 7.6, w: '#df7838', and: 1, zo: '#a84a1c', g: 'aa', u: 'BV', bal: 'rej', rj: '#f0efea', av: A('LA UNIVERSAL', '#f2f2ee', '#c8242a') }],
     [N, 2056.4, 2062.5, { n: 2, h: 7.6, w: '#f0efea', and: 1, zo: K.gr, g: 'aP', u: 'BB', bal: 'rej', rj: '#26262a', aw: '#8ac8f0' }],
+    [N, 2044.1, 2056.4, { n: 3, h: 9.8, w: '#8a9cb0', multi: [[0, .52, { n: 3, w: '#8a9cb0', and: 1, zo: '#c8242a', g: 'aa', u: 'VV', av: A('PEKÍN', '#2f8a3a', '#f4e03a', 'RESTAURANTE CHINO') }], [.52, 1, { n: 3, w: '#f0efea', and: 1, zo: K.gr, g: 'aP', u: 'BB', bal: 'rej', rj: '#26262a', aw: '#8ac8f0' }]] }],
     [N, 2041.1, 2044.1, { n: 3, h: 9.8, w: '#d7a136', and: 1, zo: '#8a5a1c', g: 'p', u: 'v' }],
     [N, 2034.6, 2041.1, { n: 3, h: 9.8, w: '#e0cca4', fr: 1, tr: '#b8302a', and: 1, zo: '#b8302a', g: 'aa', u: 'BB', bal: 'par', balc: '#d8c090', av: A('DABDA', '#f0c82c', '#c8242a') }],
     [N, 2025.1, 2034.1, { esp: 'elec', n: 3, h: 10, w: '#efeeea' }],
@@ -150,7 +152,10 @@ export const T7G = tramo({
     /* sur, de la calle 28 a la 29 */
     [S, 2069.3, 2086.1, { n: 3, h: 10, w: '#e8e0c8', w2: '#efece2', mg: 'lad', zo: '#a2543a', zm: 'lad', g: 'aapaa', u: 'BVBV', bal: 'rej', rj: '#26262a', av: A('TIENDA LA 28', '#f0efea', '#a2543a') }],
     [S, 2064.5, 2069.3, { n: 2, h: 7, w: '#a4a6a8', and: 1, zo: K.go, g: 'a', u: 'V', av: A('AMBAR', '#24489a', '#ffffff') }],
-    [S, 2045, 2064.5, { n: 2, h: 7.4, w: '#efece2', multi: [[0, .24, { n: 2, w: '#c4c0b4', and: 1, zo: K.go, g: 'a', u: 'V', av: A('ALQUIMIA', '#26262a', '#e0c878') }], [.24, .46, { n: 2, w: '#efece2', w2: '#d7a136', and: 1, zo: '#a8842a', g: 'P', u: 'V' }], [.46, 1, { esp: 'naveOcre', n: 1, w: '#efece2' }]] }],
+    [S, 2045.2, 2064.5, { n: 2, h: 7.4, w: '#efece2', multi: [[0, .24, { n: 2, w: '#c4c0b4', and: 1, zo: K.go, g: 'a', u: 'V', av: A('ALQUIMIA', '#26262a', '#e0c878') }], [.24, .46, { n: 2, w: '#efece2', w2: '#d7a136', and: 1, zo: '#a8842a', g: 'P', u: 'V' }], [.46, 1, { esp: 'naveOcre', n: 1, w: '#efece2' }]] }],
+    [S, 2033.6, 2045.2, { esp: 'naveOcre', n: 1, h: 6.8, w: '#efece2' }],
+    [S, 2026.6, 2033.6, { n: 2, h: 7.2, w: '#c8643a', m: 'lad', and: 1, zo: K.go, g: 'aP', u: 'VV', av: A('BODEGA', '#f0efea', '#a2543a') }],
+    [S, 2018.1, 2026.6, { n: 2, h: 7.2, w: '#c8643a', m: 'lad', and: 1, zo: K.go, g: 'aa', u: 'VV', av: A('COMPRAVENTA', '#e8c83a', '#26262a') }],
     [S, 2012.5, 2018, { n: 3, h: 9.8, w: '#f0efea', w2: '#b4b6b8', and: 1, zo: '#3f8a4a', g: 'a', u: 'B', bal: 'rej', rj: '#26262a', aw: '#c8322a', av: A('CAFETERÍA', '#3f8a4a', '#ffffff') }],
     [S, 2002.4, 2012.5, { n: 4, h: 13, w: '#a2543a', m: 'lad', and: 1, zo: K.go, g: 'aaa', u: 'BB', bal: 'par', balc: '#e0d8c4', av: A('VARIEDADES', '#e8c83a', '#26262a') }],
   ],
@@ -158,8 +163,6 @@ export const T7G = tramo({
     [N, 2168.8, 2176.2, { esp: 'dime', n: 6, h: 18, w: '#dc8a64', lado: 1 }, 8.9, 10],
     [N, 2131.2, 2136.3, { esp: 'madera', n: 2, h: 7.2, w: '#a8583e' }, 9.7, 10],
     [N, 2070.2, 2082.2, { n: 2, h: 7.4, w: '#f2f1ec', zo: '#d8d6cc', zm: 'pie', g: 'vvPvv', pc: '#26262a', u: 'vvVv', rj: '#17171b', av: A('ADORARTE', '#f2f1ec', '#26262a', 'ESCUELA DE MÚSICA') }, 9.8, 10],
-    [N, 2050.4, 2056.2, { n: 2, h: 7.6, w: '#f0efea', and: 1, zo: K.gr, g: 'aP', u: 'BB', bal: 'rej', rj: '#26262a', aw: '#8ac8f0' }, 9.6, 10],
-    [N, 2044.3, 2050.2, { n: 3, h: 9.8, w: '#8a9cb0', and: 1, zo: '#c8242a', g: 'aa', u: 'VV', av: A('PEKÍN', '#2f8a3a', '#f4e03a', 'RESTAURANTE CHINO') }, 9.4, 10],
   ],
   separa: [[2003, 2364, -1.6, 'tache']], letras: [[2357, -3.25, 'SOLO'], [2352.5, -3.25, 'BUS'], [2264, -3.25, 'SOLO'], [2259.5, -3.25, 'BUS'], [2171, -3.25, 'SOLO'], [2166.5, -3.25, 'BUS'], [2078, -3.25, 'SOLO'], [2073.5, -3.25, 'BUS']],
   rayas: [['c', 2003, 2364, -1.3, .1], ['t', 2003, 2364, 1.05, .1], ['c', 2003, 2364, 3.45, .1, 'a']], flechas: [[2290, -.1], [2290, 2.2], [2197, -.1], [2197, 2.2], [2104, -.1], [2104, 2.2], [2012, -.1], [2012, 2.2]],
@@ -168,7 +171,10 @@ export const T7G = tramo({
   puestos: [[N, 2174, '#c8322a', 6.6], [N, 2160, '#24489a', 6.6], [N, 2104, '#e8c83a', 6.6], [S, 2320, '#c8322a', 6.4], [S, 2250, '#3f9a5a', 6.4]],
   exhibe: [[S, 2314, 2.4, 'sillas'], [N, 2286, 1.5, 'frutas'], [N, 2005, 1.8, 'frutas'], [N, 2116, 1, 'tablero', '#24489a']],
   arboles: [[2352, N, 11, 'ficus', 5.9], [2333, N, 12, 'ficus', 5.9], [2296, N, 12, 'ficus', 5.9], [2253, N, 11, 'ficus', 5.9], [2228, N, 10, 'ficus', 5.9], [2209, N, 11, 'ficus', 5.9], [2141, N, 10, 'ficus', 5.9], [2122, N, 9, 'ficus', 5.9], [2064, N, 9, 'ficus', 5.9], [2040, N, 9, 'ficus', 5.9], [2022, N, 11, 'ficus', 5.9], [2345, S, 11, 'ficus', 5.9], [2328, S, 12, 'ficus', 5.9], [2294, S, 12, 'ficus', 5.9], [2262, S, 10, 'ficus', 5.9], [2236, S, 11, 'ficus', 5.9], [2214, S, 10, 'ficus', 5.9], [2158, S, 10, 'ficus', 5.9], [2130, S, 10, 'ficus', 5.9], [2106, S, 9, 'ficus', 5.9]],
-  piezas: X => { empate(X, 2364.5); taches(X, 2003, 2364, 3.6); baranda(X, 2041, 2064, -5.5, 1.05); baranda(X, 2041, 2064, -8.3, 1.05); },
+  piezas: X => { empate(X, 2364.5);
+    /* el carril del bus es de concreto claro */
+    { const { c, s } = X; for (let q = s(2003), k = 0; q < s(2364) - 3; q += 3.6, k++) { if (X.CR.some(z => q < z + c.BOCA + 4.2 && q + 3.6 > z - c.BOCA - 4.2)) continue; const t = .25 + ((k * 37) % 11) * .004; X.tira(q, q + 3.56, -X.HW + .02, -1.78, [t, t, t * .97], X.zC - .006); } }
+    taches(X, 2003, 2364, 3.6); baranda(X, 2041, 2064, -5.5, 1.05); baranda(X, 2041, 2064, -8.3, 1.05); },
 });
 
 /* ───────── carrera 8.ª, de la calle 29 a la 25 ───────── */
@@ -210,6 +216,8 @@ export const T8E = tramo({
     [N, 2042.7, 2053.8, { n: 4, h: 12.6, w: '#efeeea', zo: K.gr, g: 'aapa', u: 'VBV', bal: 'par', balc: '#efeeea', av: A('PAPELERÍA', '#24489a', '#ffffff') }],
     [N, 2037.2, 2042.7, { n: 3, h: 9.8, w: '#7a5438', w2: '#a4a6a8', zo: '#3a2418', g: 'aa', u: 'B', bal: 'par', balc: '#c4c6c8', av: A('SABA', '#5a3420', '#f0e4c8') }],
     [N, 2028.5, 2036, { n: 1, h: 4.6, w: '#b8302a', zo: '#7c292b', g: 'CC', sh: '#9a9c9e', teja: 1, av: A('LA IGLESIA EN PEREIRA', '#f0efea', '#b8302a') }],
+    [N, 2020.6, 2028.5, { n: 1, h: 4.4, w: '#e8dcb8', zo: K.gr, g: 'aP', av: A('PARQUEADERO', '#24489a', '#ffffff') }],
+    [N, 2003.1, 2020.6, { n: 3, h: 10, w: '#e8dcb8', zo: K.gr, g: 'aapaa', u: 'VBVB', bal: 'par', balc: '#f0e8d0', av: A('HOTEL', '#24489a', '#ffffff') }],
     [N, 1990.8, 2002.9, { n: 1, h: 5.2, w: '#f2f2ee', zo: '#24489a', g: 'aaaa', aw: '#24489a', av: A('PLÁSTICOS LA 29', '#f2f2ee', '#24489a', '', { alto: 1 }) }],
     /* sur, de la calle 25 a la 26 (f0 es el oriente) */
     [S, 2345.2, 2352.1, { n: 2, h: 7.8, w: '#7c292b', zo: '#4a1416', g: 'aa', u: 'JJ', vf: '#e0d0c0', av: A('MIRADOR', '#5a1a1c', '#ffffff', 'HOTEL') }],
@@ -241,9 +249,11 @@ export const T8E = tramo({
     [S, 2011.4, 2023.3, { esp: 'billares', n: 2, h: 7.2, w: '#e8dcb4' }],
     [S, 2004.9, 2011.4, { n: 1, h: 4.8, w: '#dca8a0', mg: 'pie', zo: '#a89c88', zm: 'pie', g: 'aP', pc: '#24489a', av: A('JUEGOS', '#24489a', '#ffffff', 'BIENVENIDOS') }],
     [S, 1998.9, 2004.9, { esp: 'cantina', n: 2, h: 7, w: '#f0c42c' }],
-    [S, 1992, 1998.9, { esp: 'cantina', n: 2, h: 7, w: '#f0c42c' }],
+    [S, 1992, 1998.9, { esp: 'cantina0', n: 2, h: 7, w: '#f0c42c' }],
   ],
   libres: [
+    [N, 2138.2, 2167.6, { esp: 'comfa', n: 2, h: 9.8, w: '#f0f0ec', lado: 1 }, 7.6, 22],
+    [S, 2255.8, 2261.8, { esp: 'senaCrema', n: 3, h: 11.4, w: '#ece0c0', lado: 1 }, 6.6, 14],
     [S, 2336.4, 2345, { n: 2, h: 7.4, w: '#d8d0c0', multi: [[0, .4, { n: 2, w: '#d8d0c0', zo: '#7c292b', g: 'a', u: 'V', aw: '#7c292b' }], [.4, 1, { n: 2, w: '#a2543a', m: 'lad', zo: '#24489a', g: 'aa', u: 'VV', av: A('COMPRAVENTA', '#f0c82c', '#24489a') }]] }, 6.9, 7],
     [S, 2328.2, 2336.2, { n: 4, h: 12.4, w: '#dcdad2', zo: K.gr, g: 'aa', u: 'VV', rj: '#26262a', sucio: 1, av: A('COMPRA Y VENTA', '#c8242a', '#ffffff') }, 6.5, 9],
     [N, 2190.3, 2198, { n: 1, h: 4.4, w: '#f0efea', multi: [[0, .5, { n: 1, w: '#f0efea', zo: '#c8242a', g: 'a', av: A('FLORES', '#3f8a4a', '#ffffff') }], [.5, 1, { n: 1, w: '#c0342e', zo: '#8a1c1c', g: 'a' }]] }, 6.4, 8],
@@ -257,6 +267,7 @@ export const T8E = tramo({
   motor: { motos: [3, 6], dens: () => 0 },
   andenRayas: [[S, 2087, 2107]], puestos: [[N, 2240, '#c8242a', 4.6], [S, 2262, '#e8c83a', 4.5], [N, 2094, '#3f8a4a', 4.6]], exhibe: [[S, 2292, 1.8, 'colchones'], [N, 2058, 2, 'colchones'], [N, 2207, 1.6, 'frutas']],
   arboles: [[2293, N, 9, 'ficus', 4.4], [2300, N, 9, 'ficus', 4.4], [2332, N, 9, 'ficus', 4.4], [2236, N, 9, 'ficus', 4.4], [2215, N, 8, 'ficus', 4.4], [2148, N, 9, 'ficus', 4.4], [2126, N, 9, 'ficus', 4.4], [2293, S, 9, 'ficus', 4.4], [2252, S, 10, 'ficus', 4.4], [2234, S, 10, 'ficus', 4.4], [2206, S, 9, 'ficus', 4.4], [2184, S, 9, 'ficus', 4.4], [2097, S, 9, 'ficus', 4.4], [2064, S, 8, 'ficus', 4.4]],
+  prep: () => { for (let b = 0; b < W.nb; b++) if (Math.hypot(W.bCx[b] - 2259, W.bCy[b] - 3533) < 5 && W.bR[b] < 9) W.bHide[b] = 1; },   /* la casita del mapa delante del SENA no está en las fotos */
   piezas: X => { empate(X, 2354.6); baranda(X, 2026, 2042, 3.7, 1.05); baranda(X, 2026, 2042, 6.6, 1.05); },
 });
 export { empate, taches, baranda };
