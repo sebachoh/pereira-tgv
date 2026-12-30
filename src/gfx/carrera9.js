@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { lerp } from '../util.js';
 import { W, CELL } from '../world.js';
 import { Buf } from './victoria.js';
+import { caraSem } from './semaforos.js';
 import { calle, K, N, S, CAL, gt, rgb, enF, casa, relieve, caja, barra, tubo, suelta, PROPIO } from './calle.js';
 
 const HW = 5.2, CORRE = .75;
@@ -276,7 +277,7 @@ function piezas(X) {
   for (let s = S0 + 8; s < S1 - 6; s += 2.6) { if (CC.some(c => Math.abs(c - s) < 5.5) || (s > 542 && s < 550) || (s > 254 && s < 278)) continue; const F = marcoEje(s, HW - 2.3), z = gt(F.a[0], F.a[1]) + ZC; caja(BL, F, -.2, .2, -.08, .08, z, z + .06, [.8, .64, .2]); }
   for (const c of CC.slice(1, 5)) for (const ds of [-(BOCA + 1), -(BOCA + 2.4), BOCA + 1, BOCA + 2.4]) { const p = p3(c + ds, HW + .45, ZA); tubo(BL, p[0], p[1], p[2] - .1, p[2] + .8, .075, .075, ama, 7); }
   { const F = marcoEje(CC[0] + BOCA + .9, -(HW + .55)), z = gt(F.a[0], F.a[1]) + ZA; tubo(BL, F.a[0], F.a[1], z - .2, z + 3.2, .06, .06, [.2, .2, .22], 7); caja(BL, F, -.15, .15, -.16, .16, z + 2.35, z + 3.3, [.07, .07, .08]);
-    for (const [zz, c] of [[3.02, [.85, .12, .1]], [2.74, [.9, .7, .1]], [2.46, [.15, .75, .3]]]) caja(BL, F, .15, .18, -.09, .09, z + zz, z + zz + .19, c); }
+    const f = enF(F, .155, 0, 0); caraSem(f[0], f[1], [z + 3.11, z + 2.83, z + 2.55], F.tx, F.ty); }
   /* 4. el colegio: el mapa lo trae entero, con tres alas hasta la calle; las alas llevan su fachada (tabla) y aquí van los hastiales,
      los techos a dos aguas de las dos alas largas y la tapia que las une */
   { const A = rgb('#e9dca6'), te = [.5, .47, .42];

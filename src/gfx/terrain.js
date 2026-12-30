@@ -7,6 +7,7 @@ import { clamp, lerp, smooth, vnoise, hash2 } from '../util.js';
 import { W, gz, gzRaw, gzBare, gzDraw, groundColor, CHUNK } from '../world.js';
 import { T } from '../track.js';
 import { G } from './scene.js';
+import { prepCombia, satPatch, sueloCombia, hueco } from './combia.js';
 
 const NQ = 32, FN = 40, FS = CHUNK / FN;   /* cuadros de 30 m por pieza · cuadros de 6 m por celda fina */
 export const TERR = { mat: null, far: null, nfine: 0, fine: [], hide: null, hideTex: null, bocas: null, uni: { uTH: { value: null }, uTG: { value: new THREE.Vector2(1, 1) } } };
@@ -74,6 +75,7 @@ function material() {
     float v = 1.0 + (t1.r - .5) * .36 + (t2.g - .5) * .40 * f2 + (t3.b - .5) * .55 * f3 + (t2.b - .5) * .25 * f3;
     diffuseColor.rgb *= v * mix(vec3(1.08, 1.0, .84), vec3(.92, 1.0, 1.05), t1.g); }`);
   };
+  satPatch(m);   /* y la de satélite, en la montaña de Combia y el Alto del Nudo */
   orthoPatch(m, 0, 1);   /* la foto aérea, donde la haya, manda sobre el color del relieve */
   return m;
 }
@@ -89,6 +91,7 @@ export async function buildTerrain(say) {
   if (W.pads) for (const p of W.pads) for (let b = clamp(Math.floor(p.y0 / CHUNK), 0, gy - 1); b <= clamp(Math.floor(p.y1 / CHUNK), 0, gy - 1); b++) for (let a = clamp(Math.floor(p.x0 / CHUNK), 0, gx - 1); a <= clamp(Math.floor(p.x1 / CHUNK), 0, gx - 1); a++) cor[b * gx + a] = 1;
   /* y las de los ríos que se ven desde el tren: el cauce excavado tampoco cabe en la malla de 30 m */
   if (W.rioCor) for (const k of W.rioCor) cor[k] = 1;
+  prepCombia();
   const mat = TERR.mat = material();   /* ya con W.cor: el recorte de los túneles pregunta por el terreno tal como se dibuja */
   /* distancia de cada pieza a la vía, en piezas; y qué piezas tienen ciudad */
   const cx = Math.ceil((nx - 1) / NQ), cy = Math.ceil((ny - 1) / NQ), dist = new Int16Array(cx * cy).fill(999), q = [], city = new Uint8Array(cx * cy), CS = NQ * 30;
@@ -156,7 +159,7 @@ export async function buildTerrain(say) {
     if (say && ++done % 60 === 0) await say('Explanando la vía', .42 + .1 * Math.min(1, done / 450));
   }
   if (LO.idx.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(LO.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(LO.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(LO.col, 3)); g.setAttribute('aCell', new THREE.Float32BufferAttribute(LO.cell, 2)); g.setIndex(LO.idx); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false; group.add(m); }
-  G.scene.add(group);
+  sueloCombia(group, mat); G.scene.add(group);
   /* la cordillera: del verde de las laderas al páramo, la roca y la nieve */
   const cnx = W.cnx, cny = W.cny, HF = W.HF, n = cnx * cny, pos = new Float32Array(n * 3), co = new Float32Array(n * 3), idx = [], inFine = new Uint8Array(n);
   for (let j = 0; j < cny; j++) for (let i = 0; i < cnx; i++) {
@@ -168,7 +171,7 @@ export async function buildTerrain(say) {
   }
   for (let j = 0; j < cny - 1; j++) for (let i = 0; i < cnx - 1; i++) { const k = j * cnx + i; if (inFine[k] && inFine[k + 1] && inFine[k + cnx] && inFine[k + cnx + 1]) continue; idx.push(k, k + 1, k + cnx + 1, k, k + cnx + 1, k + cnx); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(co, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); g.computeVertexNormals();
-  const far = TERR.far = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: .3 })); far.name = 'cordillera'; far.matrixAutoUpdate = false; G.scene.add(far);
+  const far = TERR.far = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, envMapIntensity: .3 })); far.name = 'cordillera'; satPatch(far.material, true); hueco(far); far.matrixAutoUpdate = false; G.scene.add(far);
   return group;
 }
 
