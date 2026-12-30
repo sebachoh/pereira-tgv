@@ -29,7 +29,7 @@ import { buildUnilibreEdif } from './unilibreedif.js';
 
 const X0 = D.x0, Y0 = D.y0, PS = D.paso, NX = D.nx, NY = D.ny, X1 = X0 + (NX - 1) * PS, Y1 = Y0 + (NY - 1) * PS;
 /* reservas: contornos que rehace otro módulo (otro módulo puede añadir los suyos antes de prepUnilibre): sin casas, calles, monte ni árboles */
-export const UNI = { ready: false, listo: false, group: null, H: null, U: null, wb: null, tri: 0, casas: 0, monte: 0, arboles: 0, edif: null,
+export const UNI = { ready: false, listo: false, group: null, H: null, U: null, wb: null, tri: 0, casas: 0, monte: 0, arboles: 0, edif: null, cede: null,          /* cede(x, y): aquí manda otro módulo (expofuturo.js): sin suelo, calles, casas ni monte míos */
   reservas: [[[-4560, 2721], [-4611, 2636], [-4723, 2712], [-4688, 2783], [-4641, 2795]]],          /* el lote de la Autónoma de las Américas (autonoma.js) … */
   explanadas: [{ P: [[-4611, 2643], [-4583, 2674], [-4569, 2700], [-4577, 2712], [-4577, 2751], [-4590, 2763], [-4633, 2790], [-4671, 2784], [-4702, 2746], [-4714, 2722], [-4700, 2707], [-4634, 2661]], z: 1233.9, b: 15 }]          /* … y su explanada: el suelo queda 0,4 m por debajo de sus pisos */ };
 const lin = v => Math.pow(clamp(v, 0, 1), 2.2);
@@ -128,7 +128,7 @@ function mallaSuelo(root) {
   for (let b0 = 0; b0 < NY - 1; b0 += CH) for (let a0 = 0; a0 < NX - 1; a0 += CH) { const a1 = Math.min(NX - 1, a0 + CH), b1 = Math.min(NY - 1, b0 + CH), mi = a1 - a0 + 1, pos = [], no = [], co = [], idx = [];
     const vert = (i, j, dz) => { const k = j * NX + i; pos.push(X0 + i * PS, H[k] + dz, -(Y0 + j * PS)); for (let e = 0; e < 3; e++) { no.push(nor[k * 3 + e]); co.push(col[k * 3 + e]); } };
     for (let j = b0; j <= b1; j++) for (let i = a0; i <= a1; i++) vert(i, j, 0);
-    for (let v = 0; v < b1 - b0; v++) for (let u = 0; u < mi - 1; u++) { const k = v * mi + u; idx.push(k, k + 1, k + mi + 1, k, k + mi + 1, k + mi); }
+    for (let v = 0; v < b1 - b0; v++) for (let u = 0; u < mi - 1; u++) { if (UNI.cede && UNI.cede(X0 + (a0 + u + .5) * PS, Y0 + (b0 + v + .5) * PS)) continue; const k = v * mi + u; idx.push(k, k + 1, k + mi + 1, k, k + mi + 1, k + mi); }
     /* faldón del borde exterior: tapa las rendijas con el relieve lejano */
     const fal = L => { for (let q = 0; q < L.length - 1; q++) { const o = pos.length / 3; vert(L[q][0], L[q][1], 0); vert(L[q][0], L[q][1], -26); vert(L[q + 1][0], L[q + 1][1], 0); vert(L[q + 1][0], L[q + 1][1], -26); idx.push(o, o + 1, o + 3, o, o + 3, o + 2, o, o + 3, o + 1, o, o + 2, o + 3); } }, I = [], J = []; for (let i = a0; i <= a1; i++) I.push(i); for (let j = b0; j <= b1; j++) J.push(j);
     if (a0 === 0) fal(J.map(j => [0, j])); if (a1 === NX - 1) fal(J.map(j => [NX - 1, j])); if (b0 === 0) fal(I.map(i => [i, 0])); if (b1 === NY - 1) fal(I.map(i => [i, NY - 1]));
@@ -162,7 +162,7 @@ function avenida(root) {
 function monte(root) {
   const H = UNI.H, U = UNI.U, T = [], h = (i, j) => H[clamp(j, 0, NY - 1) * NX + clamp(i, 0, NX - 1)];
   for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = j * NX + i, u = U[k]; if (u > 1) continue; const sl = Math.hypot(h(i + 1, j) - h(i - 1, j), h(i, j + 1) - h(i, j - 1)) / (2 * PS), r = hash2(i * 1.31 + 2, j * 2.17); if (!(u === 1 ? r < .8 : sl > .5 ? r < .5 : r < .01)) continue;
-    const x = X0 + (i + hash2(i * 3.1, j + 5) - .5) * PS, y = Y0 + (j + hash2(i, j * 4.7 + 2) - .5) * PS, rr = 3.4 + hash2(i * .7, j * .3) * 3.2; if (dentro(x, y, CAMPUS) && dlinea(x, y, CAMPUS, true) > 7 || ocupado(x, y, rr)) continue; T.push([x, y, rr, hash2(i * 5.3, j * 1.9)]); }
+    const x = X0 + (i + hash2(i * 3.1, j + 5) - .5) * PS, y = Y0 + (j + hash2(i, j * 4.7 + 2) - .5) * PS, rr = 3.4 + hash2(i * .7, j * .3) * 3.2; if (dentro(x, y, CAMPUS) && dlinea(x, y, CAMPUS, true) > 7 || ocupado(x, y, rr) || UNI.cede && UNI.cede(x, y)) continue; T.push([x, y, rr, hash2(i * 5.3, j * 1.9)]); }
   const g = new THREE.Group(); copas(g, T, sueloUni); for (const m of [...g.children]) { m.userData.lejos = 4200; root.add(m); } UNI.monte = T.length; UNI.tri += T.length * 20;
 }
 
@@ -170,7 +170,7 @@ export function buildUnilibre() {
   if (!UNI.listo) return;
   const root = new THREE.Group(); root.name = 'unilibre';
   mallaSuelo(root);
-  const dm = P => P.flatMap(p => [Math.round(p[0] * 10), Math.round(p[1] * 10)]), res = (x, y) => (x > -4212 && x < -4155 && y > 2383 && y < 2400) || UNI.reservas.some(P => dentro(x, y, P));
+  const dm = P => P.flatMap(p => [Math.round(p[0] * 10), Math.round(p[1] * 10)]), res = (x, y) => (x > -4212 && x < -4155 && y > 2383 && y < 2400) || UNI.reservas.some(P => dentro(x, y, P)) || !!UNI.cede && UNI.cede(x, y);
   const V = [[0, 1, 2, 0, -1, ...dm(D.av.A)], [0, 1, 2, 0, -2, ...dm(D.av.B)], [2, 0, 2, 0, -3, ...dm(ACCESO)], ...INTERNA.map((P, k) => [4, 0, 0, 0, -10 - k, ...dm(P)]), ...D.vias];
   tiendeVias(root, V, sueloUni, { nombre: '-unilibre', corta: (x, y) => y > Y1 + 2 || x > X1 + 2 || x < X0 || y < Y0 || res(x, y) });
   { const T = new Map(); for (const c of D.casas) { const k = Math.floor((c[1] / 10 - X0) / 600); (T.get(k) || T.set(k, []).get(k)).push(c); }

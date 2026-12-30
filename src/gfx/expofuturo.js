@@ -21,6 +21,8 @@ import { Obra, caja, dentro, dlinea, corrido, bbox, areaP, rnd, TILE } from './b
 import { arbol, ARB } from './arboles.js';
 import { kit, dib, ruido } from './plazasol.js';
 import { USO, tiendeVias, copas, dmP } from './matecana.js';
+import { UNI } from './unilibre.js';
+import { CAMPUS, SINT } from './unilibreplan.js';
 import { ESTD } from './estadiodata.js';
 import { EST } from './estadio.js';
 import { CER } from './cerritos.js';
@@ -63,6 +65,10 @@ function sueloExp(x, y) {
   return u >= v ? a + (H[k + 1] - a) * u + (d - H[k + 1]) * v : a + (d - H[k + NX]) * u + (H[k + NX] - a) * v;
 }
 const enZona = (x, y, m) => { const q = m || 0; return x > X0 + q && x < X1 - q && y > Y0 + q && y < Y1 - q; };
+/* el rincón del recuadro que es de la Universidad Libre (el oriente de su campus y su cancha sintética): ahí el suelo, las calles y los árboles son los de unilibre.js.
+   Se reparte por cuadros de 10 m, los de su malla, para que ninguno quede con dos suelos */
+const lejosUni = (x, y) => !UNI.listo ? 1e9 : Math.min(...[CAMPUS, SINT].map(P => dentro(x, y, P) ? 0 : dlinea(x, y, P, true)));
+const deUni = (x, y) => { const q = v => Math.floor(v / 10) * 10 + 5; return lejosUni(q(x), q(y)) < 12; };
 /* explana: el suelo toma la cota z dentro del contorno (y 3,5 m alrededor, que la malla es de 5) y vuelve al relieve en b metros */
 function aplana(d, z, b) { const H = EXPO.H; for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) { const e = d(X0 + i * PS, Y0 + j * PS); if (e < b) { const k = j * NX + i; H[k] = lerp(H[k], z, 1 - smooth(3.5, b, e)); } } }
 const aPol = (...L) => (x, y) => { let d = 1e9; for (const P of L) d = Math.min(d, dentro(x, y, P) ? 0 : dlinea(x, y, P, true)); return d; };
@@ -72,7 +78,7 @@ const enVia = (x, y, m) => VIAS.some(v => dlinea(x, y, v.P, false) < v.hw + m) |
 export function prepExpofuturo() {
   if (!EST.listo || !CER.listo) return;
   const hb = atob(D.H), cb = atob(D.C), H = EXPO.H = new Float32Array(NX * NY);
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, x = X0 + i * PS, y = Y0 + j * PS, w = cb.charCodeAt(k) / 255 * smooth(0, 45, x - X0) * smooth(0, 34, X1 - x) * smooth(0, 24, y - Y0) * smooth(0, 32, Y1 - y);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, x = X0 + i * PS, y = Y0 + j * PS, w = cb.charCodeAt(k) / 255 * smooth(0, 45, x - X0) * smooth(0, 34, X1 - x) * smooth(0, 24, y - Y0) * smooth(0, 32, Y1 - y) * smooth(20, 45, lejosUni(x, y));
     H[k] = lerp(gz(x, y), 1000 + (hb.charCodeAt(k * 2) | (hb.charCodeAt(k * 2 + 1) << 8)) / 100, w); }
   aplana(aPol(PARQ), ZP + .15, 9);
   { const f = aPol(CONV, PAB, ANEXO, OFIC, NAVE, ENTR, BAJO, PLAZA, PATIO_S, PATIO_N, arco(0, 360, RE, 24)); aplana((x, y) => Math.min(f(x, y), dentro(x, y, PARQ) ? 9 : Math.max(0, dlinea(x, y, INTERNA, false) - 3)), ZP, 8); }
@@ -84,7 +90,8 @@ export function prepExpofuturo() {
   /* lo que el módulo del estadio deja de dibujar: estas calles, estas manzanas y estos árboles */
   for (const v of D.vias) EST.sinVia.add(v[4]); for (const v of D.quita) EST.sinVia.add(v);
   ESTD.manz.forEach((m, q) => { let x = 0, y = 0; for (const p of m.P) { x += p[0] / m.P.length; y += p[1] / m.P.length; } if (enZona(x, y)) EST.sinManz.add(q); });
-  ARB.lista = ARB.lista.filter(a => !enZona(a.x, a.y));
+  ARB.lista = ARB.lista.filter(a => !enZona(a.x, a.y) || deUni(a.x, a.y));
+  if (UNI.listo) UNI.cede = (x, y) => enZona(x, y) && !deUni(x, y);
   siembra(); EXPO.listo = true;
 }
 
@@ -94,7 +101,7 @@ function siembra() {
   const R = rnd(1994); let n = 0; const pon = (x, y, h, e) => { arbol(x, y, h, e); n++; };
   const casas = D.casas.concat(Object.values(D.manos)).map(c => ({ P: c.P, b: bbox(c.P, 4) })), enCasa = (x, y, m) => casas.some(c => x > c.b[0] && x < c.b[2] && y > c.b[1] && y < c.b[3] && (dentro(x, y, c.P) || dlinea(x, y, c.P, true) < m));
   const enPiso = (x, y) => dentro(x, y, PATIO_S) || dentro(x, y, PATIO_N) || dentro(x, y, LOTE) || (dentro(x, y, PLAZA) && dlinea(x, y, PLAZA, true) > 2.5) || (dentro(x, y, PARQ) && dlinea(x, y, PARQ, true) > 6);
-  for (const a of D.arboles) { const x = a[0] / 10, y = a[1] / 10, r = a[2] / 10, q = R(), q2 = R(); if (enCasa(x, y, clamp(r * .65, .9, 3.2)) || enPiso(x, y)) continue;
+  for (const a of D.arboles) { const x = a[0] / 10, y = a[1] / 10, r = a[2] / 10, q = R(), q2 = R(); if (deUni(x, y)) continue; if (enCasa(x, y, clamp(r * .65, .9, 3.2)) || enPiso(x, y)) continue;
     let dv = 1e9; for (const v of VIAS) dv = Math.min(dv, dlinea(x, y, v.P, false) - v.hw);
     if (dentro(x, y, BOSQUE) && dv > 26) { MONTE.push([x, y, r * 1.25 + .6, q]); continue; }
     if (enVia(x, y, .8)) continue;
@@ -124,7 +131,7 @@ function mallaSuelo(root) {
     let r = lerp(e[0], USO[b0][0], me), g = lerp(e[1], USO[b0][1], me), b = lerp(e[2], USO[b0][2], me); r = lerp(lerp(r, 46, wood), 132, seco) + nz * .8; g = lerp(lerp(g, 88, wood), 122, seco) + nz; b = lerp(lerp(b, 50, wood), 78, seco) + nz * .5;
     const nf = vnoise(x / 900, y / 900) * .08 + vnoise(x / 2600 + 3, y / 2600) * .08, t = smooth(0, .8, smooth(0, 60, x - X0) * smooth(0, 60, Y1 - y) * (x < XE ? smooth(0, 60, y - Y0) : 1));
     col.push(lerp(lin(.27 + nf), lin(r / 255), t), lerp(lin(.40 + nf), lin(g / 255), t), lerp(lin(.20 + nf * .6), lin(b / 255), t)); }
-  for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const k = j * NX + i; idx.push(k, k + 1, k + NX + 1, k, k + NX + 1, k + NX); }
+  for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { if (deUni(X0 + (i + .5) * PS, Y0 + (j + .5) * PS)) continue; const k = j * NX + i; idx.push(k, k + 1, k + NX + 1, k, k + NX + 1, k + NX); }
   /* faldón corto en el borde: tapa las rendijas con las mallas vecinas */
   { const an = []; for (let i = 0; i < NX; i++) an.push(i); for (let j = 1; j < NY; j++) an.push(j * NX + NX - 1); for (let i = NX - 2; i >= 0; i--) an.push((NY - 1) * NX + i); for (let j = NY - 2; j > 0; j--) an.push(j * NX);
     const s0 = pos.length / 3; for (const k of an) for (const dz of [0, -3]) { pos.push(pos[k * 3], pos[k * 3 + 1] + dz, pos[k * 3 + 2]); for (let q = 0; q < 3; q++) { nor.push(nor[k * 3 + q]); col.push(col[k * 3 + q]); } } an.forEach((_, q) => { const a = s0 + q * 2, b = s0 + ((q + 1) % an.length) * 2; idx.push(a, a + 1, b + 1, a, b + 1, b); }); }
@@ -323,7 +330,7 @@ const liso = (() => { const C = new Map(); return c => C.get(c) || C.set(c, new 
 /* ───────── los vecinos: Samanes de Belmonte, el edificio blanco de enfrente y las casas sueltas ───────── */
 function vecinos(root) {
   const O = new Obra('vecinos-expofuturo'), T1 = [[.97, .9, .76], [.95, .93, .88], [.93, .85, .7]].map(c => c.map(lin));
-  D.casas.forEach((c, q) => { const a = Math.abs(areaP(c.P)), conj = c.id >= 33077 && c.id <= 33080 || c.id === 28605, n = a < 90 || c.z - c.g > 12.2 ? 1 : clamp(Math.round((c.z - c.g) / 3.3), 1, 4);
+  D.casas.forEach((c, q) => { if (deUni(c.P[0][0], c.P[0][1])) return; const a = Math.abs(areaP(c.P)), conj = c.id >= 33077 && c.id <= 33080 || c.id === 28605, n = a < 90 || c.z - c.g > 12.2 ? 1 : clamp(Math.round((c.z - c.g) / 3.3), 1, 4);
     try { const sp = conj ? { n: 2, e: 'cas', col: T1[q % 3], pp: .25 } : n >= 3 ? { n, e: 'res' } : { n, e: 'cas', col: T1[q % 3], pp: .3, r: 'gris' }; const r = O.edificio(c.P, c.H, sp, q + 5); if (conj) O.cuatroAguas(c.P, c.H, r.zT + .25, O.T.teja, 2.4, r.cj, { malla: 4, alto: 1.9, pend: .3 }); else if (c.id === 33286) O.cuatroAguas(c.P, c.H, r.zT + .25, O.T.fib, 3, r.cj, { malla: 5, alto: 1.6, pend: .2 }); EXPO.casas++; } catch (_) { /* una planta degenerada no detiene el resto */ } });
   try { O.edificio(ENFRENTE.P, ENFRENTE.H, { n: 3, e: 'bla', r: 'met', pp: .6 }, 41); EXPO.casas++; } catch (_) { /* ídem */ }
   for (const P of D.piscinas) O.losa(P, null, .16, O.S.agua, 4, null, 5);
@@ -333,7 +340,7 @@ function vecinos(root) {
 export function buildExpofuturo() {
   if (!EXPO.listo || !EST.group) return;
   const root = new THREE.Group(); root.name = 'expofuturo';
-  mallaSuelo(root); tiendeVias(root, D.vias, gz, { nombre: '-expofuturo', corta: EST.corta });
+  mallaSuelo(root); tiendeVias(root, D.vias, gz, { nombre: '-expofuturo', corta: (x, y) => deUni(x, y) || !!EST.corta && EST.corta(x, y) });
   obra(root); vecinos(root); copas(root, MONTE, (x, y) => gz(x, y) + 2.2); EXPO.tri += MONTE.length * 20;
   if (META.labels && !META.labels.some(l => l[0] === 'Expofuturo')) META.labels.push(['Expofuturo', CP[0], CP[1], 2]);
   root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); });
