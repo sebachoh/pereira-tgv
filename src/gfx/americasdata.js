@@ -24,7 +24,7 @@ export const ASF_OCC = [[1044, 1962], [2484, 2532], [2792, 3000]];
 export const ASF_ORI = [[2480, 2500], [2700, 2745]];
 
 /* lo que no toca esta avenida: el predio y la bahía del Museo de Arte (museo), con el relieve como está */
-export const MUSEO = [[2696, 2433.5], [2744, 2390.5], [2752.5, 2393], [2758.5, 2398.5], [2763, 2405], [2768.5, 2428], [2759, 2438], [2740, 2452], [2711, 2452], [2701, 2441]];
+export const MUSEO = [[2699.2, 2430.6], [2744, 2390.5], [2752.5, 2393], [2758.5, 2398.5], [2763, 2405], [2768.5, 2428], [2759, 2438], [2740, 2452], [2713, 2450.2], [2704.2, 2438.2]];
 /* paraderos (x, calzada) y cebras (x, calzada) del mapa y de la foto */
 export const PARADEROS = [[1639, 's', 1], [1545, 'n'], [1080, 'n'], [985, 's'], [2546, 's'], [2583, 'n'], [2250, 'n'], [2124, 's']];
 export const CEBRAS = [[1171, 's'], [1171, 'n'], [2726.5, 's']];
