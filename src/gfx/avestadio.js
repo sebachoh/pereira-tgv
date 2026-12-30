@@ -442,7 +442,7 @@ function mobiliario(O, M, C) {
   /* bolardos de piedra del parque y carros parqueados del ramal y la 85 */
   for (let s = 122; s < S85 - 6; s += 3.2) { const p = RAM.at(s, 8.7), g = z(p); cyl(Y, p, g, .17, .15, .62, O.M.piedra, 8, false); }
   for (let s = 44; s < 98; s += 6.4) if (R() < .8) { const p = RAM.at(s, 2.9), d = RAM.dir(s); poner(p, d, z(p) + .09, { taxi: R() < .15 }); }
-  for (let s = 136; s < S85 - 10; s += 7) if (R() < .5) { const p = RAM.at(s, 4.3), d = RAM.dir(s); poner(p, d, z(p) + .09, {}); }
+  for (let s = 150; s < S85 - 10; s += 7) if (R() < .5) { const p = RAM.at(s, 4.3), d = RAM.dir(s); poner(p, d, z(p) + .09, {}); }
   for (let k = 0; k < 7; k++) { const p = [-3356 + k * 4.6 * .81, 2634 + k * 4.6 * .585]; if (R() < .8) poner(p, [-.585, .81], z(p) + .09, {}); }
   for (const [s, o] of [[74, 4.6], [128, 3], [226, 5]]) { const p = T(s, med(s) - 1.3 - o + 1.4); poner(p, [-UX, -UY], z(p) + .09, {}); } for (const [s, o] of [[58, 3.2], [204, 6.2]]) { const p = T(s, med(s) + 1.3 + o - 1.2); poner(p, NS, z(p) + .09, { taxi: s < 100 }); }
   /* postes de la red eléctrica por el costado oriental */
