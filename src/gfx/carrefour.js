@@ -58,6 +58,7 @@ function nivel(x, y, z, corte) {
   if (u >= 122 && u < 136 && v < 91.8 && v > 75) { const h = lerp(ZF, ZE, sm((u - 122) / 13)); return corte ? Math.min(h, ZE) - .3 : h; }
   /* atrás la ladera se peina para que no tape la cubierta */
   const dE = dlinea(x, y, EDIF, true);
+  if (u > 150 && u < 196 && v > 27 && v < 62) { const d = Math.max(0, u - 184, 31 - v); z = lerp(z, ZE, 1 - sm(d / 10)); if (!d) return z; if (v < 45) return z; }
   if (v < 45 && u > -32) { const t = Math.min(z, 1385.8 + .62 * dE); return u > 150 ? lerp(z, t, 1 - sm((dE - 6) / 14)) : t; }
   /* la bahía de los taxis */
   const f = sm((u + 9) / 14) * (1 - sm((u - 100) / 20));
@@ -112,8 +113,8 @@ function calcas(ep) {
   return A;
 }
 const PINT = {
-  carrefour: { panel: 0x86a052, muro: 0x1f4798, cil: 0x18235a, bloque: 0x8f908c, banda: 0x213c86, marq: 0x86a052 },
-  jumbo: { panel: 0xd6cab6, muro: 0xc6aa9b, cil: 0xd2c4b0, bloque: 0xded5c5, banda: 0xd6cab6, marq: 0xd9cdba } };
+  carrefour: { panel: 0x98a95a, muro: 0x1f4798, cil: 0x18235a, bloque: 0xa09e96, banda: 0x213c86, marq: 0x98a95a },
+  jumbo: { panel: 0xdec9a8, muro: 0xc9a894, cil: 0xdac3a2, bloque: 0xe4d6bf, banda: 0xdec9a8, marq: 0xe0cdae } };
 const BANDERAS = { carrefour: [[.8, .06, .1], [.95, .7, .05], [.05, .45, .2], [.05, .2, .65], [.9, .25, .45], [.95, .4, .05]], jumbo: [[.15, .55, .12], [.9, .75, .1], [.45, .7, .15], [.85, .85, .6]] };
 const cambia = {};
 export function epoca(k) { if (!PINT[k]) return; HIPER.actual = k; for (const m in cambia) cambia[m].color.setHex(PINT[k][m]); if (HIPER.solo) for (const e in HIPER.solo) for (const o of HIPER.solo[e]) o.visible = e === k; HIPER.carteles && HIPER.carteles(k); }
@@ -133,7 +134,7 @@ export function buildHiper() {
   const tBlo = () => rep(tex(512, 512, (c, w, h) => { c.fillStyle = '#cfcfcb'; c.fillRect(0, 0, w, h); for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) { const q = 214 + R() * 26 | 0; c.fillStyle = `rgb(${q},${q},${q - 4})`; c.fillRect((i + (j & 1) * .5) * 64 + 1.5, j * 32 + 1.5, 61, 29); } sucio(c, w, h, 9000, .12); c.fillStyle = 'rgba(40,40,36,.34)'; for (let j = 0; j < 16; j++) { c.fillRect(0, j * 32, w, 2); for (let i = 0; i < 8; i++) c.fillRect((i + (j & 1) * .5) * 64, j * 32, 2, 32); } }));
   const mPan = std(0, { map: tPan(), roughness: .6, side: DS }), mCil = std(0, { map: tPan(), roughness: .38, metalness: .12, side: DS }), mBan = std(0, { map: tPan(), roughness: .6, side: DS }), mMur = std(0, { map: tPan(), roughness: .75, side: DS }), mMar = std(0, { roughness: .7, side: DS }), mBlo = std(0, { map: tBlo(), roughness: .95, side: DS });
   Object.assign(cambia, { panel: mPan, cil: mCil, banda: mBan, muro: mMur, marq: mMar, bloque: mBlo });
-  const mBlG = std(0x868783, { map: mBlo.map, roughness: .95, side: DS }), mCor = std(0x474c49, { map: tPan(), roughness: .8, side: DS }), mLam = std(0xb9bfc2, { map: mCor.map, roughness: .5, metalness: .3, side: DS });
+  const mBlG = std(0x94928b, { map: mBlo.map, roughness: .95, side: DS }), mCor = std(0x474c49, { map: tPan(), roughness: .8, side: DS }), mLam = std(0xb9bfc2, { map: mCor.map, roughness: .5, metalness: .3, side: DS });
   const mNeg = std(0x1c1e20, { roughness: .7, side: DS }), mCon = std(0xa19f97, { side: DS }), mCie = std(0x55564f, { side: DS }), mPen = std(0x4b4a45, { side: DS }), mPiso = std(0x3a3b3b), mAce = std(0x9aa0a4, { roughness: .4, metalness: .5 }), mAzO = std(0x1d2c5c, { roughness: .6, side: DS }), mTub = std(0xffffff, { emissive: 0xf4f8ff, emissiveIntensity: 1.3 }), mRoj = std(0xa8322c), mPost = std(0x2b3138, { roughness: .5, metalness: .3 });
   /* ventanal: retícula clara, vidrio verdoso y, detrás, las luces de la tienda (una vuelta, 5,4 × 8,9 m) */
   const vent = n => tex(512, 832, (c, w, h) => { if (n) { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#5a6a6a'); q.addColorStop(.45, '#d8e2d8'); q.addColorStop(1, '#fff2cf'); c.fillStyle = q; c.fillRect(0, 0, w, h); }
