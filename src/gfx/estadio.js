@@ -32,7 +32,8 @@ import { ESTD as D } from './estadiodata.js';
 import { C, Z0, contorno, buildGradas } from './estadiogradas.js';
 
 const X0 = D.x0, Y0 = D.y0, PS = D.paso, NX = D.nx, NY = D.ny, X1 = X0 + (NX - 1) * PS, Y1 = Y0 + (NY - 1) * PS, IA = Math.round((D.ax - X0) / PS), JA = Math.round((D.ay - Y0) / PS);
-export const EST = { ready: false, listo: false, group: null, H: null, U: null, wb: null, tri: 0, casas: 0, monte: 0, arboles: 0, focos: 0, puertas: 0 };
+export const EST = { ready: false, listo: false, group: null, H: null, U: null, wb: null, tri: 0, casas: 0, monte: 0, arboles: 0, focos: 0, puertas: 0,
+  sinVia: new Set(), sinManz: new Set() };   /* calles (id de OSM) y manzanas (puesto en la lista) que rehace otro módulo: lobo.js */
 /* el anexo del aeropuerto deja de dibujar calles, casas y monte dentro del recuadro: aquí van las del estadio */
 MAT.ajeno = (x, y, m) => { const q = m || 0; return x > X0 + q && x < X1 - q && y > Y0 + q && y < Y1 - q; };
 
@@ -150,7 +151,7 @@ function bosque(root) {
 const TINTE = [[.93, .9, .8], [.84, .78, .62], [.95, .84, .68], [.76, .84, .9], [.9, .74, .68], [.8, .88, .76], [.97, .95, .9], [.84, .72, .56], [.92, .88, .6]].map(c => c.map(lin));
 function manzanas(O) {
   let n = 0;
-  D.manz.forEach((m, q) => { const a = Math.abs(areaP(m.P)), niv = clamp(Math.round(m.h / 3.3), 1, 12), r1 = hash2(q * .37 + 3, 5.1), r2 = hash2(q * .91, 2.3 + q); let sp;
+  D.manz.forEach((m, q) => { if (EST.sinManz.has(q)) return; const a = Math.abs(areaP(m.P)), niv = clamp(Math.round(m.h / 3.3), 1, 12), r1 = hash2(q * .37 + 3, 5.1), r2 = hash2(q * .91, 2.3 + q); let sp;
     if (a > 1500 && niv <= 3 && !m.H.length) sp = { n: niv, e: r1 < .5 ? 'nav' : 'blq', r: 'met', m: r2 < .5 ? 'met' : 'gris' };
     else if (niv >= 6) sp = { n: niv, e: r1 < .5 ? 'tor' : 'apt' };
     else if (niv >= 3) sp = { n: niv, e: r1 < .35 ? 'res' : r1 < .7 ? 'apt' : 'lad' };
@@ -264,7 +265,7 @@ export function buildEstadio() {
   if (!EST.listo) return;
   const root = new THREE.Group(); root.name = 'estadio-hrv';
   mallaSuelo(root);
-  tiendeVias(root, D.vias, sueloEst, { nombre: '-estadio' });
+  tiendeVias(root, D.vias.filter(v => !EST.sinVia.has(v[4])), sueloEst, { nombre: '-estadio' });
   { const O = new Obra('casas-estadio'); EST.casas = levantaCasas(O, D.casas) + manzanas(O); const g = O.fin(); g.traverse(o => { if (o.isMesh) o.userData.lejos = 6500; }); EST.tri += O.tri; root.add(g); }
   bosque(root);
   villa(root);
