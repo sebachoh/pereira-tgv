@@ -1,9 +1,8 @@
-/* Los sitios de las misiones que el mapa no traía: el mirador Tambo El Privilegio y las Arepas del Cardal.
+/* Los sitios de las misiones que el mapa no traía: el mirador Tambo El Privilegio, y dónde quedan las Arepas El Cardal.
    · Tambo El Privilegio (alto de Boquerón, vía a Santa Rosa de Cabal): sitio, planta y dos pisos del café, tienda, mirador (mira al rumbo 235) y la
      taza de café gigante, de OpenStreetMap (vías 1078060350 y vecina, nodos 4782111524 y 11034514594). Lo demás es aproximado: la estructura
      de guadua, la cubierta de teja, la terraza y sus barandas.
-   · Arepas del Cardal: calle 86 n.º 38-227, en Cuba (dirección publicada en Waze). El trazado de la calle es el de OpenStreetMap; el local es
-     inventado, y alrededor el mapa todavía no tiene el barrio.
+   · Arepas El Cardal: calle 86 con carrera 39; el sitio y su cuadra están en gfx/cardal.js.
    Los letreros son letra de palo, sin logotipos. */
 import * as THREE from 'three';
 import { W, gz, gzDraw } from '../world.js';
@@ -11,7 +10,7 @@ import { G } from '../gfx/scene.js';
 import { tex, findBld } from '../gfx/landmarks.js';
 import { Buf, box, cyl, beam } from '../gfx/victoria.js';
 import { mergeStatic } from '../gfx/merge.js';
-import { arbol } from '../gfx/arboles.js';
+import { CDL } from '../gfx/cardal.js';
 
 export const SIT = { listo: false, group: null, tambo: null, cardal: null };
 const marco = (o, ang) => { const ux = Math.sin(ang), uy = Math.cos(ang), vx = uy, vy = -ux; const f = (a, b) => [o[0] + ux * a + vx * b, o[1] + uy * a + vy * b]; f.u = [ux, uy]; f.v = [vx, vy]; return f; };   /* a, hacia el rumbo ang; b, a su derecha */
@@ -71,22 +70,6 @@ function tambo(g) {
   { const p = [9286.7, 8056.4], z = suelo(...p); cyl(g, p, z - 1, 3, 3, 1.35, M.concreto, 28); const L = [[0, 0], [1, 0], [1.12, .12], [1.55, .7], [1.95, 1.6], [2.1, 2.6], [2.12, 3], [2, 3], [1.96, 2.6]].map(q => new THREE.Vector2(...q)), t = new THREE.Mesh(new THREE.LatheGeometry(L, 40), M.loza); t.material.side = THREE.DoubleSide; t.position.set(p[0], z + .55, -p[1]); t.castShadow = true; g.add(t); cyl(g, p, z + .35, 1.7, 2.6, .22, M.loza, 40); cyl(g, p, z + 3.1, 1.95, 1.98, .06, M.cafe, 32); const as = new THREE.Mesh(new THREE.TorusGeometry(.75, .16, 10, 24, Math.PI * 1.1), M.loza); as.position.set(p[0] + 1.85, z + 2.2, -p[1]); as.rotation.z = -Math.PI * .55; as.castShadow = true; g.add(as); }
   const pm = f(-1.2, X0 + .8); SIT.tambo = { x: pm[0], y: pm[1], z: zp, h: oc, llega: [...f(0, B + 7.2), Math.atan2(-f.v[0], -f.v[1])], zp };
 }
-/* ───────── Arepas del Cardal ───────── */
-const C86 = [[-1699.9, 945.5], [-1690.9, 942], [-1652.1, 928.3], [-1599.9, 902.8], [-1581.8, 890.8], [-1562, 880.6], [-1530, 865.5], [-1500, 852]];
-function cardal(g) {
-  /* la calle 86: calzada, andenes y línea central, tendidos sobre el relieve */
-  const cinta = (o0, o1, dz, mat) => { const B = new Buf(), V = []; for (let k = 1; k < C86.length; k++) { const a = C86[k - 1], b = C86[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 5); for (let q = k === 1 ? 0 : 1; q <= n; q++) V.push([a[0] + (b[0] - a[0]) * q / n, a[1] + (b[1] - a[1]) * q / n]); } const N = V.map((p, i) => { const a = V[Math.max(0, i - 1)], b = V[Math.min(V.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; }), P = (i, o) => { const x = V[i][0] + N[i][0] * o, y = V[i][1] + N[i][1] * o; return [x, y, suelo(V[i][0], V[i][1]) + dz]; }; for (let i = 1; i < V.length; i++) B.quad(P(i - 1, o1), P(i, o1), P(i, o0), P(i - 1, o0)); const m = B.mesh(mat, false, 0); m.receiveShadow = true; g.add(m); };
-  cinta(-3.6, 3.6, .3, M.asfalto); cinta(-.07, .07, .32, M.raya); for (const s of [-1, 1]) { cinta(s < 0 ? -5.4 : 3.6, s < 0 ? -3.6 : 5.4, .44, M.concreto); }
-  const ang = Math.atan2(.83, -.55), f = marco([-1597.4, 887], ang); /* a, a lo largo de la calle, hacia el oriente; b, hacia el sur: la calle queda en b < 0 */ let z = -1e9; for (let a = -9; a <= 9; a += 3) for (let b = -8; b <= 6; b += 2) { const p = f(a, b); z = Math.max(z, suelo(p[0], p[1])); } z += .42; box(g, f(0, -1), z - 2, 18, 15, 2, f.u, M.concreto); const calle = Math.atan2(-f.v[0], -f.v[1]);
-  /* el local: muro del fondo y costados, mostrador con vitrina, parrilla de carbón y techo de teja sobre guadua */
-  box(g, f(0, 5), z, 12, .18, 3, f.u, M.crema); for (const s of [-1, 1]) box(g, f(s * 6, 2.6), z, .18, 5, 3, f.u, M.crema); box(g, f(0, 5.1), z, 12.05, .1, .9, f.u, M.rojo); for (const a of [-6, -2, 2, 6]) for (const b of [-5.6, 0]) cyl(g, f(a, b), z, .12, .11, 3.05, M.guadua, 9);
-  box(g, f(-1, 1.6), z, 7, .7, 1.02, f.u, M.rojo); box(g, f(-1, 1.6), z + 1.02, 7.2, .85, .05, f.u, M.acero); box(g, f(-2.6, 1.6), z + 1.07, 2.6, .6, .5, f.u, M.vidrio, false); for (let k = 0; k < 6; k++) cyl(g, f(-3.6 + k * .4, 1.55), z + 1.08, .11, .11, .035, M.arepa, 14, false);
-  box(g, f(4.3, 1.8), z, 2, .8, .85, f.u, M.negro); box(g, f(4.3, 1.8), z + .85, 1.8, .6, .02, f.u, M.brasa, false); for (let k = 0; k < 9; k++) beam(g, [...f(3.45 + k * .21, 1.45), z + .96], [...f(3.45 + k * .21, 2.15), z + .96], .012, .012, M.acero, false); for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) cyl(g, f(3.55 + i * .3, 1.63 + j * .32), z + .967, .115, .115, .028, M.arepa, 14, false);
-  cubierta(g, f, 7, 6.6, z + 3.05, 1.9, M.teja); letrero(g, f(0, -5.95), z + 2.35, 6.6, .95, calle, 'AREPAS DEL CARDAL', '#b8301f', '#fff3d6', 'Asadas al carbón · calle 86 n.º 38-227'); for (const a of [-3, 1, 4.5]) cyl(g, f(a, -1.5), z + 2.5, .16, .05, .28, M.luz, 12, false);
-  let puesto = null; for (const [a, b, c] of [[-4, -3.4, 1], [0, -3.2, 0], [4, -3.4, 0], [-3.6, -.9, 0], [3.4, -1, 0]]) { const p = mesa(g, f(a, b), z, calle, { mat: M.plastico, tapa: M.blanco, come: 'arepa' }); if (c) puesto = p; }
-  for (const [x, y, h] of [[-1620, 893, 8], [-1575, 868, 9], [-1561, 899, 7], [-1640, 943, 9], [-1612, 926, 8], [-1545, 853, 7], [-1586, 912, 7]]) arbol(x, y, h, 'mango');
-  SIT.cardal = { puesto, x: puesto.x, y: puesto.y, z, sale: [...f(-4, -5.2), z, calle], llega: [...f(1, -10.2), Math.atan2(f.v[0], f.v[1])], pide: [...f(-1, .7), z] };
-}
 /* una torta y un café sobre la mesa que queda delante del puesto s; zt, alto del tablero. Se quita al levantarse */
 export function sirve(s, zt) {
   const g = new THREE.Group(), f = marco([s.x, s.y], s.h), p = f(.52, 0), t = f(.6, .2), z = s.z + zt; g.name = 'marcas-libre'; cyl(g, p, z, .1, .125, .016, M.loza, 18, false); box(g, p, z + .018, .11, .075, .065, f.u, M.torta, false); box(g, p, z + .083, .11, .075, .014, f.u, M.crema2, false);
@@ -94,6 +77,7 @@ export function sirve(s, zt) {
 }
 export function buildSitios() {
   materiales(); const out = new THREE.Group(); out.name = 'sitios-misiones'; SIT.group = out;
-  for (const [n, haz] of [['tambo', tambo], ['cardal', cardal]]) { const r = new THREE.Group(); try { haz(r); } catch (e) { console.error('sitio ' + n, e); continue; } const L = r.children.filter(o => o.userData.sinChoque); for (const o of L) r.remove(o); const m = mergeStatic(r); m.name = n; for (const o of L) m.add(o); m.traverse(o => { if (o.isMesh) { o.userData.lejos = 2500; } }); out.add(m); }
+  for (const [n, haz] of [['tambo', tambo]]) { const r = new THREE.Group(); try { haz(r); } catch (e) { console.error('sitio ' + n, e); continue; } const L = r.children.filter(o => o.userData.sinChoque); for (const o of L) r.remove(o); const m = mergeStatic(r); m.name = n; for (const o of L) m.add(o); m.traverse(o => { if (o.isMesh) { o.userData.lejos = 2500; } }); out.add(m); }
+  SIT.cardal = CDL.sitio;   /* la casa, el patio y la mesa los hace gfx/cardal.js */
   G.scene.add(out); SIT.listo = true;
 }
