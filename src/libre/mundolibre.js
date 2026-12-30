@@ -191,7 +191,8 @@ export function miraYo(dt, pos, tgt, up, cam) {
   else { if (cab) { x = lerp(x, YO.centro.x, .6); y = lerp(y, YO.centro.y, .6); z = YO.centro.z + .1; } else { const la = Math.min(.36, Math.max(0, rayo(x, y, z, rx, ry, 0, .7) - .3)); x += rx * la; y += ry * la; }
     d = Math.min(dist, tope(x, y, z, -fx, -fy, -fz, dist + .3) - .28);
     /* desde la cabina se mira también lo que viene y lo que acaba de pasar: así la cámara se recoge poco a poco al cruzar una pilona, sin salto */
-    if (YO.modo === 'cabina') { const tx = Math.sin(YO.h), ty = Math.cos(YO.h); for (let q = -14; q <= 14; q++) if (q) { const a = q * .4; d = Math.min(d, rayo(x + tx * a, y + ty * a, z, -fx, -fy, -fz, dist + .3) - .28 + Math.max(0, Math.abs(a) - .5) * dist * .11); } }
+    if (YO.modo === 'cabina') { const u = {}, t0 = reloj(), T = .4 / clamp(Math.hypot(cabinaEn(YO.c, t0 + .1, u).x - oc.x, u.y - oc.y) * 10, .4, 6);   /* segundos por cada 40 cm de recorrido */
+      for (let q = -14; q <= 14; q++) if (q) { cabinaEn(YO.c, t0 + q * T, u); const g = angDiff(Math.PI / 2 - u.yaw, YO.h), cg = Math.cos(g), sg = Math.sin(g); d = Math.min(d, rayo(x + u.x - oc.x, y + u.y - oc.y, z + u.z - oc.z, -fx * cg - fy * sg, -fy * cg + fx * sg, -fz, dist + .3) - .28 + Math.max(0, Math.abs(q) * .4 - .5) * dist * .11); } }
     d = Math.max(.35, d);
     /* si detrás no hay sitio (la boca de una estación), en vez de pegarse al vidrio la vista pasa al asiento, y vuelve afuera cuando se despeja */
     if (YO.modo === 'cabina') { C.asiento = d < (C.asiento ? 2.9 : 2.1); C.dentro = clamp((C.dentro || 0) + (C.asiento ? dt : -dt) * 2.6, 0, 1); const f = C.dentro * C.dentro * (3 - 2 * C.dentro); if (f) { x = lerp(x, YO.dx + Math.sin(YO.h) * .12, f); y = lerp(y, YO.dy + Math.cos(YO.h) * .12, f); z = lerp(z, YO.dz + 1.2, f); d *= 1 - f; } } }
