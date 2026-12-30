@@ -46,6 +46,14 @@ export function aplana(P, z, b) {
     const x = X0 + i * PS, y = Y0 + j * PS, w = en(x, y) ? 1 : 1 - smooth(0, b, ds(x, y)); if (w > 0) { const k = j * NX + i; H[k] = lerp(H[k], zf(x, y), w); } }
 }
 
+/* cota del anexo antes de que nadie la retoque y sin haberlo preparado aún: la usa la avenida de las Américas, que cruza el borde del mapa y se nivela antes */
+let CRUDO = null;
+export function alturaMat(x, y) {
+  if (!CRUDO) { const hb = b64(D.H), dv = new DataView(hb.buffer); CRUDO = new Float32Array(NX * NY); for (let k = 0; k < NX * NY; k++) CRUDO[k] = 1000 + dv.getUint16(k * 2, true) / 10; }
+  const fx = clamp((x - X0) / PS, 0, NX - 1.0001), fy = clamp((y - Y0) / PS, 0, NY - 1.0001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * NX + i, H = CRUDO, z = (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + NX] * (1 - u) + H[k + NX + 1] * u) * v;
+  return x > -220 ? lerp(gzRaw(0, y), z, smooth(0, 220, -x)) : z;
+}
+
 /* antes de construir nada: el suelo del anexo entra en gz(), el relieve lejano se hunde bajo él y se siembran los árboles de jardín */
 export function prepMatecana() {
   const hb = b64(D.H), dv = new DataView(hb.buffer), H = MAT.H = new Float32Array(NX * NY); MAT.U = b64(D.U);

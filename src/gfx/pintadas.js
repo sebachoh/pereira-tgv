@@ -76,12 +76,14 @@ export function atlas(Q, SW, SH) { const G = atlasPorPartes(Q, SW, SH); let r; w
 /* lo mismo, a trozos: cede el paso después de cada fachada, para pintar repartido en varios cuadros */
 export function* atlasPorPartes(Q, SW, SH) {
   let scale = 1;
-  const PAD = 6, ord = Q.slice().sort((p, q) => q.h + q.below - p.h - p.below);
-  for (let sc = 1; sc > .45; sc *= .94) { let x = PAD, y = PAD, sh = 0, ok = true;
+  const PAD = 6, ord = Q.filter(q => !q.como).sort((p, q) => q.h + q.below - p.h - p.below);
+  for (let sc = 1; sc > .3; sc *= .94) { let x = PAD, y = PAD, sh = 0, ok = true;
     for (const q of ord) { q.ppm = Math.min(54, 2000 / q.w, 700 / (q.h + q.below)) * sc * (q.k || 1); q.wp = Math.max(8, Math.ceil(q.w * q.ppm)); q.hp = Math.max(8, Math.ceil((q.h + q.below) * q.ppm)); if (x + q.wp + PAD > SW) { x = PAD; y += sh + PAD; sh = 0; } q.ax = x; q.ay = y; x += q.wp + PAD; sh = Math.max(sh, q.hp); if (y + sh + PAD > SH) { ok = false; break; } }
     if (ok) { scale = sc; break; } }
+  for (const q of Q) if (q.como) for (const k of ['ppm', 'wp', 'hp', 'ax', 'ay']) q[k] = q.como[k];   /* como: usa el dibujo de otra fachada igual */
   const cv = document.createElement('canvas'), ev = document.createElement('canvas'); cv.width = SW; cv.height = SH; ev.width = SW / 2; ev.height = SH / 2; const c = cv.getContext('2d'), e = ev.getContext('2d'); c.fillStyle = '#6a6a6a'; c.fillRect(0, 0, SW, SH); e.fillStyle = '#000'; e.fillRect(0, 0, SW / 2, SH / 2);
-  for (let i = 0; i < Q.length; i++) { const q = Q[i];
+  if (scale === 1 && ord.some(q => q.ay === undefined)) console.error("atlas: no caben " + ord.filter(q => q.ay === undefined).length + " fachadas en " + SW + "x" + SH);
+  for (let i = 0; i < Q.length; i++) { const q = Q[i]; if (q.como) continue;
     c.save(); c.beginPath(); c.rect(q.ax, q.ay, q.wp, q.hp); c.clip(); e.save(); e.beginPath(); e.rect(q.ax / 2, q.ay / 2, q.wp / 2, q.hp / 2); e.clip();
     q.paint(pen(c, e, q.ppm, q.ax, q.ay, q.hp, q.below, 1000 + i * 77), q.w, q.h); c.restore(); e.restore();
     /* el borde se repite hacia fuera, para que al alejarse no se cuele el color del vecino */
