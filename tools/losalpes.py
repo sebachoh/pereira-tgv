@@ -48,7 +48,8 @@ buf = lambda L: unary_union([LineString(P).buffer(h, cap_style=2 if n in ('priv'
 esquina = lambda g, q=3.2: g.buffer(q).buffer(-2 * q).buffer(q)                     # redondea las esquinas entrantes
 tot = unary_union([buf(ejes), Point(3548, 2519).buffer(9)]).buffer(3.4).buffer(-3.4).difference(ISLA).buffer(0)
 circ = LineString(V['375279944'] + V['375279945'][1:] + V['541950713'][1:] + V['541951069'][1:]).buffer(8.2)
-calz = tot.intersection(ZONA.buffer(6)).difference(circ)
+VEC = unary_union([Polygon(p).buffer(.6) for p in [[[3445.8, 2531.2], [3448.1, 2537.4], [3444.4, 2538.8], [3437.8, 2518.7], [3447.3, 2515], [3449, 2518.6], [3456.4, 2515.3], [3456, 2514.5], [3458.9, 2513.2], [3467.1, 2529.9], [3452.9, 2535.6], [3450.2, 2529.4]], [[3394.3, 2532.8], [3397.2, 2532], [3396.8, 2530.6], [3408.3, 2527.1], [3414.8, 2548.1], [3400.4, 2552.6]]]])     # edificios del borde que levanta pinares.js (igual que 1036 y 1049, en FUERA)
+calz = tot.intersection(ZONA.buffer(6)).difference(circ).difference(VEC)
 conc = unary_union([LineString(P).buffer(h + 2.5) for n, P, h, m in ejes if m == 'c']).difference(unary_union([LineString(P).buffer(h) for n, P, h, m in ejes if m == 'a']))
 
 # ───── edificios ─────
@@ -69,11 +70,11 @@ def techo(P):
         y += 1.3
     if not n: return 'g'
     a, b, c = s / n; return 't' if a > c * 1.2 and a > b * 1.07 else 'b' if (a + b + c) / 3 > 165 else 'g'
-FUERA = {1633, 1411, 1634, 1622, 1138, 89138, 1866, 1874}
+FUERA = {1036, 1049, 1633, 1411, 1634, 1622, 1138, 89138, 1866, 1874}
 J = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'losalpes.json')); FI = json.load(J)     # fichas a mano: planta, altura y estilo
 usados = set(); edif = []
 def pon(P, h, t, f, i):
-    P = P.difference(calz.buffer(.9)).buffer(0)
+    P = P.difference(calz.buffer(.9)).difference(VEC).buffer(0)
     if isinstance(P, MultiPolygon): P = max(P.geoms, key=lambda g: g.area)
     P = Polygon(P.exterior).simplify(.25)
     if P.area < 10: return
@@ -164,6 +165,7 @@ def polis(g, e=.12, amin=1.2):
         out.append([c(q.exterior, True), [c(h, False) for h in q.interiors if Polygon(h).area > .8]])
     return out
 trozos = lambda g: g if g.is_empty else unary_union([g])
+conc = conc.difference(buf([e for e in ejes if e[2] == 'a']).buffer(.6))     # en los cruces manda el asfalto
 cas, cco = calz.difference(conc.buffer(.01)), calz.intersection(conc)
 bordes = [[[r2(a), r2(b)] for a, b in R.simplify(.08).coords] for q in (calz.geoms if hasattr(calz, 'geoms') else [calz]) for R in [q.exterior, *q.interiors]]
 s = lambda v: json.dumps(v, separators=(',', ':'), ensure_ascii=False)

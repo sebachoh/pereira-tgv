@@ -5,7 +5,7 @@
    · Calles: carreras 15, 15 Bis, 16 y 16 Bis, y calles 8 a 13, con la glorieta de la 8 Bis. Los ejes son de OpenStreetMap y el ancho, el de la foto
      aérea de Esri. Van fundidas en una sola calzada (losalpesdata.js), de la que salen sardinel, franja verde y andén.
    · Relieve: el del juego corregido con las cotas del IGAC 1:1.000; las calles quedan a nivel de lado a lado.
-   · Edificios: plantas del IGAC y del mapa, 274 en total. Las fachadas (color, balcones, rejas, primer piso) siguen Street View de abril de 2024 en
+   · Edificios: plantas del IGAC y del mapa, 270 en total. Las fachadas (color, balcones, rejas, primer piso) siguen Street View de abril de 2024 en
      los nueve puntos que se miraron; las demás van por el estilo de su cuadra y son estimadas, igual que los pisos de las torres recientes.
    · Cada piso se levanta vano por vano: donde hay un vecino pegado el muro va ciego, y donde hay aire salen balcones de verdad.
    Los datos los escribe tools/losalpes.py; las fichas de los edificios están en tools/losalpes.json. */
@@ -67,8 +67,10 @@ export function prepLosAlpes() {
   if (!ALPES.pad || !W.roads || !W.cellPT) return; const gancho = (Q, k, f) => { const pv = Q[k]; Q[k] = (x, y) => (pv && pv(x, y)) || f(x, y); };
   const mia = m => (x, y) => enZona(x, y) && enVia(x, y, m), todo = (x, y) => enZona(x, y);
   W.roads.forEach(r => { const Q = r.P; if (Q.rio || Q.alp) return; let ok = false, n = 0, t = 0; for (let k = 0; k < Q.length; k += 2) { t++; if (enCaja(Q[k], Q[k + 1])) ok = true; if (enZona(Q[k], Q[k + 1])) n++; } if (!ok) return; Q.alp = true;
-    if (r.cls >= 5) { if (n === t) { Q.covered = true; for (const h of ['sinCalzada', 'sinAnden', 'sinPoste', 'sinFarola']) gancho(Q, h, () => true); } return; }   /* senderos y entradas: van aquí con las zonas duras */
-    gancho(Q, 'sinCalzada', mia(.4)); for (const h of ['sinAnden', 'sinPoste', 'sinFarola']) gancho(Q, h, todo); });
+    if (r.cls >= 5) { if (n === t) { Q.covered = true; for (const h of ['sinCalzada', 'sinAnden', 'sinPoste', 'sinFarola']) gancho(Q, h, () => true); } else for (const h of ['sinCalzada', 'sinAnden']) gancho(Q, h, mia(6)); return; }   /* senderos y entradas: van aquí con las zonas duras */
+    let en = 0, propia = 0; for (let k = 2; k < Q.length; k += 2) for (const u of [.1, .3, .5, .7, .9]) { const x = lerp(Q[k - 2], Q[k], u), y = lerp(Q[k - 1], Q[k + 1], u), l = Math.hypot(Q[k] - Q[k - 2], Q[k + 1] - Q[k - 1]); if (enZona(x, y)) { en += l; if (enCalzada(x, y)) propia += l; } }
+    gancho(Q, 'sinCalzada', mia(propia < en * .7 ? 6 : .4));   /* las entradas a predios que no van aquí se cortan antes del andén */
+    for (const h of ['sinAnden', 'sinPoste', 'sinFarola']) gancho(Q, h, todo); });
   if (W.junc) for (const J of W.junc) if (enZona(J.x, J.y) && enVia(J.x, J.y, 1)) { J.sinAnden = true; J.lift = -3; }
   { const pv = W.sinSenal; W.sinSenal = (x, y) => (pv && pv(x, y)) || enZona(x, y); }
   { const pv = W.sinZona; W.sinZona = (x, y) => (pv && pv(x, y)) || (enZona(x, y) && enVia(x, y, 3)); }
