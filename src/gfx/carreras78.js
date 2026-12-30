@@ -49,7 +49,7 @@ export function tramo(cfg) {
   const tabla = cfg.casas.map(r => [r[0], s(r[1]), s(r[2]), r[3]]);
   const X = { s, cfg, HW, SENT, CR: CR.map(c => s(c[0])) };
   const T = calle(Object.assign({}, cfg.motor, {
-    id: cfg.id, rotulo: 'Cra. ' + cfg.cra, calles: CR.map(c => c[1]), eje, HW, BOCA: cfg.BOCA || 3.6, anden: cfg.anden || 3.3, S0: s(x0), S1: s(x1), cruces: CR.map(c => s(c[0])), tabla, esp: cfg.esp, sentido: SENT,
+    id: cfg.id, rotulo: 'Cra. ' + cfg.cra, piso: cfg.piso, hondo: 60, lot1: s(x1) - 3.6, calles: CR.map(c => c[1]), eje, HW, BOCA: cfg.BOCA || 3.6, anden: cfg.anden || 3.3, S0: s(x0), S1: s(x1), cruces: CR.map(c => s(c[0])), tabla, esp: cfg.esp, sentido: SENT,
     semilla: cfg.semilla, lienzo: cfg.lienzo || [2048, 2048], paramento: (cfg.paramento || []).map(p => [p[0], s(p[1]), s(p[2]), p[3]]), hwFarola: HW, farola: cfg.farola === undefined ? -1 : cfg.farola, pasa: true,
     sinRemate: (i, sd, f) => (i === 0 && f < 0 && cfg.vecino) || (cfg.remate && !cfg.remate(i, sd, f)), salta: l => (cfg.salta || []).some(q => q[0] === l.sd && l.s0 > s(q[1]) - .3 && l.s1 < s(q[2]) + .3),
     comercio: cfg.comercio === undefined ? () => .8 : () => cfg.comercio, postes: cfg.postes === undefined ? S : cfg.postes, posteCol: cfg.posteCol || [.6, .59, .56], tono: cfg.tono || 1, libre: cfg.libre ? (q, sd) => cfg.libre(q, sd, s) : undefined,
@@ -58,6 +58,10 @@ export function tramo(cfg) {
 }
 
 function prep(X) {
+  { /* la calzada del mapa no se tiende debajo de la nuestra: desde ciertos ángulos se asomaba por encima; las que cruzan pasan por debajo */
+    const { st, S0, S1, HW, vias } = X.ctx, corta = (P, m) => { const pv = P.sinCalzada; P.sinCalzada = (x, y) => { if (pv && pv(x, y)) return true; const q = st(x, y); return q[0] > S0 + .4 && q[0] < S1 - .4 && Math.abs(q[1]) < HW + m; }; };
+    for (const P of vias) corta(P, 1.5); for (const P of X.ctx.C.otros || []) corta(P, -.5);
+    if (W.junc) for (const J of W.junc) { const q = st(J.x, J.y); if (q[0] > S0 + 1 && q[0] < S1 - 1 && Math.abs(q[1]) < HW + 1) { J.sinAnden = true; J.plano = true; J.lift = -10; } } }
   const { ctx, cfg, s } = X;
   /* árboles de andén: [x, lado, alto, especie, retiro] */
   for (const [x, sd, h, esp, o] of cfg.arboles || []) { const p = ctx.pt(s(x), sd * (o || ctx.HW + 1.1)); arbol(p[0], p[1], h, esp, { z: gt(p[0], p[1]) + .2 }); }
@@ -80,7 +84,7 @@ function carros(X, c, L, TAXI) {
 const TELAS = ['#e8e4da', '#c83a4a', '#2f5fb0', '#1c1c20', '#e0b030', '#3f9a5a', '#d87a3a', '#8a4a9a', '#e08aa8'];
 function piezas(X, c) {
   const { cfg, s, HW } = X, { C, CC, L, at, pt, p3, QN, QS, BL, Fd, grp, marcoEje, BOCA, ZA, ZC, S0, S1 } = c, zC = ZC + .03;
-  const BT = new Buf(), bla = [.9, .9, .88], ama = [.93, .72, .1], roj = [.66, .27, .22], azu = [.16, .4, .74], ne = [.07, .07, .08];
+  const BT = new Buf(), BV = new Buf(), bla = [.9, .9, .88], ama = [.93, .72, .1], roj = rgb('#ad4a3c'), azu = rgb('#2a62b8'), ne = [.07, .07, .08];
   const tira = (a, b, o0, o1, col, z) => { const n = Math.max(1, Math.ceil((b - a) / 2.2)); for (let k = 0; k < n; k++) { const q = lerp(a, b, k / n), r = lerp(a, b, (k + 1) / n); BT.quad(p3(q, o0, z || zC), p3(r, o0, z || zC), p3(r, o1, z || zC), p3(q, o1, z || zC), null, col); } };
   const cuelga = (sd, q) => (sd > 0 ? QN : QS).push(Object.assign({ below: 1.1, k: 1 }, q));
   /* el muro que mira a la calle en el costado sd, de x a a x b, con retiro of */
@@ -90,8 +94,10 @@ function piezas(X, c) {
   /* 1. casas que el mapa no trae */
   for (const [sd, a, b, sp, of, fondo] of cfg.libres || []) {
     const F = frente(sd, a, b, of), w = F.l, h = sp.h || [0, 4.1, 6.6, 9.4, 12.3, 15.2][sp.n || 1], g = (gt(F.a[0], F.a[1]) + gt(F.c[0], F.c[1])) / 2, zb = g + ZA - .02, fo = fondo || 8;
-    caja(BL, F, .01, w - .01, -fo, -.02, zb - 1.6, zb + h, rgb(sp.lat || sp.w));
-    cuelga(sd, { p0: enF(F, 0, .05, 0), p1: enF(F, w, .05, 0), z0: zb, z1: zb + h, w, h, paint: sp.esp ? cfg.esp[sp.esp] : casa(sp, false, null) }); if (!sp.esp) relieve(BL, F, 0, w, zb, h, sp, sp.g || '');
+    caja(BV, F, .01, w - .01, -fo, -.02, zb - 1.6, zb + h, rgb(sp.lat || sp.w));
+    for (const [f0, f1, q] of sp.multi || [[0, 1, sp]]) { const u0 = w * f0, a = w * (f1 - f0); cuelga(sd, { p0: enF(F, u0, .05, 0), p1: enF(F, u0 + a, .05, 0), z0: zb, z1: zb + h, w: a, h, paint: q.esp ? cfg.esp[q.esp] : casa(q, false, null) }); if (!q.esp) relieve(BL, F, u0, a, zb, h, q, q.g || ''); }
+    /* la casa de esquina lleva fachada también en el costado: lado 1, el oriente; -1, el occidente */
+    if (sp.lado) { const fin = (sp.lado > 0) === (sd > 0), P = o => enF(F, fin ? w + .05 : -.05, o, 0); cuelga(sd, { p0: fin ? P(0) : P(-fo), p1: fin ? P(-fo) : P(0), z0: zb, z1: zb + h, w: fo, h, k: .7, paint: sp.esp ? cfg.esp[sp.esp] : casa(sp, false, null) }); }
   }
   /* 2. rayas: [tipo, x0, x1, desvío, ancho, color]; tipo c corrida, t a trazos; en las esquinas se cortan */
   const K = { b: bla, a: ama, r: roj, z: azu };
@@ -114,10 +120,15 @@ function piezas(X, c) {
     else for (let j = 0; j < w / .5; j++) { caja(BL, F, j * .5, j * .5 + .45, -.3, .3, z, z + .55 + (j % 2) * .1, [.5, .36, .2]); for (let q = 0; q < 6; q++) { const p = enF(F, j * .5 + .08 + (q % 3) * .14, q < 3 ? -.14 : .14, 0); tubo(BL, p[0], p[1], z + .55, z + .74, .08, .05, rgb(['#e07a2a', '#c8322a', '#d8c030', '#5a9a3a', '#e8d8a0'][(j + k) % 5]), 5); } } });
   /* 7. camiones y busetas de caja */
   if (cfg.piezas) cfg.piezas(X);
+  /* las esquinas: entre la calzada de la calle que cruza y nuestro andén va concreto, no pasto */
+  { const b = (cfg.BOCA || 3.6) + .3, gris = [.4, .4, .39]; for (const c0 of X.CR) { if (c0 - b < S0 || c0 + b > S1) continue; for (const sd of [1, -1]) for (let o = HW - .3; o < HW + 11; o += 1.6) for (let q = -b; q < b - .1; q += b / 2) { const V = [p3(c0 + q, sd * o, .05), p3(c0 + q + b / 2, sd * o, .05), p3(c0 + q + b / 2, sd * (o + 1.6), .05), p3(c0 + q, sd * (o + 1.6), .05)]; if (sd > 0) BV.quad(V[0], V[1], V[2], V[3], null, gris); else BV.quad(V[3], V[2], V[1], V[0], null, gris); } } }
   /* 8. los articulados del Megabús quietos en su carril */
   for (const [x, o, ab] of cfg.buses || []) parqueado(d => pt(s(x) + d * X.SENT, o), (px, py) => gt(px, py) + ZC + .02, { destino: ab && ab.d || 'CUBA', ruta: ab && ab.r || 'T1', abierto: !!(ab && ab.ab) });
+  const mv = BV.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide }), true, 0); if (mv) { mv.name = 'volumen'; grp.add(mv); C.tri += BV.i.length / 3; }
   const m = BT.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }), false, 3); if (m) { m.name = 'pintura'; m.castShadow = false; grp.add(m); C.tri += BT.i.length / 3; }
 }
-export const prepC78 = () => { for (const t of C78.tramos) t.prep(); }, buildC78 = () => { C78.group = new THREE.Group(); for (const t of C78.tramos) t.build(); };
+export const prepC78 = () => { for (const t of C78.tramos) t.prep(); }, buildC78 = () => { C78.group = new THREE.Group(); for (const t of C78.tramos) { t.build();
+  /* lo menudo se deja de dibujar de lejos: desde el aire solo quedan calzada, andenes, fachadas y volúmenes */
+  const M = { relieve: 700, pintura: 700, calcos: 400 }; if (t.C.group) t.C.group.traverse(o => { if (o.isLineSegments) o.userData.lejos = 450; else if (M[o.name]) o.userData.lejos = M[o.name]; }); } };
 export { N, S, rgb, enF, casa, caja, barra, tubo, disco, gt };
 export { K } from './calle.js';

@@ -70,7 +70,7 @@ const ESP = { republicana: pRepublicana, coppi: pCoppi, pits: pPits, moderno: pM
 export const T7A = tramo({
   id: 'c78-7a', cra: 7, x0: 3482.6, x1: 3641.5, HW: 3.25, corr: -.05, semilla: 7100, esp: ESP, vecino: true, tono: .56, postes: S, comercio: 1, posteCol: [.62, .61, .58],
   cruces: [[3487, 'Cl. 13', { cebra: 'b', solo: 1 }], [3580, 'Cl. 12', { cebra: 'b', solo: 1 }], [3645.1, 'Cl. 11']],
-  sinPoste: (q, s) => q < s(3512), farola: -1, salta: [[N, 3617, 3643]],
+  sinPoste: (q, s) => q < s(3512), farola: -1, salta: [[N, 3617, 3643], [N, 3590.5, 3619.5]],
   casas: [
     /* norte, de la calle 13 a la 12 */
     [N, 3493, 3503.9, { n: 3, h: 10.6, w: '#a8553a', m: 'lad', g: 'aCp', sh: '#c9c9c4', dc: K.ne, u: 'bv', u2: 'bv', bal: 'rej', vf: '#2a2422', av: A('DROGUERÍA ALEMANA', '#c8202a', '#ffffff', 'DOMICILIOS'), and: 1 }],
@@ -130,7 +130,7 @@ export const T7A = tramo({
 /* ───────── carrera 7.ª, de la calle 13 a la 14: frente al Parque La Libertad ───────── */
 export const T7B = tramo({
   id: 'c78-7b', cra: 7, x0: 3384.8, x1: 3482.6, HW: 4.15, corr: .4, semilla: 7200, esp: ESP, vecino: false, tono: .56, postes: 0, comercio: 1, anden: 4, lienzo: [2048, 1024],
-  cruces: [[3389, 'Cl. 14', { cebra: 'b', solo: 1 }], [3487, 'Cl. 13', { cebra: 'z', solo: -1 }]], paramento: [[S, 3393, 3478, 5.75]], farola: -1, salta: [[N, 3398, 3407], [N, 3414, 3420]],
+  cruces: [[3389, 'Cl. 14', { cebra: 'b', solo: 1 }], [3487, 'Cl. 13', { cebra: 'z', solo: -1 }]], paramento: [[S, 3393, 3478, 5.75]], farola: -1, salta: [[N, 3405, 3417.5], [N, 3398, 3407], [N, 3414, 3420]],
   casas: [
     [N, 3419.6, 3426.9, { n: 3, h: 10.4, w: '#d3c8b2', sucio: 1, fr: 1, tr: '#b8a88c', zo: '#7a7468', g: 'apa', dc: '#2f9a94', u: 'vb', bal: 'rej', rj: '#5a4a40', vf: '#5a4a40', teja: 1, av: A('LIBERTAD', '#1b1b1f', '#e8e4da'), aw: '#5a5650', and: 3 }],
     [N, 3428, 3434.4, { n: 1, h: 5.6, w: '#2c2d31', g: 'Pa', pc: '#3a3c40', av: A('SPORTS FITNESS', '#1a1a1d', '#5fb0e0', 'GIMNASIO') }],
