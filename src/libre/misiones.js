@@ -31,7 +31,7 @@ export function hecha(id) {
   const n = MISION.hechas.size, a = $('#misLogro'); a.querySelector('b').textContent = n === MIS.length ? '¡Todas las misiones cumplidas!' : 'Misión cumplida'; a.querySelector('span').textContent = m.t + ' · ' + n + ' de ' + MIS.length; a.classList.remove('on'); void a.offsetWidth; a.classList.add('on');
 }
 /* nombre de los sitios que el mapa no trae */
-export const sitioDe = (x, y) => { const c = SIT.cardal, t = SIT.tambo; return c && Math.hypot(c.x - x, c.y - y) < 160 ? ['Cuba', 'Arepas del Cardal'] : t && Math.hypot(t.x - x, t.y - y) < 60 ? ['Mirador del Tambo', 'Santa Rosa'] : Math.hypot(C[0] - x, C[1] - y) < 190 ? ['Estadio', 'Pereira'] : null; };
+export const sitioDe = (x, y) => { const c = SIT.cardal, t = SIT.tambo; return c && Math.hypot(c.x - x, c.y - y) < 160 ? ['Arepas del Cardal'] : t && Math.hypot(t.x - x, t.y - y) < 60 ? ['Mirador del Tambo'] : Math.hypot(C[0] - x, C[1] - y) < 190 ? ['Estadio'] : null; };
 /* a dónde lleva la misión elegida, para el radar */
 export const destino = () => { const m = MIS.find(q => q.id === MISION.sel), s = m && m.sitio(); return s ? { x: s[0], y: s[1] } : null; };
 
