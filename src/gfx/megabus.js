@@ -21,8 +21,10 @@ export const BUS = { list: [], group: null };
      y dejaba en pie el bloque genérico que el mapa pone en su sitio (libertad.js le deja el entrante en el borde del parque).
    · El Lago (carrera 8.ª) y Claret (carrera 7.ª): en el borde del Parque El Lago Uribe Uribe, donde las pone la cartografía 1:1.000 del
      IGAC; a El Lago la regla general la pasaba al medio de la calzada de la carrera 8.ª y dejaba en pie su bloque genérico (lago.js les
-     deja el sitio entre el andén y los prados). */
-const SITIO = { Villavicencio: [3635, 3352], Victoria: [3139.3, 3258.1], 'Otún': [2773, 3302.5], 'Libertad CL 13-K8': [3470.6, 3444.1], 'El Lago': [2406.8, 3532], Claret: [2410.9, 3612.9] };
+     deja el sitio entre el andén y los prados).
+   · Condina (avenida 30 de Agosto, calzada sur): del lado del Parque Olaya, al norte del carril del bus, sobre su propio volumen del IGAC;
+     la regla general la pasaba a los carriles de los carros y dejaba en pie la casa genérica. */
+const SITIO = { Villavicencio: [3635, 3352], Victoria: [3139.3, 3258.1], 'Otún': [2773, 3302.5], 'Libertad CL 13-K8': [3470.6, 3444.1], 'El Lago': [2406.8, 3532], Claret: [2410.9, 3612.9], Condina: [2750.4, 2897.8] };
 
 /* antes de levantar la ciudad: qué estaciones caben (las que caen sobre la vía del tren, no) y fuera su volumen genérico */
 /* ¿un carro centrado en (x, y) quedaría montado en una estación? */
