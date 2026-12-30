@@ -56,7 +56,8 @@ export function buildMegacable() {
   /* cabinas */
   const N = Math.floor(CABLE.tot / (CABLE.gap / CABLE.speed)), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .25, envMapIntensity: .8 }), im = CABLE.cabins = new THREE.InstancedMesh(cabinaLejos(), mat, N); im.frustumCulled = false; im.castShadow = true; g.add(im);
   /* las que quedan cerca de la cámara se cambian por otras acristaladas de verdad, con sus bancas, para verse por dentro */
-  { const [a, b] = cabinaCerca(), fi = CABLE.fina = new THREE.InstancedMesh(a, mat, NF), vi = CABLE.vidrio = new THREE.InstancedMesh(b, new THREE.MeshStandardMaterial({ color: 0x4a5a61, roughness: .05, metalness: .5, transparent: true, opacity: .38, side: THREE.DoubleSide, depthWrite: false }), NF); for (const m of [fi, vi]) { m.frustumCulled = false; m.count = 0; g.add(m); } fi.castShadow = fi.receiveShadow = true; vi.renderOrder = 5; CABLE.aves = mallaAves(NF, xh, zh, YM); g.add(CABLE.aves.im); TRK.nightMats = (TRK.nightMats || []).concat([CABLE.aves.im.material]); }
+  { const [a, b] = cabinaCerca(), fi = CABLE.fina = new THREE.InstancedMesh(a, mat, NF), vi = CABLE.vidrio = new THREE.InstancedMesh(b, new THREE.MeshStandardMaterial({ color: 0x4a5a61, roughness: .05, metalness: .5, transparent: true, opacity: .38, side: THREE.DoubleSide, depthWrite: false }), NF); for (const m of [im, fi, vi]) m.userData.sinChoque = true;   /* se mueven: su choque lo lleva mundolibre.js; si no, dejan cabinas fantasma quietas en el aire que empujan la cámara */
+    for (const m of [fi, vi]) { m.frustumCulled = false; m.count = 0; g.add(m); } fi.castShadow = fi.receiveShadow = true; vi.renderOrder = 5; CABLE.aves = mallaAves(NF, xh, zh, YM); g.add(CABLE.aves.im); TRK.nightMats = (TRK.nightMats || []).concat([CABLE.aves.im.material]); }
   G.scene.add(g); updateMegacable(0);
 }
 
