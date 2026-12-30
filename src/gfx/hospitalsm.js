@@ -26,6 +26,7 @@ import { tex } from './landmarks.js';
 import { box, cyl, beam } from './victoria.js';
 import { Obra, Mascara, rnd, hash, dentro, dlinea, caja, bbox, centro, areaP, suelo } from './bloques.js';
 import { arbol } from './arboles.js';
+import { poner } from './carros.js';
 import { Lienzo, PALO } from './coomnes.js';
 import { HSM_SUELO as SU, HSM_CONTORNO, HSM_SUELTOS, HSM_PLACAS, HSM_PATIOS, CCSM_CONTORNO } from './hospitalsmdata.js';
 
@@ -224,8 +225,7 @@ export function buildHospitalSM() {
   /* carro de verdad: perfil lateral extruido, franja de vidrio y ruedas, todo en una malla de color por vértice */
   const COLS = ['#e9e9e6', '#3b3f44', '#b9bdbf', '#8e2a2c', '#2c4a78', '#dfe0dd', '#6d7174'].map(rgb), VID = rgb('#1f272d'), RUE = rgb('#17181a'), Ba = O.buf(M.auto, true), Br = O.buf(M.auto, false);
   const perfil = (B, p, d, z, an, P, col) => { const n = [d[1], -d[0]], q = (u, h, w) => [p[0] + d[0] * u + n[0] * w, p[1] + d[1] * u + n[1] * w, z + h], m = P.length, c = [P.reduce((s, e) => s + e[0], 0) / m, P.reduce((s, e) => s + e[1], 0) / m]; for (let i = 0; i < m; i++) { const a = P[i], b = P[(i + 1) % m], w = an / 2; B.quad(q(a[0], a[1], w), q(b[0], b[1], w), q(b[0], b[1], -w), q(a[0], a[1], -w), null, col); for (const s of [w, -w]) B.tri(q(a[0], a[1], s), q(b[0], b[1], s), q(c[0], c[1], s), null, col); } };
-  const auto = (p, d, k) => { const z = suelo(p[0], p[1]) + .06, col = typeof k === 'number' ? COLS[k % COLS.length] : k; perfil(Ba, p, d, z, 1.72, [[-2, .3], [2, .3], [2.03, .62], [1.88, .8], [1.05, .93], [-1.75, .97], [-2, .82]], col); perfil(Ba, p, d, z, 1.46, [[-1.72, .9], [1.02, .9], [.32, 1.4], [-1.05, 1.42]], VID); perfil(Br, p, d, z, 1.4, [[-1.12, 1.41], [.36, 1.39], [.2, 1.46], [-.98, 1.48]], col); for (const u of [-.32]) perfil(Br, p, d, z, 1.5, [[u - .06, .9], [u + .06, .9], [u + .05, 1.42], [u - .05, 1.42]], col);
-    for (const u of [-1.25, 1.25]) perfil(Br, p, d, z - .03, 1.76, [0, 1, 2, 3, 4, 5, 6, 7].map(i => [u + Math.cos(i * .7854) * .31, .31 + Math.sin(i * .7854) * .31]), RUE); };
+  const auto = (p, d, k) => poner(p, d, suelo(p[0], p[1]) + .06, { taxi: typeof k !== 'number' });
   /* calca centrada en c, de cara a n, con el pie en z0 */
   const calca = (k, c, n, w, h, z0, f) => { const d = [-n[1], n[0]], o = f === undefined ? .04 : f, q = s => [c[0] + d[0] * w / 2 * s + n[0] * o, c[1] + d[1] * w / 2 * s + n[1] * o]; Bc.quad(p3(q(-1), z0), p3(q(1), z0), p3(q(1), z0 + h), p3(q(-1), z0 + h), A.uv(k)); };
   const TODOS = CUERPOS.map(c => ({ P: c.P, z: 1400 + c.z, H: c.H })).concat([{ P: NAVE, z: 1435 }, { P: TORRE, z: 1442 }, { P: ALA, z: 1440 }, { P: FAJA, z: 1431 }]);

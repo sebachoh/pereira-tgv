@@ -31,7 +31,8 @@ import { box, cyl } from './victoria.js';
 import { Obra, Mascara, caja, areaP, bbox, dentro, dlinea, dseg, hash, rnd, suelo } from './bloques.js';
 import { MILAN } from './milandata.js';
 import { arbol } from './arboles.js';
-import { detalle, vidriera, relieve, liston, balconcillo, barandal, barra, tronco, porton, pilar, farolNegro, farolPie, aplique, matera as maceta, posteLuz, cables, carro, PINTURA, TAXI as AMARILLO } from './coomnesdet.js';
+import { detalle, vidriera, relieve, liston, balconcillo, barandal, barra, tronco, porton, pilar, farolNegro, farolPie, aplique, matera as maceta, posteLuz, cables } from './coomnesdet.js';
+import { poner } from './carros.js';
 
 let DT = null;   /* el detalle en relieve de la obra que se está levantando (coomnesdet.js) */
 
@@ -278,27 +279,9 @@ function moto(O, M, p, dir, col) {
   const at = d => [p[0] + dir[0] * d, p[1] + dir[1] * d], rueda = q => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .11, 12), M.hierro); m.position.set(q[0], ZP + .43, -q[1]); m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(dir[1], dir[0]); m.rotation.x = Math.PI / 2; m.updateMatrix(); m.matrixAutoUpdate = false; O.parts.add(m); };
   box(O.parts, at(-.05), ZP + .5, 1.05, .3, .34, dir, col, false); box(O.parts, at(-.3), ZP + .84, .7, .28, .1, dir, O.M.oscuro, false); box(O.parts, at(.42), ZP + .52, .1, .1, .62, dir, M.hierro, false); box(O.parts, at(.42), ZP + 1.12, .08, .62, .06, dir, M.hierro, false); rueda(at(.62)); rueda(at(-.62));
 }
-/* carro: carrocería de perfil extruido, cabina con sus vidrios, ruedas, luces y placa amarilla. k: color; uno de cada tres es de portón trasero */
-const PINT = [[.82, .82, .8], [.5, .52, .55], [.2, .22, .25], [.035, .035, .04], [.46, .05, .04], [.05, .12, .34], [.6, .55, .43], [.86, .6, .02]], TAXI = 7, VIDRIO = [.03, .045, .06], GOMA = [.025, .025, .03];
-export function auto(O, M, p, dir, k, z) {
-  const B = O.buf(M.pintura), z0 = z === undefined ? suelo(p[0], p[1]) : z, lf = [-dir[1], dir[0]], col = PINT[k % PINT.length], corto = k === TAXI || hash(p[0] * 1.7 + p[1]) < .36, hz = corto ? 1.08 : 1;
-  const P = (x, y, z) => [p[0] + dir[0] * x + lf[0] * y, p[1] + dir[1] * x + lf[1] * y, z0 + (z > .5 ? .5 + (z - .5) * hz : z)];
-  const W2 = .86, wb = .83, wt = .7, b0 = [corto ? -1.95 : -1.55, .95], b1 = [1, .98], t0 = [corto ? -1.72 : -1, 1.43], t1 = [.25, 1.44], LW = [[-2.05, .22], [-2.08, .5], [-2, .88], b0, b1, [1.9, .82], [2.08, .55], [2.05, .22]];
-  for (const sy of [-1, 1]) for (let i = 1; i < LW.length - 1; i++) B.tri(P(LW[0][0], sy * W2, LW[0][1]), P(LW[i][0], sy * W2, LW[i][1]), P(LW[i + 1][0], sy * W2, LW[i + 1][1]), null, col);
-  for (let i = 0; i < LW.length - 1; i++) B.quad(P(LW[i][0], -W2, LW[i][1]), P(LW[i][0], W2, LW[i][1]), P(LW[i + 1][0], W2, LW[i + 1][1]), P(LW[i + 1][0], -W2, LW[i + 1][1]), null, col);
-  /* cabina: parabrisas, luneta, techo y costados con dos vidrios */
-  B.quad(P(b1[0], -wb, b1[1]), P(b1[0], wb, b1[1]), P(t1[0], wt, t1[1]), P(t1[0], -wt, t1[1]), null, VIDRIO); B.quad(P(b0[0], wb, b0[1]), P(b0[0], -wb, b0[1]), P(t0[0], -wt, t0[1]), P(t0[0], wt, t0[1]), null, VIDRIO); B.quad(P(t0[0], -wt, t0[1]), P(t0[0], wt, t0[1]), P(t1[0], wt, t1[1]), P(t1[0], -wt, t1[1]), null, col);
-  for (const sy of [-1, 1]) { const S = (u, t, o) => P(lerp(lerp(b0[0], b1[0], u), lerp(t0[0], t1[0], u), t), sy * (lerp(wb, wt, t) + o), lerp(lerp(b0[1], b1[1], u), lerp(t0[1], t1[1], u), t));
-    B.quad(S(0, 0, 0), S(1, 0, 0), S(1, 1, 0), S(0, 1, 0), null, col); for (const [u0, u1] of [[.07, .47], [.53, .93]]) B.quad(S(u0, .14, .012), S(u1, .14, .012), S(u1, .86, .012), S(u0, .86, .012), null, VIDRIO); }
-  /* ruedas con su rin */
-  for (const sx of [-1.3, 1.32]) for (const sy of [-1, 1]) { const r = .31, N = 10, c = (a, y, rr) => P(sx + Math.cos(a) * rr, sy * y, r + Math.sin(a) * rr);
-    for (let i = 0; i < N; i++) { const a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832; B.tri(c(0, .885, 0), c(a0, .885, r), c(a1, .885, r), null, GOMA); B.quad(c(a0, .885, r), c(a1, .885, r), c(a1, .62, r), c(a0, .62, r), null, GOMA); }
-    for (let i = 0; i < 6; i++) B.tri(c(0, .89, 0), c(i / 6 * 6.2832, .89, .15), c((i + 1) / 6 * 6.2832, .89, .15), null, [.45, .46, .48]); }
-  /* faros, pilotos y placas */
-  for (const sy of [-1, 1]) { B.quad(P(2.072, sy * .42, .58), P(2.072, sy * .8, .58), P(1.952, sy * .8, .76), P(1.952, sy * .42, .76), null, [.9, .9, .8]); B.quad(P(-2.067, sy * .5, .62), P(-2.067, sy * .82, .62), P(-2.025, sy * .82, .82), P(-2.025, sy * .5, .82), null, [.55, .04, .03]); }
-  for (const sg of [-1, 1]) B.quad(P(sg * 2.071, -.17, .3), P(sg * 2.071, .17, .3), P(sg * 2.086, .17, .44), P(sg * 2.086, -.17, .44), null, k === TAXI ? [.85, .85, .82] : [.85, .65, .03]);
-  if (k === TAXI) { B.quad(P(-.5, -.2, 1.45), P(-.5, .2, 1.45), P(-.5, .2, 1.58), P(-.5, -.2, 1.58), null, [.9, .9, .85]); B.quad(P(-.38, -.2, 1.45), P(-.38, .2, 1.45), P(-.38, .2, 1.58), P(-.38, -.2, 1.58), null, [.9, .9, .85]); B.quad(P(-.5, -.2, 1.58), P(-.5, .2, 1.58), P(-.38, .2, 1.58), P(-.38, -.2, 1.58), null, [.9, .9, .85]); }
-}
+/* carro: lo pone carros.js, que elige marca y color; k = 7 es taxi */
+const TAXI = 7;
+export function auto(O, M, p, dir, k, z) { poner(p, dir, z, { taxi: k === TAXI }); }
 /* poste de concreto con brazo y luminaria */
 function poste(O, p, hacia, h) { const z = suelo(p[0], p[1]); cyl(O.parts, p, z - .3, .15, .1, h + .5, O.M.hormigon, 8); box(O.parts, [p[0] + hacia[0] * .8, p[1] + hacia[1] * .8], z + h, 1.7, .1, .1, hacia, O.M.poste, false); const m = new THREE.Mesh(new THREE.BoxGeometry(.6, .12, .26), O.M.luz); m.position.set(p[0] + hacia[0] * 1.5, z + h - .08, -(p[1] + hacia[1] * 1.5)); m.rotation.y = Math.atan2(hacia[1], hacia[0]); m.updateMatrix(); m.matrixAutoUpdate = false; O.parts.add(m); }
 function tanque(O, M, p, z) { box(O.parts, p, z, 1.1, 1.1, .4, [1, 0], O.M.hormigon); cyl(O.parts, p, z + .4, .5, .46, 1.05, M.tanque, 12); }
@@ -514,7 +497,7 @@ export function buildCoomnes() {
   const { E, F7, W7, F8, W8, F4, W4, F0, W0 } = K, B = O.buf(M.est), Bd = O.buf(M.fach, false), Bt = O.buf(M.fib), z = ZP + .1;
   const piso = (P, mat, dz, tile) => O.losa(P, null, dz, mat, tile, null, 6), paso = (nombre, f) => { try { f(); } catch (err) { console.error('coomnes · ' + nombre, err); } };
   const HUELLAS = [...COO_IDS].map(id => E.get(id)).filter(Boolean), ocupado = (x, y) => !dentro(x, y, PER) || HUELLAS.some(P => dentro(x, y, P));
-  let nc = 0; const car = (p, dir, k) => { const taxi = k === TAXI; carro(DT, p, dir, taxi ? AMARILLO : PINTURA[k % 7], taxi ? 'hatch' : ['sedan', 'suv', 'hatch'][(hash(p[0] * 1.7 + p[1]) * 3) | 0], suelo(p[0], p[1]), taxi); nc++; }, azar = h => ((h * 97) | 0) % 7, opuesto = d => [-d[0], -d[1]], rect = (c, d, hu, hv) => { const n = [-d[1], d[0]], q = (a, b) => [c[0] + d[0] * a + n[0] * b, c[1] + d[1] * a + n[1] * b]; return [q(-hu, -hv), q(hu, -hv), q(hu, hv), q(-hu, hv)]; };
+  let nc = 0; const car = (p, dir, k) => { const taxi = k === TAXI; poner(p, dir, suelo(p[0], p[1]), { taxi }); nc++; }, azar = h => ((h * 97) | 0) % 7, opuesto = d => [-d[0], -d[1]], rect = (c, d, hu, hv) => { const n = [-d[1], d[0]], q = (a, b) => [c[0] + d[0] * a + n[0] * b, c[1] + d[1] * a + n[1] * b]; return [q(-hu, -hv), q(hu, -hv), q(hu, hv), q(-hu, hv)]; };
   /* franja del frente público, siguiendo la reja: de sa a sb y de e0 a e1 (número o función de s) */
   const fr = (sa, sb, e0, e1) => { const ss = []; for (let s = sa; s < sb - .5; s += 4.6) ss.push(s); ss.push(sb); const f = (e, s) => typeof e === 'function' ? e(s) : e; return ss.map(s => rj(s, f(e1, s))).concat(ss.slice().reverse().map(s => rj(s, f(e0, s)))); };
 

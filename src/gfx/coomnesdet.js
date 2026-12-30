@@ -1,7 +1,6 @@
 /* Coomnes, el detalle: las piezas en relieve que visten a coomnes.js. Todo es geometría fundida por material (una orden de dibujo cada uno):
 
    · relieve(): marco, alféizar y dintel de cada puerta y ventana; reja salediza en las de abajo y balconcillo de forja con su losa en las altas;
-   · carro(): carrocería curva por secciones, con vidrios, parales, pasos de rueda, espejos, luces y placa;
    · barra(), porton(), pilar(), faroles, matera(), cables(): el portón de arco doble y puntas de lanza, sus machones con capitel y farol, las materas y el tendido.
 
    Lo que se ve aquí sale de la vista de calle de la Transversal 21 (abril de 2024): ver coomnes.js. */
@@ -98,42 +97,3 @@ export function matera(D, p, z, k, sem) { const B = D.L, h = hash(sem || p[0] * 
 /* poste de concreto con cruceta, aisladores y transformador (tr); hilos con su comba entre uno y otro */
 export function posteLuz(D, p, z, h, d, tr) { const B = D.L, n = [-d[1], d[0]]; tronco(B, p, z - .3, z + h, .17, .1, 10, rgb('#a5a298')); const at = (o, zz) => [p[0] + n[0] * o, p[1] + n[1] * o, zz]; barra(D.H, at(-.85, z + h - .5), at(.85, z + h - .5), .05); for (const o of [-.75, 0, .75]) tronco(B, at(o, 0), z + h - .45, z + h - .25, .045, .03, 6, rgb('#6e4a3a')); if (tr) { const q = at(.42, 0); tronco(B, q, z + h - 2.4, z + h - 1.45, .27, .27, 12, rgb('#8f9698')); } }
 export function cables(D, P) { for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], L = Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]), dx = (b.p[0] - a.p[0]) / L, dy = (b.p[1] - a.p[1]) / L; for (const [o, dz, r] of [[-.75, -.24, .011], [0, -.24, .011], [.75, -.24, .011], [.14, -1.9, .02], [.14, -2.25, .02], [-.14, -2.6, .028]]) { const q = t => [lerp(a.p[0], b.p[0], t) - dy * o, lerp(a.p[1], b.p[1], t) + dx * o, lerp(a.z, b.z, t) + dz - 4 * L * .012 * (1 + Math.abs(dz) * .25) * t * (1 - t)]; for (let k = 0; k < 8; k++) barra(D.H, q(k / 8), q((k + 1) / 8), r); } } }
-
-/* ───────── carros ───────── */
-/* perfiles: [x, piso, cintura, media anchura]; cabina: [cola abajo, cola arriba, frente arriba, frente abajo, techo] */
-const TIPO = {
-  sedan: { S: [[-2.18, .34, .72, .7], [-2.12, .24, .9, .79], [-1.7, .2, .96, .85], [-.9, .18, .93, .875], [0, .18, .91, .88], [.9, .18, .93, .875], [1.5, .2, .87, .85], [2.02, .24, .76, .79], [2.16, .36, .62, .68]], C: [-1.72, -1.05, .28, 1.02, 1.43], P: [-.42] },
-  hatch: { S: [[-1.92, .36, .8, .72], [-1.88, .24, .97, .8], [-1.5, .2, 1, .84], [-.7, .18, .97, .86], [.2, .18, .95, .86], [1, .19, .96, .85], [1.5, .22, .88, .82], [1.84, .26, .76, .75], [1.95, .38, .62, .66]], C: [-1.86, -1.5, .3, 1.12, 1.5], P: [-.5] },
-  suv: { S: [[-2.2, .42, .9, .78], [-2.16, .3, 1.08, .87], [-1.7, .27, 1.12, .91], [-.8, .25, 1.09, .93], [.2, .25, 1.07, .93], [1.05, .26, 1.08, .92], [1.65, .28, 1.02, .89], [2.08, .32, .9, .83], [2.2, .46, .74, .72]], C: [-2.12, -1.78, .3, 1.08, 1.68], P: [-1.15, -.3] }
-};
-const GOMA = rgb('#101113'), RIN = rgb('#9ea2a6'), OSC = rgb('#17191b');
-export function carro(D, p, dir, col, tipo, z0, taxi) {
-  const T = TIPO[tipo] || TIPO.sedan, B = D.P, V = D.V, lf = [-dir[1], dir[0]], X = (x, y, z) => [p[0] + dir[0] * x + lf[0] * y, p[1] + dir[1] * x + lf[1] * y, z0 + z], S = T.S, n = S.length, [ca, cb, cc, cd, zt] = T.C;
-  const cint = x => { let i = 0; while (i < n - 2 && x > S[i + 1][0]) i++; const t = clamp((x - S[i][0]) / (S[i + 1][0] - S[i][0]), 0, 1); return [lerp(S[i][2], S[i + 1][2], t), lerp(S[i][3], S[i + 1][3], t)]; };
-  /* casco: anillo de siete puntos por sección con vértices compartidos, para que la luz resbale */
-  const an = S.map(([x, zb, zc, w]) => [[w * .9, zb], [w * .985, lerp(zb, zc, .22)], [w, lerp(zb, zc, .6)], [w * .965, lerp(zb, zc, .9)], [w * .84, zc + .012], [0, zc + .045], [-w * .84, zc + .012], [-w * .965, lerp(zb, zc, .9)], [-w, lerp(zb, zc, .6)], [-w * .985, lerp(zb, zc, .22)], [-w * .9, zb]].map(([y, z]) => B.v(X(x, y, z), 0, 0, col)));
-  for (let i = 0; i < n - 1; i++) for (let j = 0; j < 10; j++) B.i.push(an[i][j], an[i + 1][j], an[i + 1][j + 1], an[i][j], an[i + 1][j + 1], an[i][j + 1]);
-  for (const r of [an[0], an[n - 1]]) for (let j = 1; j < 10; j++) B.i.push(r[0], r[j], r[j + 1]);
-  /* cabina de vidrio, techo curvo y parales */
-  const wa = cint(ca)[1] * .86, wd = cint(cd)[1] * .86, za = cint(ca)[0], zd = cint(cd)[0], wt = .8 * Math.min(wa, wd) / .84 * .84, g = [[ca, wa, za], [cb, wt, zt - .05], [cc, wt, zt - .04], [cd, wd, zd]];
-  const q4 = (Bf, a, b, c, d, k) => Bf.quad(X(...a), X(...b), X(...c), X(...d), null, k);
-  q4(V, [g[0][0], wa, za], [g[0][0], -wa, za], [cb, -wt, zt - .05], [cb, wt, zt - .05]); q4(V, [cd, -wd, zd], [cd, wd, zd], [cc, wt, zt - .04], [cc, -wt, zt - .04]);
-  const lad = (x, t, s, o) => { const z = lerp(cint(x)[0], zt - .045, t), w = lerp(cint(x)[1] * .86, wt, t) + o; return [x, s * w, z]; };
-  for (const s of [-1, 1]) { const inf = t => lerp(ca, cb, t), sup = t => lerp(cd, cc, t), M = 5; for (let k = 0; k < M; k++) { const f = u => (t => lad(lerp(inf(t), sup(t), u), t, s, 0)); const u0 = k / M, u1 = (k + 1) / M; q4(V, f(u0)(0), f(u1)(0), f(u1)(1), f(u0)(1)); }
-    const paral = (x0, x1, a) => q4(B, lad(x0, 0, s, .012), lad(x0 + a, 0, s, .012), lad(x1 + a * .8, 1, s, .012), lad(x1, 1, s, .012), col); paral(ca, cb, tipo === 'sedan' ? .2 : .26); paral(cd - .09, cc - .07, .09); for (const x of T.P) paral(x, x, .09);
-    q4(B, lad(cb, .9, s, .016), lad(cc, .9, s, .016), lad(cc, 1.02, s, -.02), lad(cb, 1.02, s, -.02), col); }
-  { const R = [cb - .04, lerp(cb, cc, .3), lerp(cb, cc, .7), cc + .04].map((x, i) => [-1, -.55, 0, .55, 1].map((f, j) => B.v(X(x, f * wt, zt - .05 + (j === 2 ? .06 : j % 2 ? .045 : 0) - (i % 3 ? 0 : .015)), 0, 0, col))); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) B.i.push(R[i][j], R[i + 1][j], R[i + 1][j + 1], R[i][j], R[i + 1][j + 1], R[i][j + 1]); }
-  /* ruedas, pasos de rueda y rines de cinco radios */
-  const rr = tipo === 'suv' ? .37 : .32, xr = [S[1][0] + (tipo === 'hatch' ? .56 : .82), S[n - 2][0] - .62];
-  for (const x of xr) for (const s of [-1, 1]) { const w = cint(x)[1], N = 14, c = (a, y, r) => [x + Math.cos(a) * r, s * y, rr + Math.sin(a) * r];
-    for (let i = 0; i < N; i++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832; if (Math.sin((a + b) / 2) > -.45) q4(B, c(a, w * 1.004, rr + .06), c(b, w * 1.004, rr + .06), c(b, w * 1.004, rr - .05), c(a, w * 1.004, rr - .05), OSC); q4(B, c(a, w + .015, rr), c(b, w + .015, rr), c(b, w - .22, rr), c(a, w - .22, rr), GOMA); q4(B, c(a, w + .015, rr), c(b, w + .015, rr), c(b, w + .015, rr * .64), c(a, w + .015, rr * .64), GOMA); q4(B, c(a, w + .005, rr * .66), c(b, w + .005, rr * .66), c(b, w - .02, 0), c(a, w - .02, 0), OSC); }
-    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832; q4(B, c(a - .3, w + .018, rr * .16), c(a + .3, w + .018, rr * .16), c(a + .13, w + .016, rr * .65), c(a - .13, w + .016, rr * .65), RIN); } }
-  /* parrilla, faros, pilotos, bómper, placas y espejos */
-  const f = S[n - 1], f1 = S[n - 2], t = S[0], t1 = S[1], bl = rgb('#e8ecee'), rj = rgb('#8e1512'), pl = taxi ? rgb('#e6e6e0') : rgb('#dcab14');
-  q4(B, [f[0] + .012, -f[3] * .62, f[1] + .02], [f[0] + .012, f[3] * .62, f[1] + .02], [f[0] + .012, f[3] * .62, f[2] - .04], [f[0] + .012, -f[3] * .62, f[2] - .04], OSC);
-  for (const s of [-1, 1]) { q4(B, [f[0] + .014, s * f[3] * .6, f[2] - .13], [f1[0] + .02, s * f1[3] * 1.004, f1[2] - .2], [f1[0] - .06, s * f1[3] * .99, f1[2] - .06], [f[0] + .014, s * f[3] * .6, f[2] - .01], bl); q4(B, [t[0] - .014, s * t[3] * .5, t[2] - .17], [t1[0] - .025, s * t1[3] * 1.004, t1[2] - .28], [t1[0] - .02, s * t1[3] * .98, t1[2] - .1], [t[0] - .014, s * t[3] * .5, t[2] - .03], rj);
-    const m = cd - .22, e = cint(m)[1] * .9, h = cint(m)[0] + .1; q4(B, [m, s * e, h], [m, s * (e + .2), h], [m, s * (e + .2), h + .14], [m, s * e, h + .14], OSC); q4(B, [m + .1, s * e, h], [m + .1, s * (e + .2), h], [m + .1, s * (e + .2), h + .14], [m + .1, s * e, h + .14], col); q4(B, [m, s * e, h + .14], [m, s * (e + .2), h + .14], [m + .1, s * (e + .2), h + .14], [m + .1, s * e, h + .14], col); }
-  q4(B, [f[0] + .022, -.2, f[1] + .02], [f[0] + .022, .2, f[1] + .02], [f[0] + .022, .2, f[1] + .13], [f[0] + .022, -.2, f[1] + .13], pl); q4(B, [t[0] - .02, -.2, t[1] + .1], [t[0] - .02, .2, t[1] + .1], [t[0] - .02, .2, t[1] + .22], [t[0] - .02, -.2, t[1] + .22], pl);
-  if (taxi) for (const o of [-.1, .1]) q4(B, [-.4 + o, -.24, zt], [-.4 + o, .24, zt], [-.4 + o * .6, .2, zt + .15], [-.4 + o * .6, -.2, zt + .15], bl);
-}
-export const PINTURA = ['#d9d9d6', '#8b9095', '#33373b', '#101113', '#7c1512', '#1c2f55', '#a3957a'].map(rgb), TAXI = rgb('#dfa80a');

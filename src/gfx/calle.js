@@ -13,6 +13,7 @@ import { W, gz, gzDraw } from '../world.js';
 import { G } from './scene.js';
 import { TRK } from './trackgfx.js';
 import { PROPS } from './props.js';
+import { poner } from './carros.js';
 import { tex } from './landmarks.js';
 import { Buf } from './victoria.js';
 import { rnd, ringOf, atlas } from './pintadas.js';
@@ -411,13 +412,12 @@ export function calle(cfg) {
       if (k % 2 === 0) tubo(BL, p.x + p.tx * .24, p.y + p.ty * .24, p.z + 5.7, p.z + 5.82, .25, .25, [.07, .07, .08], 8); });   /* el rollo de cable sobrante */
     C.postes = PP.length;
     /* 7. carros parqueados a los dos lados y camiones de estacas */
-    if (PROPS.gCar) { const cars = [], R = rnd(4242 + SEM), COL = [0xd6d6d1, 0xb4b7bc, 0x8d9096, 0x2a2c30, 0x1a1a1c, 0xa8322a, 0x2f4f8a, 0x7a2a2a, 0x3f6f5a, 0xd8d2c0, 0x5a4a3a], TAXI = 0xe8c420, camiones = [], libre = cfg.libre || (() => true);
+    { const cars = [], R = rnd(4242 + SEM), COL = [0xd6d6d1, 0xb4b7bc, 0x8d9096, 0x2a2c30, 0x1a1a1c, 0xa8322a, 0x2f4f8a, 0x7a2a2a, 0x3f6f5a, 0xd8d2c0, 0x5a4a3a], TAXI = 0xe8c420, camiones = [], libre = cfg.libre || (() => true);
       segs.forEach(([A, B], bi) => { for (const sd of [1, -1]) { const dens = cfg.dens ? cfg.dens(bi, sd) : .4, pt2 = cfg.taxi ? cfg.taxi(bi) : 0, pg = cfg.camion ? cfg.camion(bi) : 0; for (let s = A + 8; s < B - 8; s += 5.6) { if (R() > dens) continue; const taxi = pt2 > 0 && R() < pt2, grande = pg > 0 && !taxi && R() < pg && s < B - 14; if (PP.some(p => sd === LP && Math.abs(p.s - s) < 1) || !libre(s, sd)) continue;
         if (grande) { camiones.push([s, sd, ['#e8e8e4', '#a8322a', '#2f6fb8', '#e8e8e4'][(R() * 4) | 0]]); s += 3.4; continue; } cars.push(s + (R() - .5) * .8, sd * (HW - 1.02 + (R() - .5) * .16), (R() < .1 ? Math.PI : 0) + (SENT < 0 ? Math.PI : 0), taxi ? TAXI : COL[(R() * COL.length) | 0], .92 + R() * .14); } } });
       if (cfg.carros) cfg.carros(ctx, cars, TAXI);
-      const im = new THREE.InstancedMesh(PROPS.gCar, PROPS.mCar, cars.length / 5), q = new THREE.Quaternion(), ax = new THREE.Vector3(0, 1, 0), ps = new THREE.Vector3(), sc = new THREE.Vector3(), mt = new THREE.Matrix4(), tc = new THREE.Color();
-      for (let k = 0, o = 0; o < cars.length; k++, o += 5) { const a = at(cars[o]), p = pt(cars[o], cars[o + 1]); q.setFromAxisAngle(ax, Math.atan2(a[3], a[2]) + cars[o + 2]); ps.set(p[0], gt(p[0], p[1]) + ZC + .03, -p[1]); sc.setScalar(cars[o + 4]); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); im.setColorAt(k, tc.setHex(cars[o + 3])); }
-      im.castShadow = true; im.receiveShadow = true; im.matrixAutoUpdate = false; im.computeBoundingSphere(); grp.add(im); C.carros = cars.length / 5;
+      for (let o = 0; o < cars.length; o += 5) { const a = at(cars[o]), p = pt(cars[o], cars[o + 1]), g = Math.cos(cars[o + 2]) < 0 ? -1 : 1; poner(p, [a[2] * g, a[3] * g], gt(p[0], p[1]) + ZC + .03, { taxi: cars[o + 3] === TAXI }); }
+      C.carros = cars.length / 5;
       for (const [s, sd, col] of camiones) { const F0 = marcoEje(s, SENT > 0 ? (sd > 0 ? HW - .25 : -HW + 2.35) : (sd > 0 ? HW - 2.4 : -HW + .2)), F = SENT > 0 ? F0 : { a: F0.a, tx: -F0.tx, ty: -F0.ty, nx: -F0.nx, ny: -F0.ny }, p = pt(s, sd * (HW - 1.3)), z = gt(p[0], p[1]) + ZC + .02; suelta(BL, F, z, B2 => camion(B2, { a: [0, 0], tx: 1, ty: 0, nx: 0, ny: -1 }, col)); } }
     /* motos sobre el andén */
     { const R = rnd(977 + SEM), MC = ['#b3261e', '#16161a', '#1f4fa8', '#e8e8e4', '#2f8f4a', '#d8a020'], NM = cfg.motos || []; segs.forEach(([A, B], bi) => { const n = NM[bi] || 0; for (let k = 0; k < n; k++) { const sd = R() < .6 ? 1 : -1, s = A + 6 + R() * (B - A - 12), o = sd * (HW + .55 + R() * .5), q = at(s), an = Math.atan2(q[3], q[2]) + sd * (.9 + R() * .5), p = pt(s, o), F = { a: p, tx: Math.cos(an), ty: Math.sin(an) }; F.nx = F.ty; F.ny = -F.tx;

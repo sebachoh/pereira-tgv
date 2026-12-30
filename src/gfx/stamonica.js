@@ -19,6 +19,7 @@ import { tex } from './landmarks.js';
 import { box, cyl, beam } from './victoria.js';
 import { Obra, Mascara, rnd, hash } from './bloques.js';
 import { arbol } from './arboles.js';
+import { poner } from './carros.js';
 import { Lienzo, PALO } from './coomnes.js';
 import { STAMONICA as D } from './stamonicadata.js';
 
@@ -416,13 +417,7 @@ export function buildStaMonica() {
   /* mata: copa baja de tres anillos irregulares */
   const mata = (c, z, r, h, k) => { const N = 7, an = [[0, .75], [.4, 1], [.8, .7]].map(([t, e]) => Array.from({ length: N }, (_, i) => { const w = (i + R() * .5) / N * 6.2832, q = r * e * (.8 + R() * .4); return [c[0] + Math.cos(w) * q, c[1] + Math.sin(w) * q, z + h * (t + (t ? (R() - .5) * .18 : 0))]; })), k2 = [k.map(v => v * .55), k], cima = [c[0], c[1], z + h];
     for (let i = 0; i < N; i++) { const j = (i + 1) % N; for (let a = 0; a < 2; a++) Bi.quad(an[a][i], an[a][j], an[a + 1][j], an[a + 1][i], null, k2[a]); Bi.tri(an[2][i], an[2][j], cima, null, k); } };
-  /* carro: casco de perfil (capó, puertas, baúl), cabina de vidrio en tronco de pirámide, techo, ruedas y luces */
-  const PF = [[-2.05, .3], [2.02, .3], [2.1, .6], [1.95, .8], [1, .92], [-1.75, .95], [-2.1, .88]], CP = ['#dcdcd9', '#8f9499', '#33373c', '#a8322c', '#2e4f86', '#c9c2ad', '#f0efe9', '#6c7378'].map(C), VID = C('#262f36');
-  const carro = (c, d, z, k) => { const F = marco(c, d, 1), K = CP[Math.abs(k) % CP.length], q = F.q, V = .85, m = PF.length;
-    for (let i = 0; i < m; i++) { const a = PF[i], b = PF[(i + 1) % m]; if (i) Bi.quad(q(a[0], -V, z + a[1]), q(b[0], -V, z + b[1]), q(b[0], V, z + b[1]), q(a[0], V, z + a[1]), null, K); if (i > 0 && i < m - 1) for (const g of [-V, V]) Bi.tri(q(PF[0][0], g, z + PF[0][1]), q(a[0], g, z + a[1]), q(b[0], g, z + b[1]), null, K); }
-    const B0 = [[-1.72, -.8], [1.02, -.8], [1.02, .8], [-1.72, .8]], B1 = [[-1.05, -.64], [.38, -.64], [.38, .64], [-1.05, .64]]; for (let i = 0; i < 4; i++) { const n = (i + 1) % 4; Bi.quad(q(B0[i][0], B0[i][1], z + .92), q(B0[n][0], B0[n][1], z + .92), q(B1[n][0], B1[n][1], z + 1.42), q(B1[i][0], B1[i][1], z + 1.42), null, VID); } Bi.quad(...B1.map(p => q(p[0], p[1], z + 1.425)), null, K);
-    for (const x of [-1.3, 1.28]) for (const g of [-1, 1]) for (const [r, v, kk] of [[.32, .865, NEGRO], [.17, .875, GRIS]]) for (let i = 0; i < 8; i++) { const t0 = i * Math.PI / 4, t1 = t0 + Math.PI / 4; Bm.tri(q(x, g * v, z + .32), q(x + Math.cos(t0) * r, g * v, z + .32 + Math.sin(t0) * r), q(x + Math.cos(t1) * r, g * v, z + .32 + Math.sin(t1) * r), null, kk); }
-    for (const g of [-.62, .62]) { cubo(Bm, F, 2.03, 2.09, g - .16, g + .16, z + .6, z + .74, BLA); cubo(Bm, F, -2.11, -2.05, g - .16, g + .16, z + .64, z + .8, C('#b0241e')); } };
+  const carro = (c, d, z) => poner(c, d, z, { taxi: hash(c[0] * 2.3 + c[1]) < .1 });
   let nc = 0;
   for (const l of LOTES) {
     const a = pt(l.a, l.sd * l.o), b = pt(l.b, l.sd * l.o), [i, f] = l.sd > 0 ? [a, b] : [b, a], L = Math.hypot(f[0] - i[0], f[1] - i[1]), sU = u => (l.sd > 0 ? lerp(l.a, l.b, u / L) : lerp(l.b, l.a, u / L)), su = u => Pz(sU(u)) + ZA, F = marco(i, [(f[0] - i[0]) / L, (f[1] - i[1]) / L], L, su);

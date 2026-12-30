@@ -15,6 +15,7 @@ import { clamp, lerp } from '../util.js';
 import { W, gz, gzRaw, gzDraw } from '../world.js';
 import { TRK } from './trackgfx.js';
 import { mergeStatic } from './merge.js';
+import { poner } from './carros.js';
 import { tex } from './landmarks.js';
 import { Buf, drape, box, cyl } from './victoria.js';
 
@@ -397,7 +398,7 @@ export class Obra {
     drape(this.bs(mat), P, H || [], dz, uvf, maxL || 5, suelo);
   }
   /* carro aparcado en p, con el morro hacia dir */
-  carro(p, dir, k) { const z = suelo(p[0], p[1]), M = this.M; box(this.parts, p, z + .22, 4.1, 1.74, .62, dir, M.carro[k % M.carro.length]); box(this.parts, [p[0] - dir[0] * .25, p[1] - dir[1] * .25], z + .84, 2.2, 1.56, .52, dir, M.oscuro); }
+  carro(p, dir, k, z) { poner(p, dir, z, { taxi: hash(p[0] * 2.3 + p[1]) < .1 }); }
   /* farola de sendero */
   farola(p, h) { const z = suelo(p[0], p[1]); cyl(this.parts, p, z - .2, .07, .05, (h || 4.4) + .2, this.M.poste, 6, false); const m = new THREE.Mesh(new THREE.SphereGeometry(.22, 8, 6), this.M.luz); m.position.set(p[0], z + (h || 4.4) + .15, -p[1]); m.updateMatrix(); m.matrixAutoUpdate = false; this.parts.add(m); }
   /* cúpula sobre tambor */

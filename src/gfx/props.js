@@ -11,8 +11,9 @@ import { S, LEN } from '../sim.js';
 import { G } from './scene.js';
 import { NEAR } from './near.js';
 import { mergeStatic } from './merge.js';
+import { poner } from './carros.js';
 
-export const PROPS = { mPost: null, mSig: null, mPool: null, mSign: null, mCar: null, gLamp: null, gPool: null, gTL: null, gSign: null, gCar: null, gShelter: null, gates: [], signals: [], group: null };
+export const PROPS = { mPost: null, mSig: null, mPool: null, mSign: null, mCar: null, gLamp: null, gPool: null, gTL: null, gSign: null, gShelter: null, gates: [], signals: [], group: null };
 const col = (g, r, gg, b) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let k = 0; k < n; k++) { c[k * 3] = r; c[k * 3 + 1] = gg; c[k * 3 + 2] = b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
 const box = (w, h, d, x, y, z, r, g, b) => col(new THREE.BoxGeometry(w, h, d).translate(x, y, z), r, g, b), cyl = (r0, r1, h, x, y, z, r, g, b, seg) => col(new THREE.CylinderGeometry(r0, r1, h, seg || 8).translate(x, y, z), r, g, b);
 const GREY = [.16, .17, .18], GLOW = [1, 1, 1];
@@ -34,16 +35,6 @@ function signAtlas() {
   cell(6, () => { c.save(); for (const a of [.52, -.52]) { c.save(); c.rotate(a); c.fillStyle = '#fff'; c.fillRect(-124, -22, 248, 44); c.strokeStyle = '#1b1b1b'; c.lineWidth = 5; c.strokeRect(-124, -22, 248, 44); c.fillStyle = '#1b1b1b'; c.font = F(26); c.fillText(a > 0 ? 'CRUCE DE' : 'FERROCARRIL', 0, 2); c.restore(); } c.restore(); });
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-function carGeo() {
-  const s = new THREE.Shape(); s.moveTo(-2.05, .3); s.lineTo(-2.12, .72); s.quadraticCurveTo(-2.1, .95, -1.7, 1.0); s.quadraticCurveTo(-1.35, 1.42, -.85, 1.45); s.lineTo(.3, 1.45); s.quadraticCurveTo(.8, 1.42, 1.15, 1.02); s.quadraticCurveTo(1.9, .95, 2.08, .78); s.lineTo(2.12, .3); s.closePath();
-  const body = new THREE.ExtrudeGeometry(s, { depth: 1.46, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 1, curveSegments: 3 }).translate(0, 0, -.73);
-  const parts = [col(body, 1, 1, 1)], glass = [.05, .07, .1];
-  for (const z of [-.84, .84]) { const g = new THREE.PlaneGeometry(1.9, .36).translate(-.3, 1.2, 0); if (z < 0) g.rotateY(Math.PI); g.translate(0, 0, z); parts.push(col(g, ...glass)); }
-  parts.push(col(new THREE.PlaneGeometry(1.36, .52).rotateY(Math.PI / 2).rotateZ(.82).translate(.78, 1.23, 0), ...glass), col(new THREE.PlaneGeometry(1.36, .5).rotateY(-Math.PI / 2).rotateZ(-.86).translate(-1.32, 1.24, 0), ...glass));
-  for (const x of [-1.32, 1.3]) parts.push(col(new THREE.CylinderGeometry(.33, .33, 1.76, 9).rotateX(Math.PI / 2).translate(x, .33, 0), .03, .03, .035));
-  for (const z of [-.55, .55]) { parts.push(box(.06, .14, .3, 2.2, .72, z, 1, 1, .95), box(.06, .12, .3, -2.2, .78, z, .5, .02, .02)); }
-  return mergeGeometries(parts.map(g => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); return q; }), false);
-}
 export function initProps() {
   PROPS.mPost = glowMat(false); PROPS.mSig = glowMat(true); PROPS.mCar = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .45, envMapIntensity: .9 });
   const cvp = document.createElement('canvas'); cvp.width = cvp.height = 128; const c = cvp.getContext('2d'), g = c.createRadialGradient(64, 64, 2, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128);
@@ -61,12 +52,10 @@ export function initProps() {
   PROPS.gTL = mergeGeometries([cyl(.07, .09, 5.2, 0, 2.6, 0, ...GREY), box(2.6, .09, .09, 1.3, 5.1, 0, ...GREY), box(.32, .95, .3, 2.5, 4.6, 0, .06, .06, .07), col(new THREE.SphereGeometry(.1, 8, 6).translate(2.5, 4.9, -.16), 1, .12, .08), col(new THREE.SphereGeometry(.1, 8, 6).translate(2.5, 4.6, -.16), .35, .25, .02), col(new THREE.SphereGeometry(.1, 8, 6).translate(2.5, 4.3, -.16), .03, .3, .08)]);
   PROPS.gSign = new THREE.PlaneGeometry(1, 1); PROPS.gPole = cyl(.035, .035, 1, 0, .5, 0, .5, .52, .55, 6);
   PROPS.gShelter = mergeGeometries([box(3.6, .1, 1.6, 0, 2.5, 0, .2, .35, .5), box(.08, 2.5, .08, -1.7, 1.25, -.7, ...GREY), box(.08, 2.5, .08, 1.7, 1.25, -.7, ...GREY), box(3.4, 1.5, .05, 0, 1.55, -.74, .55, .7, .8), box(2.6, .07, .4, 0, .5, -.4, .5, .34, .2)]);
-  PROPS.gCar = carGeo();
   NEAR.extra.push(cellProps);
   buildLineside();
 }
 const mt = new THREE.Matrix4(), q = new THREE.Quaternion(), ax = new THREE.Vector3(0, 1, 0), ps = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), tc = new THREE.Color();
-const CARCOL = [0xf2f2f2, 0xd9d9dc, 0x1c1c1e, 0x8a8d92, 0xb0191e, 0x1f3f7a, 0xe8e4d8, 0x3a3d42, 0xc8a21e, 0x2f5f44, 0x7a7d82, 0xf5f5f5];
 function inst(geo, mat, list, stride, set, cast) { const n = list.length / stride; if (!n) return null; const im = new THREE.InstancedMesh(geo, mat, n); for (let k = 0; k < n; k++) set(im, k, k * stride); im.instanceMatrix.needsUpdate = true; im.userData.shared = true; im.castShadow = !!cast; im.receiveShadow = false; im.matrixAutoUpdate = false; im.computeBoundingSphere(); return im; }
 /* lo que la ciudad subió la calzada de este tramo para tapar un quiebro del terreno, a s metros de su inicio */
 function dqAt(r, s) { const D = r.dq; if (!D) return 0; const d = D.d, n = d.length; if (s <= d[0]) return D.v[0]; if (s >= d[n - 1]) return D.v[n - 1]; let i = 1; while (d[i] < s) i++; return lerp(D.v[i - 1], D.v[i], (s - d[i - 1]) / (d[i] - d[i - 1] || 1)); }
@@ -100,7 +89,7 @@ function cellProps(c) {
   const pool = inst(PROPS.gPool, PROPS.mPool, lamps, 5, (im, k, o) => { const yaw = lamps[o + 3], x = lamps[o] - Math.cos(yaw) * 1.7, y = lamps[o + 1] + Math.sin(yaw) * 1.7; q.identity(); ps.set(x, lamps[o + 2] + .3, -y); sc.set(27, 1, 27); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); }); if (pool) { pool.renderOrder = 9; pool.userData.pool = true; add(pool);
     const hp = new Float32Array(lamps.length / 5 * 3); for (let k = 0, o = 0; o < lamps.length; k++, o += 5) { const yaw = lamps[o + 3]; hp[k * 3] = lamps[o] - Math.cos(yaw) * 1.75; hp[k * 3 + 1] = lamps[o + 2] + 7.8; hp[k * 3 + 2] = -(lamps[o + 1] + Math.sin(yaw) * 1.75); }
     const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.computeBoundingSphere(); const halo = new THREE.Points(hg, PROPS.mHalo); halo.userData.pool = true; halo.renderOrder = 10; halo.matrixAutoUpdate = false; c.group.add(halo); }
-  add(inst(PROPS.gCar, PROPS.mCar, cars, 5, (im, k, o) => { q.setFromAxisAngle(ax, -cars[o + 3] + Math.PI / 2); ps.set(cars[o], cars[o + 2], -cars[o + 1]); const s = .92 + (cars[o + 4] % 1) * .14; sc.set(s, s, s); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); im.setColorAt(k, tc.setHex(CARCOL[(cars[o + 4] | 0) % CARCOL.length])); }, true));
+  if (cars.length) { c.carros = []; for (let o = 0; o < cars.length; o += 5) c.carros.push(poner([cars[o], cars[o + 1]], [Math.sin(cars[o + 3]), Math.cos(cars[o + 3])], cars[o + 2], { taxi: (cars[o + 4] * 7.31) % 1 < .14 })); }
   add(inst(PROPS.gTL, PROPS.mSig, tls, 4, (im, k, o) => { q.setFromAxisAngle(ax, -tls[o + 3] + Math.PI); ps.set(tls[o], tls[o + 2], -tls[o + 1]); sc.set(1, 1, 1); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); }, true));
   add(inst(PROPS.gShelter, PROPS.mPost, shelters, 4, (im, k, o) => { q.setFromAxisAngle(ax, -shelters[o + 3]); ps.set(shelters[o], shelters[o + 2], -shelters[o + 1]); sc.set(1, 1, 1); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); }, true));
   if (signs.length) { const n = signs.length / 7, g = PROPS.gSign.clone(), asp = new Float32Array(n), im = new THREE.InstancedMesh(g, PROPS.mSign, n);

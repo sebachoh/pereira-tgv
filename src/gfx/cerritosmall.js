@@ -13,6 +13,7 @@ import { TRK } from './trackgfx.js';
 import { tex } from './landmarks.js';
 import { box, cyl } from './victoria.js';
 import { PROPS } from './props.js';
+import { poner } from './carros.js';
 import { Obra, dentro, areaP, caja, rnd } from './bloques.js';
 import { AVN, geoMoto } from './cerritosav.js';
 import { CERR as D } from './cerritosdata.js';
@@ -109,7 +110,7 @@ export function buildCerritosMall(root, suelo) {
     for (const k of [79, 81, 83]) { const p = f(k, 2.6); cyl(O.parts, p, Z + .3, .04, .04, 2.5, M.blanco, 6, false); const c = new THREE.Mesh(new THREE.ConeGeometry(1.7, .6, 8), M.blanco); c.position.set(p[0], Z + 2.95, -p[1]); c.updateMatrix(); c.matrixAutoUpdate = false; c.castShadow = true; O.parts.add(c); } }
   const R = rnd(1207), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), un = new THREE.Vector3(1, 1, 1), cc = new THREE.Color(), COL = [0xf2f2f2, 0xd9d9dc, 0x1c1c1e, 0x8a8d92, 0xb0191e, 0x3a3d42, 0xe8e4d8, 0x1f3f7a];
   const inst = (geo, L, lejos) => { if (!L.length) return; const im = new THREE.InstancedMesh(geo, PROPS.mCar, L.length); L.forEach((p, k) => { q4.setFromAxisAngle(up, p[3]); m4.compose(v3.set(p[0], p[2], -p[1]), q4, un); im.setMatrixAt(k, m4); im.setColorAt(k, cc.setHex(COL[(R() * COL.length) | 0])); }); im.computeBoundingSphere(); im.matrixAutoUpdate = false; im.castShadow = true; im.userData.lejos = lejos; O.extra.push(im); };
-  { const C = [], T = []; for (let k = 16; k < N - 2; k += 3) { if (k > 38 && k < 46 || R() < .2) continue; const p = f(k, 8.6), t = FR[k].t; C.push([p[0], p[1], Math.max(suelo(p[0], p[1]), Z) + .07, Math.atan2(t[1], t[0]) + (R() < .1 ? PI : 0)]); } for (let k = 2; k < 14; k += .32) { const i = Math.floor(k), p = f(i, 8.4), p1 = f(i + 1, 8.4), w = k - i, t = FR[i].t; if (R() < .15) continue; T.push([lerp(p[0], p1[0], w), lerp(p[1], p1[1], w), Z + .07, Math.atan2(t[1], t[0]) + PI / 2 + .25]); } inst(PROPS.gCar, C, 1200); inst(geoMoto(true), T, 700); }
+  { const C = [], T = []; for (let k = 16; k < N - 2; k += 3) { if (k > 38 && k < 46 || R() < .2) continue; const p = f(k, 8.6), t = FR[k].t; C.push([p[0], p[1], Math.max(suelo(p[0], p[1]), Z) + .07, Math.atan2(t[1], t[0]) + (R() < .1 ? PI : 0)]); } for (let k = 2; k < 14; k += .32) { const i = Math.floor(k), p = f(i, 8.4), p1 = f(i + 1, 8.4), w = k - i, t = FR[i].t; if (R() < .15) continue; T.push([lerp(p[0], p1[0], w), lerp(p[1], p1[1], w), Z + .07, Math.atan2(t[1], t[0]) + PI / 2 + .25]); } C.forEach((p, k) => poner(p, [Math.cos(p[3]), Math.sin(p[3])], p[2], { taxi: k % 9 === 4 })); inst(geoMoto(true), T, 700); }
   const listo = (o, lej) => { const g = o.fin(); g.traverse(m => { if (m.isMesh && m.userData.lejos === undefined) m.userData.lejos = lej; }); MALL.tri += o.tri; root.add(g); return g; };
   listo(O, 7000);
   otros(M, listo, suelo, inst, p3, pano);
@@ -140,5 +141,5 @@ function otros(M, listo, suelo, inst, p3, pano) {
   { const e = ES.get(885614412), z = base(e.P); prisma(O, e.P, z - 1, z + 7.6, M.rosa, 4, 4, 0); prisma(O, e.P, z + 7.6, z + clamp(e.h, 8.6, 11), M.crema, 4, 4, .4); }
   { const e = ES.get(1432126010), z = base(e.P); prisma(O, e.P, z - 1, z + 4, M.vid, 18, 14, 0); prisma(O, e.P, z + 4, z + 8, M.blanco, 4, 4, .5); }
   { const e = ES.get(346596493), z = base(e.P); O.edificio(e.P, null, { n: 2, e: 'cas', r: 'cua', m: 'teja' }, 5); } { const e = ES.get(698692603), z = base(e.P); prisma(O, e.P, z - 1, z + 4.4, M.blanco, 4, 4, .3); prisma(O, e.P, z + 2.9, z + 3.5, M.verde, 4, 4, .1); }
-  inst(PROPS.gCar, C, 900); listo(O, 3000);
+  C.forEach((p, k) => poner(p, [Math.cos(p[3]), Math.sin(p[3])], p[2], { taxi: k % 9 === 4 })); listo(O, 3000);
 }

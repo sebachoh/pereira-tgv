@@ -11,6 +11,7 @@ import { G } from './scene.js';
 import { TRK } from './trackgfx.js';
 import { nearest } from '../track.js';
 import { mergeStatic } from './merge.js';
+import { ficha, vivo } from './carros.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const HERO = { station: null, gob: [], cat: null, via: null };
@@ -245,23 +246,19 @@ function viaducto(g) {
       for (let kf = .1; kf < n - 1; kf += .2) if (!(sd < 0 && kf > K_G0 && kf < K_G1)) bar3(Lq, ptf(kf, sd * 9.52, -.11), ptf(kf, sd * 9.52, 1.04), AL(kf), .1, .1); }
     out(Lq, mR, false); out(Lb, mB2, false); }
   /* ── tráfico sobre el tablero: catorce carros que cruzan por sus carriles, a 50–60 km/h ── */
-  { const len = (n - 1) * 10, N = 14, body = mergeGeometries([new THREE.BoxGeometry(4.2, .62, 1.76).translate(0, .62, 0), new THREE.BoxGeometry(2.3, .1, 1.5).translate(-.25, 1.5, 0)]), dark = mergeGeometries([new THREE.BoxGeometry(2.5, .56, 1.62).translate(-.25, 1.2, 0), ...[[1.3, .86], [1.3, -.86], [-1.3, .86], [-1.3, -.86]].map(q => new THREE.CylinderGeometry(.33, .33, .22, 12).rotateX(Math.PI / 2).translate(q[0], .33, q[1]))]);
-    const lite = (() => { const A = new THREE.BoxGeometry(.06, .14, 1.5).translate(2.11, .72, 0), B = new THREE.BoxGeometry(.06, .14, 1.5).translate(-2.11, .76, 0), col = (ge, r, gg, b) => { const k = ge.attributes.position.count, a = new Float32Array(k * 3); for (let i = 0; i < k; i++) { a[i * 3] = r; a[i * 3 + 1] = gg; a[i * 3 + 2] = b; } ge.setAttribute('color', new THREE.BufferAttribute(a, 3)); return ge; }; return mergeGeometries([col(A, 1, .95, .8), col(B, 1, .1, .08)]); })();
-    const mB = new THREE.MeshStandardMaterial({ roughness: .4, metalness: .5, envMapIntensity: .9 }), iB = new THREE.InstancedMesh(body, mB, N), iD = new THREE.InstancedMesh(dark, new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: .35, metalness: .6 }), N), iL = new THREE.InstancedMesh(lite, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), N);
-    const COL = [0xf2f2f2, 0xd9d9dc, 0x1c1c1e, 0x8a8d92, 0xb0191e, 0x1f3f7a, 0xe8c21e, 0xe8c21e, 0x3a3d42, 0xf5f5f5, 0x7a7d82, 0x2f5f44, 0xe8c21e, 0xc9ccd0], cars = [], tc = new THREE.Color();
-    for (let i = 0; i < N; i++) { const way = i % 2 ? -1 : 1, lane = (i >> 1) % 2; cars.push({ s: 20 + ((i * 97) % (len - 40)), v: (13.5 + (i * 7 % 5) * .9 + lane * 1.2) * way, o: way * (lane ? 2.55 : 6.25) }); iB.setColorAt(i, tc.setHex(COL[i % COL.length])); }
-    for (const im of [iB, iD, iL]) { im.frustumCulled = false; im.castShadow = im !== iL; g.add(im); }
+  { const len = (n - 1) * 10, N = 14, cars = [];
+    for (let i = 0; i < N; i++) { const way = i % 2 ? -1 : 1, lane = (i >> 1) % 2, taxi = i % 5 === 2; cars.push(Object.assign({ s: 20 + ((i * 97) % (len - 40)), v: (13.5 + (i * 7 % 5) * .9 + lane * 1.2) * way, o: way * (lane ? 2.55 : 6.25), taxi, m: new THREE.Matrix4() }, ficha(i * 3.7, 11.3, taxi))); }
+    vivo(pon => { cars.forEach((c, i) => pon(c.m, c.k, c.col, c.taxi, i)); });
     /* resplandor de cada farola: un punto de luz que solo se enciende de noche */
     const tH = tex(64, 64, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,240,205,1)'); gr.addColorStop(.25, 'rgba(255,226,170,.55)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
     const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(halo, 3)); const mHalo = new THREE.PointsMaterial({ map: tH, size: 7, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe8bc }), hp = new THREE.Points(hg, mHalo); hp.frustumCulled = false; hp.renderOrder = 10; g.add(hp);
-    HERO.via = { cars, iB, iD, iL, len, ptf, AL, mPyl, mStay, mLamp, mHalo, glow }; }
+    HERO.via = { cars, len, ptf, AL, mPyl, mStay, mLamp, mHalo, glow }; }
 }
 /* el viaducto vivo: carros que cruzan y, de noche, farolas encendidas y pilonos iluminados */
 const vM = new THREE.Matrix4(), vF = new THREE.Vector3(), vR = new THREE.Vector3(), vU = new THREE.Vector3(0, 1, 0);
 export function updateLandmarks(night, dt) {
   const H = HERO.via; if (!H) return; H.mLamp.emissiveIntensity = night * 6; H.mPyl.emissiveIntensity = night * .32; H.mStay.emissiveIntensity = night * .22; H.mHalo.opacity = night * .95; H.mHalo.visible = night > .02; for (const mt of H.glow) mt.emissiveIntensity = night * .2;
-  for (let i = 0; i < H.cars.length; i++) { const c = H.cars[i]; c.s += c.v * dt; if (c.s > H.len - 12) c.s = 12; else if (c.s < 12) c.s = H.len - 12; const kf = c.s / 10, p = H.ptf(kf, c.o, -.1); vF.copy(H.AL(kf)).multiplyScalar(Math.sign(c.v)); vR.crossVectors(vF, vU); vM.makeBasis(vF, vU, vR); vM.setPosition(p); H.iB.setMatrixAt(i, vM); H.iD.setMatrixAt(i, vM); H.iL.setMatrixAt(i, vM); }
-  H.iB.instanceMatrix.needsUpdate = H.iD.instanceMatrix.needsUpdate = H.iL.instanceMatrix.needsUpdate = true;
+  for (let i = 0; i < H.cars.length; i++) { const c = H.cars[i]; c.s += c.v * dt; if (c.s > H.len - 12) c.s = 12; else if (c.s < 12) c.s = H.len - 12; const kf = c.s / 10, p = H.ptf(kf, c.o, -.1); vF.copy(H.AL(kf)).multiplyScalar(Math.sign(c.v)); vR.crossVectors(vF, vU); vM.makeBasis(vF, vU, vR); vM.setPosition(p); c.m.copy(vM); }
 }
 /* ───────── Catedral de Nuestra Señora de la Pobreza ───────── */
 function catedral(g) {

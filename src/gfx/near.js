@@ -9,6 +9,7 @@ import { G } from './scene.js';
 import { lin, wallStyle, roofStyle, storeys, techo } from './style.js';
 import { facadeAtlas, roofAtlas } from './facades.js';
 import { setCellHidden } from './city.js';
+import { quitar } from './carros.js';
 
 export const NEAR = { cells: new Map(), group: null, mFac: null, mRoof: null, R1: 440, R2: 640, extra: [], built: 0, pending: 0 };
 const EPS = 1.5 / 2048, vrow = (row, f) => 1 - (row + 1) / 8 + EPS + (1 / 8 - 2 * EPS) * f, rrow = (row, f) => row * 16 + Math.min(f, 15.98) * .999;   /* cubiertas: fila del atlas × 16 + vueltas dentro de la fila (se repite a lo alto: lo despliega el material) */
@@ -165,7 +166,7 @@ function step(c, t1) {
   if (c.stage === 2) { while (c.extra < NEAR.extra.length) { NEAR.extra[c.extra++](c); if (performance.now() > t1) return false; } c.stage = 3; NEAR.built++; }
   return true;
 }
-function unload(c) { if (c.stage >= 2) { NEAR.group.remove(c.group); setCellHidden(c.ci, false); } c.group.traverse(o => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); NEAR.cells.delete(c.ci); }
+function unload(c) { if (c.stage >= 2) { NEAR.group.remove(c.group); setCellHidden(c.ci, false); } c.group.traverse(o => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); if (c.carros) quitar(c.carros); NEAR.cells.delete(c.ci); }
 const dCell = (a, b, x, y) => Math.hypot(Math.max(a * CHUNK - x, 0, x - (a + 1) * CHUNK), Math.max(b * CHUNK - y, 0, y - (b + 1) * CHUNK));
 /* mantiene las celdas alrededor del punto de interés; gasta como mucho `ms` milisegundos por llamada */
 export function updateNear(x, y, ms) {
