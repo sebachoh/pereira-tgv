@@ -47,7 +47,7 @@ export const TALUD = { ANEXO: true,
 
 /* ───────── glorieta y monumento El Viajero ───────── */
 export const EJE_V = { BUSS: [[-1700, 3345], [-1660, 3365.2], [-1621, 3379.6], [-1595, 3382.1], [-1546, 3380.3], [-1507.8, 3380.8], [-1475, 3389.3], [-1442, 3407]], BUSN: [[-1700, 3360], [-1612.6, 3395.1], [-1559.8, 3417.7], [-1527, 3432.8], [-1492.2, 3440.1], [-1442, 3437.8]], KS: [[-1700, 3.8], [-1440, 3.8]], KN: [[-1700, 3.8], [-1440, 3.8]] };
-const letra = (t, a, b, y, h) => [[t, a - .002, b - .002, y - .1, h * 1.06, null, '#c9553a'], [t, a, b, y, h, null, '#efb52a']];
+const letra = (t, a, b, y, h) => [[t, a - .002, b - .002, y - .1, h * 1.06, null, '#c9553a', { apagado: 1 }], [t, a, b, y, h, null, '#efb52a', { apagado: 1 }]];
 const viaj = '#777c80', cl = '#b9bec1', os = '#5d6266';
 export const VIAJERO = { SOLO: true,
   /* muro de contención del aeropuerto, de occidente a oriente */
