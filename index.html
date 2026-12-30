@@ -12,7 +12,18 @@
 <div class="stage" id="stage">
   <canvas id="view" tabindex="0" role="application" aria-label="Vista 3D de Pereira y de la línea Pereira–Manizales con un tren TGV M. U entra a Mundo Libre, para recorrer la ciudad a pie: W A S D caminan, espacio salta, E sube y baja de los vehículos. V suelta la cámara en modo Libre: W A S D mueven, Q y E suben y bajan, las flechas giran, L va de lugar en lugar. Dentro del tren, 1 a 5 cambian de cámara y P quita el piloto automático para conducir con W y S. H muestra la ayuda."></canvas>
   <canvas id="overlay" aria-hidden="true"></canvas>
-  <div id="loading"><div class="ld"><p class="kicker">Ferrocarril de Caldas · Risaralda y Caldas</p><h1>Pereira en <em>TGV&nbsp;M</em></h1><p id="loadMsg">Cargando el mapa…</p><div class="bar"><i id="loadBar"></i></div></div></div>
+  <div id="loading">
+    <div class="cine" aria-hidden="true"><video id="cine" muted loop playsinline disablepictureinpicture disableremoteplayback tabindex="-1"></video><i class="fuga"></i><i class="grano"></i><i class="velo"></i></div>
+    <div class="ld"><p class="kicker">Ferrocarril de Caldas · Risaralda y Caldas</p><h1>Pereira en <em>TGV&nbsp;M</em></h1><div class="ldbar"><i id="loadBar"></i></div><p id="loadMsg" role="status">Cargando el mapa…</p></div>
+  </div>
+  <script>
+  /* la cinemática de la carga (assets/carga-*.mp4, grabada con tools/cinematica): empieza antes que los datos del mapa. Vertical en el celular; con el ahorro
+     de datos o el movimiento reducido puestos, o con mala conexión, queda solo la imagen fija */
+  (function () { var v = document.getElementById('cine'), f = 'assets/carga-' + (innerHeight > innerWidth ? 'v' : 'h'), c = navigator.connection || {};
+    v.muted = true; v.poster = f + '.jpg'; v.parentNode.style.backgroundImage = 'url(' + f + '.jpg)';
+    if (c.saveData || /(^|-)2g$/.test(c.effectiveType || '') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    v.src = f + '.mp4'; var p = v.play(); if (p && p.catch) p.catch(function () {}); })();
+  </script>
 
   <div class="hud tl">
     <div class="seg" id="modos" role="group" aria-label="Modo">

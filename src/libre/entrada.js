@@ -11,7 +11,8 @@ const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c
 
 /* se llama al acabar de cargar, todavía con el letrero puesto */
 export async function entrada() {
-  const carga = $('#loading'), fuera = () => { if (carga.hidden) return; carga.classList.add('sale'); setTimeout(() => { carga.hidden = true; }, 900); };
+  const carga = $('#loading'), fuera = () => { if (carga.hidden) return; carga.classList.add('sale'); setTimeout(() => { carga.hidden = true; const v = $('#cine'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } }, 1550);   /* y se suelta el vídeo: ya no gasta */
+  };
   let q = 'si'; try { q = new URLSearchParams(location.search).get('entrada') || 'si'; } catch (_) { /* sin dirección */ }
   const vuela = q !== 'no' && !matchMedia('(prefers-reduced-motion: reduce)').matches; if (vuela) document.body.classList.add('entrada');
   try { await entraYo(); } catch (e) { console.error(e); } if (!YO.on) { document.body.classList.remove('entrada'); fuera(); return; }

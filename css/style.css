@@ -14,11 +14,23 @@ h1,h2,p,dl,dd{margin:0} button{font:inherit;color:inherit;touch-action:manipulat
 #view,#overlay{position:absolute;inset:0;width:100%;height:100%;display:block}
 #view{touch-action:none;cursor:grab;outline:none} #view:active{cursor:grabbing}
 #overlay{pointer-events:none}
-#loading{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 30%,#16302a,#0a1210 70%);padding:24px;text-align:center}
-.ld .kicker{font:700 13px/1 var(--f-cond);letter-spacing:.28em;text-transform:uppercase;color:var(--accent2);margin-bottom:12px}
-.ld h1{font:900 clamp(48px,9vw,120px)/.86 var(--f-display);text-transform:uppercase} .ld h1 em{font-style:normal;color:var(--accent)}
-#loadMsg{margin-top:22px;font:600 16px/1.3 var(--f-cond);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
-.ld .bar{width:min(320px,70vw);height:4px;margin:14px auto 0;background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden}.ld .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+/* la pantalla de carga: una cinemática de Pereira al amanecer (vídeo) y encima, en CSS, lo que el vídeo comprimiría mal: grano, fugas de luz, viñeta y bandas de cine.
+   Todo lo que se mueve va con transform u opacity, que el navegador anima aparte aunque la página esté ocupada levantando la ciudad */
+#loading{position:absolute;inset:0;z-index:20;overflow:hidden;background:#0a1210;--banda:clamp(26px,9vh,96px)}
+.cine,.cine>*{position:absolute;inset:0} .cine{background:#1a1218 center/cover;will-change:transform}
+.cine video{width:100%;height:100%;object-fit:cover;display:block} .cine video::-webkit-media-controls{display:none!important}
+.cine .grano{inset:-160px;background:url(../assets/grano.png);opacity:.34;animation:grano .8s steps(1) infinite}
+@keyframes grano{0%{transform:translate(0,0)}12%{transform:translate(-70px,40px)}25%{transform:translate(55px,-90px)}37%{transform:translate(-120px,-35px)}50%{transform:translate(90px,75px)}62%{transform:translate(-30px,120px)}75%{transform:translate(130px,-20px)}87%{transform:translate(-95px,-110px)}}
+.cine .fuga{inset:-30%;background:radial-gradient(38% 46% at 78% 30%,rgba(255,150,70,.30),rgba(255,90,60,.10) 55%,transparent 75%);animation:fuga 11s ease-in-out infinite alternate}
+@keyframes fuga{0%{transform:translate3d(12%,-6%,0);opacity:.15}45%{opacity:.9}100%{transform:translate3d(-34%,10%,0) rotate(9deg);opacity:.25}}
+.cine .velo{background:radial-gradient(130% 100% at 50% 45%,transparent 45%,rgba(4,8,10,.55)),linear-gradient(to top,rgba(5,9,12,.86),rgba(5,9,12,.42) 30%,transparent 58%)}
+#loading::before,#loading::after{content:"";position:absolute;z-index:1;left:0;right:0;height:var(--banda);background:#040606;transition:transform 1.1s cubic-bezier(.6,0,.2,1)}
+#loading::before{top:0} #loading::after{bottom:0}
+.ld{position:absolute;z-index:2;left:max(clamp(20px,5vw,84px),env(safe-area-inset-left));right:max(clamp(20px,5vw,84px),env(safe-area-inset-right));bottom:calc(var(--banda) + clamp(16px,4.5vh,48px));text-shadow:0 2px 24px rgba(0,0,0,.45);transition:opacity .45s,transform .9s}
+.ld .kicker{font:700 13px/1.2 var(--f-cond);letter-spacing:.28em;text-transform:uppercase;color:var(--accent2);margin-bottom:12px}
+.ld h1{font:900 clamp(46px,min(8vw,16vh),108px)/.86 var(--f-display);text-transform:uppercase} .ld h1 em{font-style:normal;color:var(--accent)}
+.ldbar{height:3px;margin:clamp(14px,3vh,26px) 0 12px;background:rgba(255,255,255,.22);border-radius:2px;overflow:hidden}.ldbar i{display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s ease-out}
+#loadMsg{font:600 15px/1.3 var(--f-cond);letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
 .hud{position:absolute;z-index:5}
 .glass{background:var(--hud);border:1px solid var(--hud-line);border-radius:10px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .tl{left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 210px)}
@@ -97,7 +109,11 @@ body:not(.tren) :is(#views,#warp,#btnAuto,#btnRev,#btnHorn,.bars){display:none}
 #yoAyuda{position:absolute;left:12px;bottom:24px;display:grid;gap:6px;padding:11px 14px;font:600 14px/1 var(--f-cond);opacity:0;transition:opacity .5s}#yoAyuda.on{opacity:1}#yoAyuda span{display:flex;align-items:center;gap:4px}#yoAyuda kbd:last-of-type{margin-right:5px}
 #yoTactil{display:none}
 /* el vuelo de entrada: sin tablero, que entra al llegar */
-#loading{transition:opacity .85s}#loading.sale{opacity:0;pointer-events:none}.hud,#yo>*:not(#yoFundido),#overlay,#focusHint{transition:opacity .7s}body.entrada .hud,body.entrada #yo>*:not(#yoFundido),body.entrada #overlay,body.entrada #focusHint,body.entrada #flash{opacity:0!important;pointer-events:none!important}
+/* salida: el letrero se va, las bandas se abren y la última toma se acerca y se funde con el vuelo de las 6 am */
+#loading{transition:opacity 1.2s ease-in .25s}#loading.sale{opacity:0;pointer-events:none}#loading.sale .ld{opacity:0;transform:translateY(14px)}#loading.sale::before{transform:translateY(-100%)}#loading.sale::after{transform:translateY(100%)}.cine{transition:transform 1.5s cubic-bezier(.5,0,.6,1)}#loading.sale .cine{transform:scale(1.14)}
+@media (max-width:520px){.ld .kicker{font-size:11px;letter-spacing:.16em}}
+@media (prefers-reduced-motion:reduce){.cine .grano,.cine .fuga{animation:none}#loading.sale .cine{transform:none}}
+.hud,#yo>*:not(#yoFundido),#overlay,#focusHint{transition:opacity .7s}body.entrada .hud,body.entrada #yo>*:not(#yoFundido),body.entrada #overlay,body.entrada #focusHint,body.entrada #flash{opacity:0!important;pointer-events:none!important}
 #entSalta{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);z-index:6;font:600 15px/1.2 var(--f-cond);letter-spacing:.04em;color:#fff;text-shadow:0 1px 8px #000,0 0 2px #000;pointer-events:none;white-space:nowrap}
 /* las misiones: lista plegable bajo los botones, y el aviso de misión cumplida */
 #misiones{position:absolute;left:12px;top:58px;width:296px;pointer-events:auto;overflow:hidden}#misiones button{background:none;border:0;cursor:pointer;color:inherit}
