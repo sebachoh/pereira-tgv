@@ -38,7 +38,6 @@ export async function initLienzos() {
     const son = (i, ...v) => v.every((x, k) => Math.abs(px[i * 4 + k] - x) <= 1); LIEN.on = son(0, 20, 60, 120, 255) && px[3 * 4 + 3] === 0 && son(12, 200, 30, 90, 255) && son(15, 200, 30, 90, 255);
   } catch (e) { console.warn('Lienzos: el navegador no puede guardarlos comprimidos; quedan enteros en memoria.', e.message); }
   if (!LIEN.on) { for (const w of obreros) w.terminate(); obreros = []; return; }
-  G.renderer.domElement.addEventListener('webglcontextrestored', recupera);
 }
 /* las texturas de lienzo suben volteadas y sin premultiplicar; las tiras ya vienen así del obrero */
 function desempaca(gl) { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); }
@@ -141,7 +140,3 @@ export function pasoLienzos(dt, congela = true) {
 const enObra = [];
 /* antes de saltar a un lugar ya se van abriendo sus dibujos (al pasar el puntero por su botón) */
 export function preveLienzos(x, y, z) { if (!LIEN.on) return; p0.set(x, z, -y); for (const e of LIEN.E) if (e.est === 'quieta' && e.C) { const d = distancia(e, p0), q = toca(e, d, 40); if (q < e.niv) { e.d = d; e.pide = q; e.est = 'cola'; cola.push(e); } } }
-/* la tarjeta perdió todo (portátil que vuelve de dormir, pestaña de un celular): three vuelve a subir lo suyo y aquí se rehace lo guardado */
-async function recupera() { cola.length = enObra.length = 0; for (const e of LIEN.E) { e.caras = null; e.fila = undefined; if (!e.png) continue;
-  const cv = document.createElement('canvas'); cv.width = e.w; cv.height = e.h; const x = cv.getContext('2d'); let y = 0; for (const b of e.png) { const bm = await createImageBitmap(b); x.drawImage(bm, 0, y); y += bm.height; bm.close(); }
-  for (const t of e.T) { t.source.data = cv; t.needsUpdate = true; G.renderer.initTexture(t); } if (!e.siempre) for (const L of caras(e)) { const g = prop(L[0]).__webglTexture; pon(L, copia(L[0], g, e, 0, K)); G.renderer.getContext().deleteTexture(g); } cv.width = cv.height = 1; e.niv = e.siempre ? 0 : K; e.est = 'quieta'; } LIEN.cerca = 0; LIEN.mb = 0; }
