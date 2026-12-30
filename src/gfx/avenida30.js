@@ -30,12 +30,12 @@ import { caraSem } from './semaforos.js';
 import { SUR, BUSS, NOR, BUSN, HS, HN, CEBRAS, SEMAF, ABIERTO, EDIF, FUERA, LOTE } from './avenida30data.js';
 
 export const A30 = { ready: false, listo: false, group: null, bocas: [], tri: 0 };
-const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-const tabla = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return lerp(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; };
+export const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+export const tabla = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return lerp(T[i - 1][1], T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][1]; };
 const ZC = .1, ZA = .25, ZM = .3, HB = 1.8, PASO = 3;   /* sobre el suelo: calzada, andén y separador · medio carril del Megabús */
 
 /* ───────── ejes: puntos cada 3 m, abscisa hacia el oriente y desvío positivo hacia el norte ───────── */
-function hazEje(P0) {
+export function hazEje(P0) {
   let P = P0; for (let q = 0; q < 2; q++) { const o = [P[0]]; for (let k = 0; k < P.length - 1; k++) { const a = P[k], b = P[k + 1]; o.push([lerp(a[0], b[0], .25), lerp(a[1], b[1], .25)], [lerp(a[0], b[0], .75), lerp(a[1], b[1], .75)]); } o.push(P[P.length - 1]); P = o; }
   const c = [0]; for (let k = 1; k < P.length; k++) c.push(c[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]));
   const L = c[c.length - 1], n = Math.round(L / PASO) + 1, paso = L / (n - 1), A = []; for (let i = 0, k = 1; i < n; i++) { const s = i * paso; while (k < c.length - 1 && c[k] < s) k++; const f = (s - c[k - 1]) / (c[k] - c[k - 1] || 1); A.push([lerp(P[k - 1][0], P[k][0], f), lerp(P[k - 1][1], P[k][1], f)]); }
@@ -43,11 +43,12 @@ function hazEje(P0) {
   const at = s => { const f = clamp(s, 0, L) / paso, i = Math.min(n - 2, f | 0), t = f - i, tx = lerp(tg[i][0], tg[i + 1][0], t), ty = lerp(tg[i][1], tg[i + 1][1], t), l = Math.hypot(tx, ty) || 1; return [lerp(A[i][0], A[i + 1][0], t), lerp(A[i][1], A[i + 1][1], t), tx / l, ty / l]; };
   const pt = (s, o) => { const q = at(s); return [q[0] - q[3] * o, q[1] + q[2] * o]; };
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of A) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  let IX = null; { let ok = true; for (let i = 1; i < n; i++) if (A[i][0] <= A[i - 1][0]) { ok = false; break; } if (ok && n > 60) { IX = []; for (let i = 0, k = 0; k <= (x1 - x0) / 10 + 1; k++) { while (i < n - 1 && A[i + 1][0] < x0 + k * 10) i++; IX.push(i); } } }
   /* [abscisa, desvío] de (x, y), o null si queda a más de lim o más allá de las puntas */
-  const st = (x, y, lim, cola) => { if (x < x0 - lim || x > x1 + lim || y < y0 - lim || y > y1 + lim) return null; let bi = 0, bd = 1e18; for (let i = 0; i < n; i += 4) { const dx = x - A[i][0], dy = y - A[i][1], d = dx * dx + dy * dy; if (d < bd) { bd = d; bi = i; } } if (bd > (lim + 8) * (lim + 8)) return null;
+  const st = (x, y, lim, cola) => { if (x < x0 - lim || x > x1 + lim || y < y0 - lim || y > y1 + lim) return null; let bi = 0, bd = 1e18, i0 = 0, i1 = n; if (IX) { const l = lim + 14; i0 = IX[clamp(((x - l - x0) / 10) | 0, 0, IX.length - 1)]; i1 = Math.min(n, IX[clamp(((x + l - x0) / 10 + 1) | 0, 0, IX.length - 1)] + 5); } for (let i = i0; i < i1; i += 4) { const dx = x - A[i][0], dy = y - A[i][1], d = dx * dx + dy * dy; if (d < bd) { bd = d; bi = i; } } if (bd > (lim + 8) * (lim + 8)) return null;
     let rd = lim * lim, rs = null, ro = 0; const e = (cola === undefined ? .5 : cola) / paso; for (let i = Math.max(0, bi - 5); i < Math.min(n - 1, bi + 5); i++) { const a = A[i], b = A[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], u0 = ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy); if ((i === 0 && u0 < -e) || (i === n - 2 && u0 > 1 + e)) continue; const u = clamp(u0, i === 0 ? -e : 0, i === n - 2 ? 1 + e : 1), ex = x - a[0] - dx * u, ey = y - a[1] - dy * u, d2 = ex * ex + ey * ey; if (d2 < rd) { rd = d2; rs = (i + u) * paso; ro = dx * ey - dy * ex > 0 ? Math.sqrt(d2) : -Math.sqrt(d2); } }
     return rs === null ? null : [rs, ro]; };
-  const sx = x => { let b = 0, d = 1e9; for (let i = 0; i < n; i++) { const e = Math.abs(A[i][0] - x); if (e < d) { d = e; b = i; } } return b * paso; };
+  const sx = x => { let b = 0, d = 1e9; for (let i = 0; i < n; i++) { const e = Math.abs(A[i][0] - x); if (e < d) { d = e; b = i; } } const u = b + (x > A[b][0] ? 1 : -1), v = u >= 0 && u < n ? A[u][0] - A[b][0] : 0; return (b + (v && Math.abs(x - A[b][0]) < Math.abs(v) ? (x - A[b][0]) / v * (u - b) : 0)) * paso; };
   return { A, n, L, paso, at, pt, st, sx };
 }
 const AS = hazEje(SUR), BS = hazEje(BUSS), AN = hazEje(NOR), BN = hazEje(BUSN);
@@ -148,7 +149,7 @@ function siembra() {
 
 /* ───────── texturas de los suelos y calcas de la calzada ───────── */
 const rep = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
-function materiales() {
+export function materiales() {
   const R = rnd(3080), M = {}, DS = THREE.DoubleSide, suelo = (map, f, o) => new THREE.MeshStandardMaterial(Object.assign({ map: rep(map), vertexColors: true, roughness: .94, metalness: 0, side: DS, polygonOffset: true, polygonOffsetFactor: -f, polygonOffsetUnits: -2 * f }, o || {}));
   const mota = (c, w, h, n, C, a, b) => { for (let k = 0; k < n; k++) { c.fillStyle = C[(R() * C.length) | 0]; c.fillRect(R() * w, R() * h, a + R() * b, a + R() * b); } }, grieta = (c, w, h, n, col) => { c.strokeStyle = col; c.lineWidth = 1.3; for (let k = 0; k < n; k++) { let x = R() * w, y = R() * h; c.beginPath(); c.moveTo(x, y); for (let i = 0; i < 7; i++) { x += (R() - .5) * 46; y += R() * 40; c.lineTo(x, y); } c.stroke(); } };
   /* asfalto gastado (12 m por vuelta), con huellas de rueda y parches; concreto rayado del carril del Megabús (7,2 m, dos losas) */
@@ -172,7 +173,7 @@ function materiales() {
 const LEJOS = { obj: 1500, calco: 500, pint: 1500, luz: 1500 };
 export function buildAvenida30() {
   if (!A30.listo || A30.ready) return;
-  const M = materiales(), Z = new Map(), R = rnd(1930), g = new THREE.Group(); g.name = 'avenida-30-agosto-sur';
+  const M = A30.M || (A30.M = materiales()), Z = new Map(), R = rnd(1930), g = new THREE.Group(); g.name = 'avenida-30-agosto-sur';
   const bz = (m, x) => { const k = m + '|' + Math.floor((x - 2100) / 290); return Z.get(k) || Z.set(k, new Buf()).get(k); };   /* por material y por tramos de 290 m, para descartar lo que no se ve */
   const GRIS = rgb('#b3b0a6'), AMA = rgb('#e0ac22'), BLA = rgb('#eeeee8'), AZU = rgb('#3f78c4'), NEG = rgb('#26282a'), ACERO = rgb('#8f9396'), VERDE = rgb('#7fae96');
   const at3 = (p, dz) => [p[0], p[1], gz(p[0], p[1]) + dz], lista = [];
@@ -299,6 +300,6 @@ function mobiliario(X) {
   { const s = AS.sx(2666.8), p = AS.pt(s, Mi(AS, s) + 1.3), q = AS.at(s); totem(p, [q[3], -q[2]], 'OLAYA'); } { const v = vano(AS.sx(2137.5)); if (v) { const p = [(v.p[0] + v.q[0]) / 2, (v.p[1] + v.q[1]) / 2], q = AS.at(AS.sx(2137.5)); totem(p, [q[3], -q[2]], 'CENTENARIO CL 27'); } }
   /* tapas de alcantarilla y, de noche, el charco de luz de cada farola */
   for (const [E, x, f] of [[AS, 2712, .3], [AS, 2636, .7], [AS, 2560, .5], [AS, 2440, .3], [AS, 2340, .6], [AS, 2200, .4], [AN, 2520, .4], [AN, 2350, .6], [AN, 2240, .4]]) { const s = E.sx(x), p = E.pt(s, lerp(K(E, s), Dv(E, s), f)), z = gz(p[0], p[1]) + ZC + .012, B = bz('pint', p[0]); for (let k = 0; k < 14; k++) { const a = k / 14 * 6.2832, b = (k + 1) / 14 * 6.2832; B.tri([p[0], p[1], z], [p[0] + Math.cos(a) * .38, p[1] + Math.sin(a) * .38, z], [p[0] + Math.cos(b) * .38, p[1] + Math.sin(b) * .38, z], null, [.2, .2, .2]); } }
-  { const tP = tex(128, 128, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, '#fff'); gr.addColorStop(.35, '#8a8a8a'); gr.addColorStop(1, '#000'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }), mP = new THREE.MeshLambertMaterial({ color: 0x000000, emissive: 0xfff0d2, emissiveMap: tP, emissiveIntensity: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -25 }); mP.userData.night = .32; TRK.nightMats = (TRK.nightMats || []).concat([mP]);
+  { const tP = tex(128, 128, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, '#fff'); gr.addColorStop(.35, '#8a8a8a'); gr.addColorStop(1, '#000'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }), mP = new THREE.MeshLambertMaterial({ color: 0x000000, emissive: 0xfff0d2, emissiveMap: tP, emissiveIntensity: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -25 }); mP.userData.night = .32; A30.charco = mP; TRK.nightMats = (TRK.nightMats || []).concat([mP]);
     const B = new Buf(); for (const [x, y] of luces) { const r = 9, p = (a, b) => [x + a * r, y + b * r, gz(x + a * r, y + b * r) + ZA + .05], n = 4; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = i / n * 2 - 1, b = j / n * 2 - 1, e = 2 / n; B.quad(p(a, b), p(a + e, b), p(a + e, b + e), p(a, b + e), [i / n, j / n, (i + 1) / n, j / n, (i + 1) / n, (j + 1) / n, i / n, (j + 1) / n]); } } const m = B.mesh(mP, false, 9); m.receiveShadow = false; m.name = 'avenida30-luz'; g.add(m); A30.luces = luces.length; }
 }

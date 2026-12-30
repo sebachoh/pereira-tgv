@@ -72,19 +72,21 @@ export function pen(c, e, ppm, ax, ay, hp, below, seed) {
 /* Atlas de fachadas. Cada elemento de Q: p0 y p1 (pie del muro, de izquierda a derecha visto desde fuera), z0 (andén), z1 (coronación),
    paint(pincel, ancho, alto), below (metros pintados bajo el andén), w, h y, si acaso, k (factor de resolución).
    Un solo lienzo SW × SH para todas: se reparten por filas, de la más alta a la más baja; si no caben, se pintan algo más pequeñas. */
-export function atlas(Q, SW, SH) {
+export function atlas(Q, SW, SH) { const G = atlasPorPartes(Q, SW, SH); let r; while (!(r = G.next()).done); return r.value; }
+/* lo mismo, a trozos: cede el paso después de cada fachada, para pintar repartido en varios cuadros */
+export function* atlasPorPartes(Q, SW, SH) {
   let scale = 1;
   const PAD = 6, ord = Q.slice().sort((p, q) => q.h + q.below - p.h - p.below);
   for (let sc = 1; sc > .45; sc *= .94) { let x = PAD, y = PAD, sh = 0, ok = true;
     for (const q of ord) { q.ppm = Math.min(54, 2000 / q.w, 700 / (q.h + q.below)) * sc * (q.k || 1); q.wp = Math.max(8, Math.ceil(q.w * q.ppm)); q.hp = Math.max(8, Math.ceil((q.h + q.below) * q.ppm)); if (x + q.wp + PAD > SW) { x = PAD; y += sh + PAD; sh = 0; } q.ax = x; q.ay = y; x += q.wp + PAD; sh = Math.max(sh, q.hp); if (y + sh + PAD > SH) { ok = false; break; } }
     if (ok) { scale = sc; break; } }
   const cv = document.createElement('canvas'), ev = document.createElement('canvas'); cv.width = SW; cv.height = SH; ev.width = SW / 2; ev.height = SH / 2; const c = cv.getContext('2d'), e = ev.getContext('2d'); c.fillStyle = '#6a6a6a'; c.fillRect(0, 0, SW, SH); e.fillStyle = '#000'; e.fillRect(0, 0, SW / 2, SH / 2);
-  Q.forEach((q, i) => {
+  for (let i = 0; i < Q.length; i++) { const q = Q[i];
     c.save(); c.beginPath(); c.rect(q.ax, q.ay, q.wp, q.hp); c.clip(); e.save(); e.beginPath(); e.rect(q.ax / 2, q.ay / 2, q.wp / 2, q.hp / 2); e.clip();
     q.paint(pen(c, e, q.ppm, q.ax, q.ay, q.hp, q.below, 1000 + i * 77), q.w, q.h); c.restore(); e.restore();
     /* el borde se repite hacia fuera, para que al alejarse no se cuele el color del vecino */
-    c.drawImage(cv, q.ax, q.ay, 1, q.hp, q.ax - 3, q.ay, 3, q.hp); c.drawImage(cv, q.ax + q.wp - 1, q.ay, 1, q.hp, q.ax + q.wp, q.ay, 3, q.hp); c.drawImage(cv, q.ax - 3, q.ay, q.wp + 6, 1, q.ax - 3, q.ay - 3, q.wp + 6, 3); c.drawImage(cv, q.ax - 3, q.ay + q.hp - 1, q.wp + 6, 1, q.ax - 3, q.ay + q.hp, q.wp + 6, 3);
-  });
+    c.drawImage(cv, q.ax, q.ay, 1, q.hp, q.ax - 3, q.ay, 3, q.hp); c.drawImage(cv, q.ax + q.wp - 1, q.ay, 1, q.hp, q.ax + q.wp, q.ay, 3, q.hp); c.drawImage(cv, q.ax - 3, q.ay, q.wp + 6, 1, q.ax - 3, q.ay - 3, q.wp + 6, 3); c.drawImage(cv, q.ax - 3, q.ay + q.hp - 1, q.wp + 6, 1, q.ax - 3, q.ay + q.hp, q.wp + 6, 3); yield;
+  }
   /* de noche la luz no tapa lo pintado: se multiplica por el propio dibujo aclarado, y así se siguen viendo estantes, carros y parales */
   { const tv = document.createElement('canvas'); tv.width = SW / 2; tv.height = SH / 2; const t = tv.getContext('2d'); t.drawImage(cv, 0, 0, SW / 2, SH / 2); t.fillStyle = 'rgba(255,255,255,.42)'; t.fillRect(0, 0, SW / 2, SH / 2);
     e.globalCompositeOperation = 'multiply'; e.drawImage(tv, 0, 0); e.globalCompositeOperation = 'source-over'; }
