@@ -29,7 +29,7 @@ export function buscaCarro() {
 }
 function sube(c, de) {
   const m = modelo(c.k), h = de === 'quieto' ? Math.atan2(c.dx, c.dy) : c.h;
-  A = { k: c.k, col: c.col, taxi: c.taxi, pla: c.pla, L: m.L, W: m.W, H: m.H, eje: m.wf - m.wr, x: c.x, y: c.y, z: c.z, h, v: 0, vl: 0, giro: 0, vz: 0, aire: 0, pend: c.pend || 0, lado: c.lado || 0, m: new THREE.Matrix4(), parado: 0, freno: 1, gas: 0, n: nombre(c), id: c.id || 0 };
+  A = { k: c.k, col: c.col, taxi: c.taxi, pla: c.pla, L: m.L, W: m.W, H: m.H, eje: m.wf - m.wr, x: c.x, y: c.y, z: c.z, h, v: 0, vl: 0, giro: 0, vz: 0, aire: 0, edad: 0, pend: c.pend || 0, lado: c.lado || 0, m: new THREE.Matrix4(), parado: 0, freno: 1, gas: 0, n: nombre(c), id: c.id || 0 };
   if (de === 'quieto') quitar([c]); else quitaAuto(c); TRA.mio = A; coloca(A);
   if (de === 'trafico') echa(A); entra = .42; YO.modo = 'carro'; YO.v = YO.vx = YO.vy = YO.vz = 0; YO.aire = false; YO.lado = 0; YO.cam.n = 0; YO.cam.quieta = 9; Snd.puerta(); D.rotulos(true, sube.dicho ? 0 : 14); sube.dicho = 1;
   YO.ax = YO.x; YO.ay = YO.y;
@@ -54,7 +54,7 @@ const ruedas = [[1, 1], [1, -1], [-1, 1], [-1, -1]], Z4 = [0, 0, 0, 0];
 const volante = () => { const m = D.mando(), a = YO.palanca; return Math.abs(a.x) + Math.abs(a.y) > .01 ? { x: Math.sign(m.x) * Math.max(0, Math.abs(m.x) - .12) / .88, y: Math.abs(m.y) < .2 ? 0 : m.y } : { x: Math.sign(m.x), y: Math.sign(m.y) }; };
 export function pasoCarro(dt) {
   if (!A) { YO.modo = 'pie'; return; } const hx0 = Math.sin(A.h), hy0 = Math.cos(A.h); prep = preparaCol(A.x + hx0 * A.v * .75, A.y + hy0 * A.v * .75, 6, 42, 0); recoge(A.x, A.y, 9);
-  if (entra > 0) entra -= dt; const m = entra > 0 ? { x: 0, y: 0 } : volante(), mano = entra <= 0 && D.keys.has('Space') || A.manoT > 0; if (A.manoT > 0) A.manoT -= dt;
+  A.edad += dt; if (entra > 0) entra -= dt; const m = entra > 0 ? { x: 0, y: 0 } : volante(), mano = entra <= 0 && D.keys.has('Space') || A.manoT > 0; if (A.manoT > 0) A.manoT -= dt;
   /* motor y frenos */
   let v = A.v; A.gas += ((m.y > .05 && v > -.3 ? m.y : 0) - A.gas) * (1 - Math.exp(-dt * 6)); const tope = VMAX * (.9 + .1 * modelo(A.k).L / 4.2); let fren = 0;
   if (m.y > .05) { if (v < -.3) { v = Math.min(0, v + 9 * dt); fren = 1; } else v += 5.4 * m.y * Math.max(0, 1 - Math.pow(Math.max(0, v) / tope, 1.6)) * dt; } else if (m.y < -.05) { if (v > .3) { v = Math.max(0, v + 10 * m.y * dt); fren = 1; } else v = Math.max(-ATRAS, v + 4 * m.y * dt); }
@@ -93,7 +93,7 @@ export const cierraCarro = () => { if (A) bajaCarro(true); Snd.motor(0, 0, false
 /* ───────── cámara ───────── */
 export function miraCarro(dt, pos, tgt, up, cam) {
   const C = YO.cam, k = D.keys; if (!A) return 58; const dist = DIST[C.n % 3], prim = dist === 0, r = dt * 1.7; C.quieta += dt; if (k.has('KeyQ')) { C.yaw -= r; C.quieta = 0; } if (k.has('KeyX')) { C.yaw += r; C.quieta = 0; }
-  if (C.quieta > .9 && (Math.abs(A.v) > .8 || prim)) { const atras = A.v < -1.2 && !prim ? Math.PI : 0, e = 1 - Math.exp(-dt * (prim ? 14 : 3.1)); C.yaw += angDiff(A.h + atras, C.yaw) * e; C.pitch += ((prim ? A.pend * .8 - .03 : -.17 + A.pend * .6) - C.pitch) * e; }
+  if (C.quieta > .9 && (Math.abs(A.v) > .8 || prim || A.edad < 1.5)) { const atras = A.v < -1.2 && !prim ? Math.PI : 0, e = 1 - Math.exp(-dt * (prim ? 14 : 3.1)); C.yaw += angDiff(A.h + atras, C.yaw) * e; C.pitch += ((prim ? A.pend * .8 - .03 : -.17 + A.pend * .6) - C.pitch) * e; }
   C.pitch = clamp(C.pitch, -1.2, .5); const cp = Math.cos(C.pitch), fx = Math.sin(C.yaw) * cp, fy = Math.cos(C.yaw) * cp, fz = Math.sin(C.pitch); let x = A.x, y = A.y, z = A.z + 1.35;
   if (prim) { const a = .55; x += Math.sin(A.h) * a; y += Math.cos(A.h) * a; z = A.z + A.H * .5 + .62 + Math.sin(A.pend) * a; C.d = 0; }
   else { const d = Math.max(2.4, Math.min(dist, D.tope(x, y, z, -fx, -fy, -fz, dist + .4) - .3)); C.d = d < C.d ? lerp(C.d, d, 1 - Math.exp(-dt * 20)) : lerp(C.d, d, 1 - Math.exp(-dt * 3.5)); if (dt === 0) C.d = d; }
