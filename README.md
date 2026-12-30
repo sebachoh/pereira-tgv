@@ -50,7 +50,7 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 | `Mayús` | Correr |
 | `Espacio` | Saltar (sentado en el tren parado: salir ya) |
 | Ratón | Mirar (un clic en la vista lo captura; `Esc` lo suelta) |
-| `E` | Subir y bajar: del TGV, del ascensor y de las cabinas del MegaCable · robar el carro que se tenga al lado |
+| `E` | Subir o bajar del TGV, del ascensor y de las cabinas del MegaCable, pedir un helado en La Lucerna o robar el carro que se tenga al lado |
 | `C` | Cámara: cerca, lejos, en primera persona; en el tren, por dentro o por fuera |
 | `T` | Acelerar el viaje ×4, en el tren y en la cabina |
 | `R` | Volver al Parque Olaya |
@@ -59,6 +59,7 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 - **TGV.** Espera en el andén mientras uno ande cerca; se sube por cualquier puerta (marcas amarillas). Si no está, desde el andén se le llama. En cada estación se puede bajar o seguir.
 - **MegaCable.** En Olaya Herrera, Terminal, UTP y Las Brisas (marcas verdes) un ascensor sube al andén. Las cabinas entran despacio, se aborda la que uno quiera y en cada estación se elige entre bajarse o seguir.
 - **Carros.** Unos cuarenta circulan por las calles de alrededor. Si uno se les para al frente, frenan (y pitan); entonces `E` baja al conductor y el carro es de uno. También se pueden robar los parqueados.
+- **La Lucerna.** En el centro de Pereira, sigue la calle 19 desde la Plaza de Bolívar hacia la carrera 6.ª. A mano derecha, a media cuadra, busca el letrero dorado. Sube los cuatro escalones y sigue derecho entre las vitrinas hasta la heladería del fondo. Pulsa `E` o toca «Pedir un helado». El personaje lleva el cucurucho de mora y coco en la mano derecha al salir a la calle. Con `C` puedes verlo en primera persona. Al salir de Mundo Libre se termina el pedido.
 - En el celular hay palanca y botones.
 
 | Tecla | Qué hace al volante |
@@ -216,6 +217,7 @@ src/
   gfx/lago.js         Parque El Lago Uribe Uribe (Pereira, carreras 7.ª y 8.ª, calles 24 y 25): estanque redondo de 47,5 m con fondo pintado, surtidores y palmas en materas, calzada en rampa entre muros hasta la plazoleta hundida del centro, seto, pérgolas en arco, prados con bordillo, pabellón, quiosco, caseta, busto y faroles; la manzana y sus calles, a nivel
   gfx/lagodata.js     estanque, calzada, plazoleta, pérgolas, bordillos y construcciones del IGAC 1:1.000, y prados y árboles con especie de OpenStreetMap; lo escribe tools/lago.py
   gfx/plazabolivar.js Marco de la Plaza de Bolívar (Pereira): Banco de Caldas, Banco Popular, Torre Bolívar, Hotel Soratama, Centro Financiero, Alcaldía, Santiago Londoño, San Simón, Lotería, Braulio Londoño, los bajos y torres de la carrera 8.ª, la calle 20 y la torre de ladrillo de la esquina noroccidental
+  gfx/lucerna.js      La Lucerna de la calle 19, su entrada, vitrinas, heladería, comedor y puntos para la misión
   gfx/plazabolivardata.js  contornos, linderos y cotas de esos edificios (IGAC 1:1.000, OpenStreetMap y foto aérea); lo escribe tools/plazabolivar.py
   gfx/catedralmzl.js  Catedral Basílica de Manizales y Plaza de Bolívar: explanada con las calles en rampa y la plaza hundida entre sus gradas, el templo (naves en cruz, cuatro torres, aguja central, atrio), la plaza (gradería con sus murales, piso de franjas, Bolívar Cóndor, astas, Adán y Eva) y los vecinos de los cuatro costados (Gobernación, Licorera, costado occidental y manzana oriental)
   gfx/bosque.js       Bosque Popular El Prado (Manizales): relieve alisado y terrazas, vías, senderos, piscinas, canchas, patinódromo, circuito, motocrós, BMX, kartódromo, portería, locomotora n.º 6, juegos, pista infantil de tránsito, arbolado y los barrios de alrededor
@@ -231,6 +233,7 @@ src/
   libre/mundolibre.js Mundo Libre: andar, saltar, cámara, subir y bajar del TGV y del Megacable, radar y avisos
   libre/trafico.js    los carros que circulan: red de calles, carriles, cruces por turnos, paso a nivel, y frenar ante la persona
   libre/conducir.js   robar un carro y manejarlo: motor, dirección, ruedas sobre el piso, choques, cámara y el conductor que huye
+  libre/helado.js     pedido en La Lucerna, cucurucho y postura de mano y brazo al llevarlo
   libre/persona.js    el personaje (assets/yo.glb) y la mezcla de sus movimientos al compás de los pies
   libre/colision.js   choques y suelo a partir de la misma geometría que se dibuja, en baldosas de 64 m preparadas por ratos
   gfx/megadata.js     trazado del Megacable tomado de OpenStreetMap
@@ -746,6 +749,12 @@ No existe una malla 3D fotorrealista de Pereira como la de Apple Maps en París 
   - *El sismo de 2026.* La calle se modela como en marzo de 2024. El sismo del 10 de agosto de 2026 dañó varios de estos edificios y algunos se están demoliendo; eso no se refleja.
   - *Estimado.* Las casas que no salen de frente en las vistas (la altura es la del IGAC; la fachada, de un surtido), los edificios que faltaban en el mapa y su fondo, las medidas de vanos y balcones, los colores, y el sitio exacto de casetas, árboles, carros y motos. Los murales son una versión sencilla, no una copia.
   - *Lo que pesa.* Unos 48.000 triángulos, sin imágenes que descargar. En las mismas cuatro vistas y la misma máquina, entre 11 y 27 llamadas de dibujo más que antes por cuadro y del orden de 1 % más de triángulos.
+- **La Lucerna (calle 19 #6-43, Pereira).** En «Ver», «La Lucerna · Calle 19» encuadra el frente. Mundo Libre sigue empezando en el Parque Olaya Herrera.
+  - *Ubicación.* La sede del centro está entre las carreras 7.ª y 6.ª, en el costado oriental. El [punto de OpenStreetMap](https://www.openstreetmap.org/node/4416932491), los linderos del mapa y el frente entre los metros 609 y 622 del eje de `calle19data.js` (cartografía del IGAC) sitúan el local. Se acorta la fachada vecina y se retira la caja del mapa antes de hacer la calle.
+  - *Visto.* En Street View de marzo de 2024 y en la [foto de la sede](https://www.lucerna.com.co/wp-content/uploads/sede-centro-pereira-2027.webp) se ven la fachada azul grisácea y crema, los balcones, la rejilla negra con cuadros dorados, las letras y las gradas. En la panorámica de septiembre de 2023 se ven las vitrinas a ambos lados, los dulces a la derecha y el mostrador al fondo. Las [fotos de Lucerna](https://www.lucerna.com.co/nosotros/) y las del salón en Google Maps muestran mesas redondas, baldosas con rombos, lámparas tejidas y vegetación. La casa anuncia [cucuruchos con cubierta de mora y coco](https://www.lucerna.com.co/martes-de-cucurulovers-la-promo-mas-dulce-de-gelateria-lucerna/).
+  - *Estimado.* El ancho útil de la puerta, el fondo del local, la posición y altura de los muebles, los pisos altos, la luz y los productos de las vitrinas. Las dos bolas de helado, el papel del cono y las láminas de la pared son interpretaciones para el juego. No se cargan fotografías.
+  - *En el motor.* Siete mallas fijas con límites de distancia por detalle. El cucurucho es una malla reutilizable ligada al hueso de la mano. Se restaura la animación del brazo antes de cada mezcla. Los adornos, avisos y luces llevan `userData.sinChoque`. Los escalones, los muebles y las paredes usan las colisiones de Mundo Libre.
+  - *Para la misión «comer en La Lucerna».* Al terminar `buildLucerna()`, `W.sitioLucerna.puesto` contiene `{ x, y, z, h }` en el centro de la silla, con la cota del piso y el asiento 45 cm más arriba. `sale` es `[x, y, z, h]` en el paso libre a su derecha. `llega` es `[x, y, h]` en el andén frente a las gradas. El rumbo está en radianes desde el norte hacia el oriente. La misión puede usar estos puntos independientemente del pedido de helado.
 - **Carrera 4.ª, Coliseo Menor y Alianza Francesa (Pereira).** Once cuadras del Centro, 1,04 km de la calle 13 a la 24, donde empalma con el Hospital San Jorge. `gfx/carrera4.js` rehace la calzada, los andenes y las fachadas con el motor de las otras calles. En «Ver» son «Carrera 4», «Coliseo Menor» y «Alianza Francesa».
   - *Medido.* El eje y los cruces, de OpenStreetMap; las cotas de cubierta de 208 frentes y la planta del coliseo, de la cartografía 1:1.000 del IGAC (`tools/carrera4.py` → `src/gfx/carrera4data.js`).
   - *Visto.* Cincuenta y cuatro vistas de Street View. De ahí salen unas cien fachadas, el coliseo (cubierta de lámina roja, costillas de concreto, gradas y jardinera) y la Alianza Francesa, que queda en la calle 21, a unos metros de la carrera, con sus rejas de forja, las banderas y el letrero.

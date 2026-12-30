@@ -16,6 +16,7 @@ import { Snd } from '../ui/sound.js';
 import { COL, preparaCol, recoge, piso, empuja, empujaCaja, techo, rayo, rayoCaja } from './colision.js';
 import { TRA, autosCerca } from './trafico.js';
 import { preparaCarro, buscaCarro, pasoCarro, miraCarro, teclaCarro, movimientoSueltos, cierraCarro } from './conducir.js';
+import { ofreceHelado, sueltaPostura, llevaHelado, manoEnPrimeraPersona } from './helado.js';
 import { PER, cargaPersona, animaPersona, ponPersona } from './persona.js';
 
 const NACE = { x: 2806, y: 2944, h: .3 }, ANDA = 1.75, CORRE = 6, SALTO = 4.7, GRAV = 10.8, R = .3, ALTO = 1.8, SUBE = .48, PH = .62;
@@ -37,6 +38,7 @@ export async function entraYo() {
 }
 export function saleYo() {
   if (!YO.on) return; cierraCarro(); YO.modo = 'pie'; TRA.peaton = null; YO.on = false; YO.accion = null; document.body.classList.remove('yo'); if (document.pointerLockElement) document.exitPointerLock(); PER.group.visible = false; marcas.visible = false; fundido = null; $('#yoFundido').classList.remove('on'); YO.espera = false; YO.palanca.x = YO.palanca.y = 0; D.setWarp(1);
+  sueltaPostura(true);
   G.camera.near = .7; G.camera.updateProjectionMatrix();
 }
 function nace() { YO.modo = 'pie'; pon(NACE.x, NACE.y, null, NACE.h); YO.cam.yaw = NACE.h; YO.cam.pitch = -.1; D.vista('yo'); }
@@ -83,13 +85,16 @@ function aPie(dt) {
   const vr = dt > 0 ? Math.hypot(YO.x - x0, YO.y - y0) / dt : 0; YO.v += (Math.min(vr, 7) - YO.v) * (1 - Math.exp(-dt * 12)); if (vr < Math.hypot(YO.vx, YO.vy) * .5 && !YO.aire) { YO.vx *= .8; YO.vy *= .8; } YO.ocio = YO.v < .05 && !YO.aire ? YO.ocio + dt : 0;
   YO.zv += (YO.z - YO.zv) * (YO.aire ? 1 : 1 - Math.exp(-dt * 16)); if (Math.abs(YO.zv - YO.z) > .7) YO.zv = YO.z;
   anima(dt, YO.v); if (!fundido) busca();
+  if (!fundido && !YO.accion && !info) info = ofreceHelado(YO, PER, accion, D.flash) || '';
   /* el tren espera en el andén mientras se ande cerca */
   if (S.atStation && S.auto && Math.hypot(poses[4].cx - YO.x, poses[4].cy - YO.y) < 380) S.wait = Math.max(S.wait, 8);
 }
 function anima(dt, v) {
   let x = YO.x, y = YO.y, z = YO.zv; if (desde) { desde.t += dt / .45; if (desde.t >= 1) desde = null; else { const f = desde.t * desde.t * (3 - 2 * desde.t); x = lerp(desde.x, x, f); y = lerp(desde.y, y, f); z = lerp(desde.z, z, f); } }
   ponPersona(x, y, z, YO.h, YO.lado); PER.mancha.visible = !YO.aire && YO.modo === 'pie'; YO.dx = x; YO.dy = y; YO.dz = z;
+  sueltaPostura();
   animaPersona(dt, { v, aire: YO.aire || pideSalto >= 0, salto: pideSalto >= 0 ? pideSalto + .04 : YO.aire && YO.salto >= 0 ? YO.salto + .04 : -1, caida: YO.caida, tierra: YO.tierra, golpe: YO.golpe, ocio: YO.ocio, sentado: YO.modo === 'cabina' });
+  llevaHelado(YO, PER);
 }
 /* lo que se mueve también estorba: los coches del tren y las cabinas dentro de la estación */
 function moviles(p) {
@@ -168,6 +173,7 @@ export function miraYo(dt, pos, tgt, up, cam) {
   C.d = d < C.d ? lerp(C.d, d, 1 - Math.exp(-dt * 30)) : lerp(C.d, d, 1 - Math.exp(-dt * 5)); if (dt === 0 || fundido) C.d = d; if (prim) C.d = 0; else if (C.d > d + .4) C.d = d;
   let X = x - fx * C.d, Y = y - fy * C.d, Zc = z - fz * C.d; const g = gzDraw(X, Y); if (!prim && YO.z > gzDraw(YO.x, YO.y) - 1) Zc = Math.max(Zc, g + .28);
   PER.group.visible = !prim || cab; if (PER.group.visible && !cab && C.d < .55) PER.group.visible = false; if (prim && PER.cabeza) PER.cabeza.scale.setScalar(.001); else if (PER.cabeza) PER.cabeza.scale.setScalar(1);
+  if (prim && !cab && manoEnPrimeraPersona()) PER.group.visible = true;
   pos.set(X, Zc, -Y); tgt.set(X + fx * 20, Zc + fz * 20, -(Y + fy * 20)); up.set(0, 1, 0); cam.x = X; cam.y = Y; cam.z = Zc; cam.yaw = C.yaw;
   C.fov += ((prim ? 68 : 58) + clamp((YO.v - 3) * 2.2, 0, 7) - C.fov) * (1 - Math.exp(-dt * 5)); const c = G.camera, nr = prim || cab ? .12 : .35; if (c.near !== nr) { c.near = nr; c.updateProjectionMatrix(); } return C.fov;
 }
