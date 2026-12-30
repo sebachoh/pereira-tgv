@@ -115,6 +115,12 @@ function estorbos(x, y) {
   cruza(0, 0, 0); for (const p of PN) if (p.g.a < .8 && Math.abs(p.x - x) < 400 && Math.abs(p.y - y) < 400) OB.push({ c: p, x: p.x, y: p.y, z: suelo(p.x, p.y), fx: Math.sin(p.h), fy: Math.cos(p.h), ml: 12, ma: 3.4, v: 0, tren: true });
 }
 
+/* luz que ve quien entra al nudo N con rumbo h. W.semaforos: [{ x, y, r, accesos: [{ h, estado }] }], h es el rumbo de quien entra; si no hay, se turnan */
+function semaforo(N, h) {
+  const S = W.semaforos; if (!S || !S.length) return null; if (N.semN !== S.length) { N.semN = S.length; N.sem = null; let b = 1e9; for (const s of S) { const d = Math.hypot(s.x - N.x, s.y - N.y); if (d < Math.max(8, (s.r || 0) + 2) && d < b) { b = d; N.sem = s; } } }
+  if (!N.sem) return null; let e = null, g = .8; for (const a of N.sem.accesos) { const q = Math.abs(angDiff(a.h, h)); if (q < g) { g = q; e = a.estado; } } return e;
+}
+
 /* ───────── conducir ───────── */
 const qa = {}, qb = {};
 function maneja(c, dt, cam) {
@@ -131,7 +137,8 @@ function maneja(c, dt, cam) {
   /* curvas y cruces: cuánto gira la ruta más adelante */
   let dl = c.e.L - c.s, u = c; punto(c.e, c.d, c.e.L, 0, qa);
   for (let k = 0; k < c.ruta.length && dl < max; k++) { const r = c.ruta[k], N = finDe(u.e, u.d); punto(u.e, u.d, u.e.L, 0, qa); punto(r.e, r.d, 0, 0, qb); const g = Math.abs(angDiff(Math.atan2(qb.tx, qb.ty), Math.atan2(qa.tx, qa.ty))), vt = g > 1.1 ? 3.4 : g > .6 ? 4.6 : g > .28 ? 7 : 99; vm = Math.min(vm, Math.sqrt(vt * vt + 2 * 2.2 * Math.max(0, dl - 3)));
-    if (N.L.length > 2) { const raya = dl - N.hw - 1.6 - Ld;   /* un cruce: pasa uno a la vez; los demás esperan antes de la bocacalle */
+    if (N.L.length > 2) { const raya = dl - N.hw - 1.6 - Ld, luz = raya > -1.5 && raya < hasta + 6 ? semaforo(N, Math.atan2(qa.tx, qa.ty)) : null;
+      if (luz === 'rojo' || (luz === 'ambar' && raya > c.v * c.v / (2 * FRENO))) { vm = Math.min(vm, Math.sqrt(2 * FRENO * Math.max(0, raya))); c.luz = .3; if (c.nudo === N && raya > .5) { if (N.pasa === c) N.pasa = null; c.nudo = null; } break; }   /* un cruce: pasa uno a la vez; los demás esperan antes de la bocacalle */
       if (c.nudo !== N && raya < hasta) { const p = N.pasa; if (!p || (p !== c && (TRA.autos.indexOf(p) < 0 || (p.e === u.e && p.d === u.d) || p.quieto > 5)) || p === c) { if (raya > -2 || !p) { if (!c.nudo || k === 0) { if (c.nudo && c.nudo !== N && c.nudo.pasa === c) c.nudo.pasa = null; N.pasa = c; c.nudo = N; } } } if (c.nudo !== N && raya > -3) vm = Math.min(vm, Math.sqrt(2 * FRENO * Math.max(0, raya))); } }
     dl += r.e.L; u = r; }
   if (c.nudo && Math.hypot(c.x - c.nudo.x, c.y - c.nudo.y) > c.nudo.hw + Ld + 1.5 && c.s < c.e.L * .5 + 9 && finDe(c.e, c.d) !== c.nudo) { if (c.nudo.pasa === c) c.nudo.pasa = null; c.nudo = null; }
@@ -145,7 +152,7 @@ function maneja(c, dt, cam) {
   if (c.golpe > 0) { c.golpe -= dt; vm = 0; }
   /* acelerar, frenar */
   const v0 = c.v; if (vm > c.v) c.v = Math.min(vm, c.v + dt * 2.3 * (1 - c.v / 26)); else c.v = Math.max(vm, c.v - dt * Math.max(fr, c.v - vm > 3 ? 5 : 0)); if (c.v < .05 && vm < .3) c.v = 0; c.freno += ((c.v < v0 - .001 || c.v < .1 ? 1 : 0) - c.freno) * (1 - Math.exp(-dt * 9));
-  c.quieto = c.v < .25 ? c.quieto + dt : 0; c.ante = quien && (quien.gente || quien.mio) ? (c.ante || 0) + dt : 0;
+  if (c.luz > 0) c.luz -= dt; c.quieto = c.v < .25 && !(c.luz > 0) ? c.quieto + dt : 0; c.ante = quien && (quien.gente || quien.mio) ? (c.ante || 0) + dt : 0;
   if (c.ante > 2.2 && c.quieto > 1 && c.pito <= 0 && TRA.pito) { c.pito = 3 + Math.random() * 5; TRA.pito(c); }
   /* un nudo ciego de carros se deshace dejando que uno pase */
   if (c.paso > 0) c.paso -= dt; else if (c.quieto > 11 && quien && quien.c.e && !quien.mio && c.id < quien.c.id) c.paso = 3.5; if (c.tapado && c.quieto > 9) { c.tapado = false; c.oq = c.o0; c.mira = 5; }
@@ -188,8 +195,8 @@ function haceLuces() {
 const mh = new THREE.Matrix4();
 function alumbra() {
   const n = G.night, on = n > .05; luces.visible = on; luces.haz.visible = on && !!TRA.mio; if (!on) return; const P = luces.geometry.attributes.position.array, C = luces.geometry.attributes.color.array; let k = 0;
-  const uno = c => { if (k >= NL * 4) return; const E = c.m.elements, l = c.L / 2 + .06, w = c.W * .36, r = .35 + .65 * (c.freno || 0); for (const [a, b, h, R, V, B] of [[l, w, .68, 1, .93, .78], [l, -w, .68, 1, .93, .78], [-l, w, .86, r, .05, .03], [-l, -w, .86, r, .05, .03]]) { P[k * 3] = E[0] * a + E[4] * h + E[8] * b + E[12]; P[k * 3 + 1] = E[1] * a + E[5] * h + E[9] * b + E[13]; P[k * 3 + 2] = E[2] * a + E[6] * h + E[10] * b + E[14]; C[k * 3] = R; C[k * 3 + 1] = V; C[k * 3 + 2] = B; k++; } };
+  const uno = c => { if (k >= NL * 4) return; const E = c.m.elements, l = c.L / 2 + .06, w = c.W * .36, r = .35 + .65 * (c.freno || 0); for (const [a, b, h, R, V, B] of [...(c.capo ? [] : [[l, w, .68, 1, .93, .78], [l, -w, .68, 1, .93, .78]]), [-l, w, .86, r, .05, .03], [-l, -w, .86, r, .05, .03]]) { P[k * 3] = E[0] * a + E[4] * h + E[8] * b + E[12]; P[k * 3 + 1] = E[1] * a + E[5] * h + E[9] * b + E[13]; P[k * 3 + 2] = E[2] * a + E[6] * h + E[10] * b + E[14]; C[k * 3] = R; C[k * 3 + 1] = V; C[k * 3 + 2] = B; k++; } };
   if (TRA.mio) uno(TRA.mio); for (const c of TRA.autos) uno(c); luces.geometry.setDrawRange(0, k); luces.geometry.attributes.position.needsUpdate = luces.geometry.attributes.color.needsUpdate = true; luces.material.opacity = Math.min(1, n * 1.05);
-  if (TRA.mio) { mh.makeScale(19, 1, 9); mh.elements[12] = TRA.mio.L / 2 + 7.5; mh.elements[13] = .16; luces.haz.matrix.multiplyMatrices(TRA.mio.m, mh); luces.haz.material.opacity = n * .5; }
+  if (TRA.mio) { mh.makeScale(19, 1, 9); mh.elements[12] = TRA.mio.L / 2 + 7.5; mh.elements[13] = .16; luces.haz.matrix.multiplyMatrices(TRA.mio.m, mh); luces.haz.material.opacity = n * .32; }
 }
 TRA.red = { NUDO, REJA, muestrea, punto }; void CELL; void hash2;

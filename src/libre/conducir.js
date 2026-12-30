@@ -99,7 +99,7 @@ export function miraCarro(dt, pos, tgt, up, cam) {
   else { const d = Math.max(2.4, Math.min(dist, D.tope(x, y, z, -fx, -fy, -fz, dist + .4) - .3)); C.d = d < C.d ? lerp(C.d, d, 1 - Math.exp(-dt * 20)) : lerp(C.d, d, 1 - Math.exp(-dt * 3.5)); if (dt === 0) C.d = d; }
   if (entra > 0 && YO.ax !== undefined) { const f = clamp(entra / .42, 0, 1); x = lerp(x, YO.ax, f * f); y = lerp(y, YO.ay, f * f); }
   const s = sacude * .09; let X = x - fx * C.d + (Math.random() - .5) * s, Y = y - fy * C.d + (Math.random() - .5) * s, Z = z - fz * C.d + (Math.random() - .5) * s; if (!prim) { const g = gzDraw(X, Y); if (A.z > gzDraw(A.x, A.y) - 1) Z = Math.max(Z, g + .35); }
-  PER.group.visible = false; pos.set(X, Z, -Y); tgt.set(X + fx * 20, Z + fz * 20, -(Y + fy * 20)); up.set(0, 1, 0); cam.x = X; cam.y = Y; cam.z = Z; cam.yaw = C.yaw;
+  PER.group.visible = false; A.capo = prim; pos.set(X, Z, -Y); tgt.set(X + fx * 20, Z + fz * 20, -(Y + fy * 20)); up.set(0, 1, 0); cam.x = X; cam.y = Y; cam.z = Z; cam.yaw = C.yaw;
   C.fov += ((prim ? 70 : 58) + clamp(Math.abs(A.v) * .5, 0, 15) - C.fov) * (1 - Math.exp(-dt * 4)); const c = G.camera, nr = prim ? .2 : .35; if (c.near !== nr) { c.near = nr; c.updateProjectionMatrix(); } return C.fov;
 }
 
