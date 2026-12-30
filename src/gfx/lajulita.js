@@ -23,6 +23,7 @@ import { poner } from './carros.js';
 import { arbol } from './arboles.js';
 import { tinte as C } from './plazasol.js';
 import { materiales } from './circunvalar.js';
+import { TRK } from './trackgfx.js';
 import { LJ as D } from './lajulitadata.js';
 
 export const LJU = { ready: false, listo: false, group: null, tri: 0, casas: 0, arboles: 0, carros: 0, ocultos: 0 };
@@ -48,7 +49,7 @@ class Eje {
 const AV = new Eje(D.av), CX = new Eje(D.cx);
 /* rasantes. El puente de la avenida va recto entre sus estribos; la conexión sube de la glorieta al paso inferior y de ahí a Álamos */
 const GLO = [3799.8, 2109.4], ZG = 1415.2, RI = 7.2, RE = 15.4;
-const sPB = AV.st(3731.7, 2027.1, 9)[0], sPE = AV.st(3733.4, 1984.4, 9)[0], sX = CX.st(...AV.pt((sPB + sPE) / 2, 0), 40)[0], sV0 = CX.st(3694, 2000.8, 9)[0], sV1 = CX.st(3563, 1944, 9)[0], sJ0 = CX.st(3679, 1997, 9)[0], sJ1 = CX.st(3586.4, 1951.8, 9)[0];
+const sPB = AV.st(3731.7, 2027.1, 9)[0], sPE = AV.st(3733.4, 1984.4, 9)[0] + 6, sX = CX.st(...AV.pt((sPB + sPE) / 2, 0), 40)[0], sV0 = CX.st(3694, 2000.8, 9)[0], sV1 = CX.st(3563, 1944, 9)[0], sJ0 = CX.st(3679, 1997, 9)[0], sJ1 = CX.st(3586.4, 1951.8, 9)[0];
 const zp = tabla([[0, 1415.7], ...D.perfil.slice(1)]), zAV = s => (s > sPB && s < sPE ? lerp(zp(sPB), zp(sPE), (s - sPB) / (sPE - sPB)) : (zp(s - 7) + 2 * zp(s) + zp(s + 7)) / 4);
 const ZX = zAV((sPB + sPE) / 2) - 6.6, zcx = tabla([[0, 1416], [30, 1417], [sX - 14, ZX], [sX + 14, ZX + .4], [sJ1, 1430.2], [CX.L, 1436.8]]), zCX = s => (zcx(s - 9) + 2 * zcx(s) + zcx(s + 9)) / 4;
 /* secciones: medio ancho de la avenida; bordes de la conexión (izquierda: andén; derecha: bordillo, cicloruta y andén) */
@@ -115,7 +116,7 @@ export function prepLaJulita() {
 const BLA = C('#ecece6'), AMA = C('#e3b21c'), GRIS = C('#cfcdc5'), LOSA = C('#c9c5ba'), PAVI = C('#b5b2a8'), ADO = C('#8f918f');
 export function buildLaJulita() {
   if (!LJU.listo || LJU.ready) return;
-  const O = new Obra('la-julita'), M = materiales(), R = rnd(9127), Ba = O.buf(M.asf, false, 2), Bn = O.buf(M.con, false, 2), Bv = O.buf(M.pas, false, 2), Bp = O.buf(M.pint, false, 3), amarillo = new THREE.MeshStandardMaterial({ color: 0xe0a31b, roughness: .6 }), Bc = O.buf(M.negro, false);
+  const O = new Obra('la-julita'), M = materiales(), R = rnd(9127), Ba = O.buf(M.asf, false, 2), Bn = O.buf(M.con, false, 2), Bv = O.buf(M.pas, false, 2), Bp = O.buf(M.pint, false, 3), amarillo = new THREE.MeshStandardMaterial({ color: 0xe0a31b, roughness: .6 }), Bc = O.buf(M.negro, false), LUCES = [];
   const pon = (p, h, e, dz) => { arbol(p[0], p[1], h, e, { z: suelo(p[0], p[1]) + (dz || 0) }); LJU.arboles++; };
   const carro = (p, d, z) => { poner(p, d, z, { taxi: R() < .18 }); LJU.carros++; };
   /* una franja entre los desvíos o0 < o1 del eje E; z(s, x, y): cota de su plano */
@@ -145,7 +146,7 @@ export function buildLaJulita() {
   for (const [s, o] of [[30, -9], [46, 13], [70, 14]]) { const p = AV.pt(s, o); if (!fuera(p, 5)) pon(p, 12 + R() * 2, 'saman'); }
   /* postes de la red con sus cables y luminaria de brazo (alternan madera y concreto) */
   { const F = []; for (let s = 16, k = 0; s < SA1; s += 31, k++) { if (s > sPB - 1 && s < sPE + 1) s = sPE + 3; const o = s > sEnt - 24 ? HA + 2.3 : HA + .5, p = AV.pt(s, o), q = AV.at(s), n = [-q[3], q[2]], z = suelo(p[0], p[1]) + ZA; cyl(O.parts, p, z - .4, .16, .11, 9.6, k % 2 ? M.mad : O.M.hormigon, 8);
-      beam(O.parts, [p[0] - n[0] * .9, p[1] - n[1] * .9, z + 8.7], [p[0] + n[0] * .9, p[1] + n[1] * .9, z + 8.7], .1, .1, M.mad); beam(O.parts, [p[0], p[1], z + 7], [p[0] - n[0] * 1.9, p[1] - n[1] * 1.9, z + 7.5], .06, .06, M.galv); box(O.parts, [p[0] - n[0] * 2.1, p[1] - n[1] * 2.1], z + 7.42, .3, .62, .12, [-q[3], q[2]], O.M.luz); F.push([p, z + 8.8, n]); if (k === 6) cyl(O.parts, [p[0] + n[0] * .4, p[1] + n[1] * .4], z + 6.6, .3, .3, .95, M.galv, 10); }
+      beam(O.parts, [p[0] - n[0] * .9, p[1] - n[1] * .9, z + 8.7], [p[0] + n[0] * .9, p[1] + n[1] * .9, z + 8.7], .1, .1, M.mad); beam(O.parts, [p[0], p[1], z + 7], [p[0] - n[0] * 1.9, p[1] - n[1] * 1.9, z + 7.5], .06, .06, M.galv); box(O.parts, [p[0] - n[0] * 2.1, p[1] - n[1] * 2.1], z + 7.42, .3, .62, .12, [-q[3], q[2]], O.M.luz); LUCES.push([p[0] - n[0] * 3.4, p[1] - n[1] * 3.4, 10, AV, TA]); F.push([p, z + 8.8, n]); if (k === 6) cyl(O.parts, [p[0] + n[0] * .4, p[1] + n[1] * .4], z + 6.6, .3, .3, .95, M.galv, 10); }
     for (let i = 1; i < F.length; i++) for (const o of [-.8, -.3, .3, .8]) { const a = F[i - 1], b = F[i], v = (t, dz) => [lerp(a[0][0] + a[2][0] * o, b[0][0] + b[2][0] * o, t), lerp(a[0][1] + a[2][1] * o, b[0][1] + b[2][1] * o, t), lerp(a[1], b[1], t) - Math.sin(Math.PI * t) * .6 + dz]; for (let k = 0; k < 5; k++) Bc.quad(v(k / 5, 0), v((k + 1) / 5, 0), v((k + 1) / 5, .03), v(k / 5, .03)); } }
 
   /* 3. tableros: losa, vigas, baranda amarilla sobre bordillo y pilas donde el suelo queda lejos */
@@ -179,6 +180,8 @@ export function buildLaJulita() {
   for (let s = 18; s < SX1 - 6; s += 42) { const z = (u, o) => { const p = CX.pt(u, o); return [p[0], p[1], zf(ZC + .02)(u, p[0], p[1])]; }; Bp.quad(z(s, -5.25), z(s, -5.35), z(s + 1.2, -5.35), z(s + 1.2, -5.25), null, BLA); Bp.tri(z(s + 1.2, -4.95), z(s + 1.2, -5.65), z(s + 2.1, -5.3), null, BLA); }
   for (let s = 12; s < SX1; s += 29) { const o = CIZ + (s > sV0 ? -.1 : .5), p = CX.pt(s, o), q = CX.at(s), n = [q[3], -q[2]], z = zf(s > sV0 ? .5 : 0)(s, p[0], p[1]); cyl(O.parts, p, z, .1, .06, 9.2, M.galv, 8); cyl(O.parts, p, z + .5, .108, .108, .5, amarillo, 8); beam(O.parts, [p[0], p[1], z + 9.1], [p[0] + n[0] * 2.2, p[1] + n[1] * 2.2, z + 9.7], .06, .06, M.galv); box(O.parts, [p[0] + n[0] * 2.4, p[1] + n[1] * 2.4], z + 9.62, .7, .3, .1, n, O.M.luz); }
 
+  for (let s = 12; s < SX1; s += 29) { const p = CX.pt(s, 1); LUCES.push([p[0], p[1], 11, CX, TX]); }
+
   /* 5. la glorieta de la calle 9 */
   { const c = GLO, anillo = (B, r0, r1, z0, z1, col, t) => { for (let i = 0; i < 48; i++) { const a = i / 48 * 6.28319, b = (i + 1) / 48 * 6.28319, q = (r, f, z) => { const x = c[0] + Math.cos(f) * r, y = c[1] + Math.sin(f) * r; return [x, y, suelo(x, y) + z]; }, A = q(r0, a, z0), D1 = q(r1, a, z1), C1 = q(r1, b, z1), B1 = q(r0, b, z0); B.quad(A, D1, C1, B1, [A[0] / t, A[1] / t, D1[0] / t, D1[1] / t, C1[0] / t, C1[1] / t, B1[0] / t, B1[1] / t], col); } };
     for (const P of PLACAS) O.losa(P, null, ZC - .012, O.S.asf, 6, null, 3); anillo(Ba, RI, RI + 4, ZC, ZC, BLA, 12); anillo(Ba, RI + 4, RE, ZC, ZC - .02, BLA, 12);
@@ -193,7 +196,7 @@ export function buildLaJulita() {
     const cebra = (p, d, w) => { for (let o = -w / 2; o < w / 2 - .3; o += 1) { const q = (u, v) => { const x = p[0] + d[0] * u - d[1] * v, y = p[1] + d[1] * u + d[0] * v; return [x, y, suelo(x, y) + ZC + .02]; }; Bp.quad(q(-1.6, o), q(-1.6, o + .5) && q(1.6, o), q(1.6, o + .5), q(-1.6, o + .5), null, BLA); } };
     { const q = AV.at(5); cebra([q[0], q[1]], [q[2], q[3]], 7); const u = CX.at(5); cebra([u[0], u[1]], [u[2], u[3]], 7); cebra([3843, 2154.4], [.8, .6], 10); }
     for (const [x, y] of [[3787, 2129.5], [3781, 2133], [3798.5, 2134.6], [3807, 2139.6], [3816, 2146.4], [3825, 2152.8]]) pon([x, y], 6.4 + R() * 1.2, 'real');
-    for (const [x, y] of [[3782.5, 2121.5], [3818.5, 2117.5], [3818.2, 2098.5], [3787.5, 2091.8]]) { const d = Math.hypot(GLO[0] - x, GLO[1] - y), n = [(GLO[0] - x) / d, (GLO[1] - y) / d], z = suelo(x, y); cyl(O.parts, [x, y], z - .3, .1, .06, 9.3, M.galv, 8); beam(O.parts, [x, y, z + 8.9], [x + n[0] * 2.2, y + n[1] * 2.2, z + 9.5], .06, .06, M.galv); box(O.parts, [x + n[0] * 2.4, y + n[1] * 2.4], z + 9.42, .7, .3, .1, n, O.M.luz); }
+    for (const [x, y] of [[3782.5, 2121.5], [3818.5, 2117.5], [3818.2, 2098.5], [3787.5, 2091.8]]) { const d = Math.hypot(GLO[0] - x, GLO[1] - y), n = [(GLO[0] - x) / d, (GLO[1] - y) / d], z = suelo(x, y); cyl(O.parts, [x, y], z - .3, .1, .06, 9.3, M.galv, 8); beam(O.parts, [x, y, z + 8.9], [x + n[0] * 2.2, y + n[1] * 2.2, z + 9.5], .06, .06, M.galv); box(O.parts, [x + n[0] * 2.4, y + n[1] * 2.4], z + 9.42, .7, .3, .1, n, O.M.luz); LUCES.push([x + n[0] * 4, y + n[1] * 4, 12]); }
     carro([3789.5, 2106], [-.25, 1], suelo(3789.5, 2106) + ZC); carro([3811, 2101], [.35, -1], suelo(3811, 2101) + ZC); carro([3823, 2138.4], [-.75, -.66], suelo(3823, 2138.4) + ZC); }
 
   /* 6. frente a la estación: parqueadero destapado tras cerca de listones, garita de ladrillo con su valla y carros en diagonal */
@@ -219,8 +222,14 @@ export function buildLaJulita() {
   for (const [P, e, d] of BOSQUES) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
     for (let x = x0; x < x1; x += d) for (let y = y0; y < y1; y += d) { const p = [x + R() * d * .8, y + R() * d * .8]; if (!dentro(p[0], p[1], P) || enMia(p[0], p[1], 3) || LOTES.some(L => dentro(p[0], p[1], L)) || W.roads.some(r => !r.P.covered && Math.abs(r.P[0] - p[0]) < 200 && cerca(r, p, 2)) || !O_libre(p)) continue; const k = R(); pon(p, (e === 'guadua' ? 9 : 7) + R() * 5, k < .68 ? e : k < .84 ? 'ficus' : k < .93 ? 'yarumo' : 'mango'); } }
   consultorios(O, M);
-  barrio(O, M, R, pon, carro, listones);
+  barrio(O, M, R, pon, carro, listones); charcos(O, LUCES);
   const g = O.fin(); G.scene.add(g); LJU.group = g; LJU.tri = O.tri; LJU.AV = AV; LJU.CX = CX; LJU.zCX = zCX; LJU.zAV = zAV; LJU.ready = true;
+}
+/* de noche: el charco de luz de cada farola, tendido sobre la vía (que va en pendiente) o sobre el tablero */
+function charcos(O, L) {
+  const mt = new THREE.MeshLambertMaterial({ color: 0x000000, emissive: 0xffe2b0, emissiveIntensity: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, emissiveMap: tex(128, 128, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); g.addColorStop(0, '#fff'); g.addColorStop(.35, '#8a8a8a'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, w, h); }) }), P = [], U = [], I = [], N = 8; mt.userData.night = .34;
+  for (const [x0, y0, r, E, T] of L) { const o = P.length / 3; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = x0 + (i / N * 2 - 1) * r, y = y0 + (j / N * 2 - 1) * r, q = E && E.st(x, y, 16); P.push(x, (q ? T.f(0)(q[0], x, y) : suelo(x, y)) + .42, -y); U.push(i / N, j / N); if (i < N && j < N) { const a = o + j * (N + 1) + i; I.push(a, a + 1, a + N + 2, a, a + N + 2, a + N + 1); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mt); m.renderOrder = 9; m.castShadow = m.receiveShadow = false; O.extra.push(m); TRK.nightMats = (TRK.nightMats || []).concat([mt]);
 }
 const cerca = (r, p, m) => { const Q = r.P; for (let k = 1; k < Q.length / 2; k++) if (dlinea(p[0], p[1], [[Q[k * 2 - 2], Q[k * 2 - 1]], [Q[k * 2], Q[k * 2 + 1]]]) < r.hw + m) return true; return false; };
 /* la torre de consultorios de la glorieta: franjas blancas y amarillo pálido entre ventanas corridas (Street View de 2026) */
