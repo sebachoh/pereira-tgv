@@ -44,10 +44,13 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 | Ratón | Mirar (un clic en la vista lo captura; `Esc` lo suelta) |
 | `E` | Subir y bajar: del TGV, del ascensor y de las cabinas del MegaCable, del Megabús; y lo que pida cada sitio (una arepa en el Cardal, un helado en La Lucerna); o robar el carro o la moto que se tenga al lado |
 | `L` | Abrir o cerrar la lista de misiones |
+| `O` | Configuraciones: cambiar la ropa |
 | `C` | Cámara: cerca, lejos, en primera persona |
 | `T` | Acelerar el viaje en la cabina y en el Megabús |
 | `R` | Volver al Parque Olaya |
 | `V` | Pasar a Libre |
+
+**Ropa.** La tuerca de arriba (o la tecla `O`) abre Configuraciones, donde se cambia la prenda superior: la chaqueta de siempre o la camiseta de local 2026 del Deportivo Pereira. La cámara se pone delante para ver cómo queda, y la elección se guarda en el navegador. La camiseta sigue a la oficial en los bastones, el cuello, los puños y el escudo, y no lleva marcas ni patrocinadores.
 
 **Escalar.** Al saltar contra un muro, un andén alto o una terraza de hasta unos tres metros, la persona se agarra del borde. Si es bajo, lo pasa de una vez. Si es alto, queda colgada: `W` o `Espacio` sube, `A` y `D` la mueven de lado y `S` la suelta. Los bordes se buscan en la geometría que se ve, así que sirven en toda la ciudad; no se agarra si arriba no cabe o si hay una reja de por medio.
 
@@ -288,6 +291,7 @@ src/
   libre/jinete.js     la postura de quien va en moto: manos a los puños y pies a los estribos
   gfx/motos.js        las cuatro motos, sus motoristas y el casco
   libre/persona.js    el personaje (assets/yo.glb) y la mezcla de sus movimientos al compás de los pies
+  libre/ropa.js       la tuerca de Configuraciones y el cambio de ropa (assets/camiseta-pereira.glb, hecha con tools/persona/camiseta.py)
   libre/colision.js   choques y suelo a partir de la misma geometría que se dibuja, en baldosas de 64 m preparadas por ratos
   gfx/megadata.js     trazado del Megacable tomado de OpenStreetMap
   gfx/interior.js     sala alta de segunda clase del TGV M (la cámara «pasajero»), con su luz, sus sombras y el cristal de la ventanilla
