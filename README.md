@@ -57,7 +57,7 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 | `V` | Salir |
 
 - **TGV.** Espera en el andén mientras uno ande cerca; se sube por cualquier puerta (marcas amarillas). Si no está, desde el andén se le llama. En cada estación se puede bajar o seguir.
-- **MegaCable.** En Olaya Herrera, Terminal, UTP y Las Brisas (marcas verdes) un ascensor sube al andén. Las cabinas entran despacio, se aborda la que uno quiera y en cada estación se elige entre bajarse o seguir.
+- **MegaCable.** En Olaya Herrera, Terminal, UTP y Las Brisas (marcas verdes) un ascensor sube al andén. Las cabinas entran despacio, se aborda la que uno quiera y en cada estación se elige entre bajarse o seguir. Dentro de la cabina, los botones ×1, ×2 y ×4 (o la tecla `T`) aceleran el viaje; al llegar a una estación vuelve solo al paso normal y al salir recupera el ritmo elegido. En Olaya Herrera también se puede subir andando por la escalera.
 - En el celular hay palanca y botones.
 
 Un clic en el perfil de la línea (abajo) lleva el tren a ese punto; los botones «Ir a» lo dejan en cada estación.
@@ -217,6 +217,9 @@ src/
   gfx/isletas.js      Glorieta de la carrera 6.ª bajo el viaducto: isleta central con sardinel alto, prado, palmas y tierra seca bajo el tablero; triángulo de prado de la calle 11 y revestimiento ante el estribo
   gfx/pintadas.js     El pincel de las fachadas pintadas a mano (en metros) y el lienzo que las reúne; lo usan avenida.js, encuentro.js, ccvictoria.js, exito.js y egoya.js
   gfx/megacable.js    Megacable: estaciones por fuera y por dentro (andén, ascensor), torres, cable y cabinas con su horario: despacio en las estaciones, media vuelta en los extremos
+  gfx/megacabina.js   La cabina: hexágono verde de diez puestos, puertas, rejillas, topes, bancas, brazo curvo y pinza (versión de cerca y de lejos)
+  gfx/megapilona.js   Las pilonas: dado, fuste de tramos embridados, escalera de gato, cruceta, trenes de poleas y pasarelas
+  gfx/estacionolaya.js Estación Parque Olaya Herrera: caja blanca sobre columnas, cubierta acanalada, polea roja, escalera y andén
   libre/mundolibre.js Mundo Libre: andar, saltar, cámara, subir y bajar del TGV y del Megacable, radar y avisos
   libre/persona.js    el personaje (assets/yo.glb) y la mezcla de sus movimientos al compás de los pies
   libre/colision.js   choques y suelo a partir de la misma geometría que se dibuja, en baldosas de 64 m preparadas por ratos
@@ -295,7 +298,9 @@ Están modelados a mano y sustituyen al volumen genérico que el mapa trae en su
 - **Plaza de Bolívar**, con sus mangos, y el **Bolívar Desnudo** de Arenas Betancourt (una silueta en bronce, no un retrato fiel de la escultura).
 - **Viaducto César Gaviria Trujillo**, con sus dos pilonos en Y invertida.
 - Los demás **monumentos** que trae el mapa (La Rebeca en su fuente, El Gran Hombre, la Bailarina, A los Fundadores…) tienen pedestal y una figura de bronce genérica; alrededor de todos ellos no se siembran árboles.
-- **Megacable**: las cuatro estaciones (Olaya Herrera, Terminal, UTP y Las Brisas), 18 torres y unas 60 cabinas que circulan a 5 m/s. El trazado es el de OpenStreetMap; la altura de las torres se calcula para que el cable libre el suelo y los techos, y los colores de las cabinas son aproximados.
+- **Megacable**: las cuatro estaciones (Olaya Herrera, Terminal, UTP y Las Brisas), 19 pilonas y 70 cabinas que circulan a 5 m/s. El trazado es el de OpenStreetMap; la altura de las pilonas se calcula para que el cable libre el suelo y los techos.
+  - *Visto en Street View (febrero de 2026 en el Parque Olaya; marzo y abril de 2024 en la avenida Belalcázar y el Terminal).* Cabina verde entera, de perfil hexagonal, con puertas de dos hojas, rejilla negra arriba, topes negros y parachoques metálico; brazo gris oscuro curvo. Pilonas de fuste redondo por tramos con bridas, gris abajo y casi blanco arriba en las altas, escalera de gato, plataforma, trenes de poleas y pasarelas de reja. Estación Olaya: caja blanca de láminas sobre columnas de concreto, ventana corta, cubierta acanalada en diagonal, polea motriz roja, machón grueso de base ocre y escalera recta bajo el cuerpo oriental.
+  - *Ajustado o supuesto.* La primera pilona, junto al andén, no está en OpenStreetMap y se añadió; el arranque de la línea se movió unos 7 m para que coincida con el eje de la cubierta. Las alturas son estimadas a ojo en las fotos. El interior del andén, la fachada norte, la posición del ascensor y los asientos no se vieron y son una interpretación.
 
 ## Pereira real
 
