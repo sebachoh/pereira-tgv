@@ -20,6 +20,7 @@ import { accionHiper } from '../gfx/carrefour.js';
 import { ofreceHelado, sueltaPostura, llevaHelado, manoEnPrimeraPersona, conHelado } from './helado.js';
 import { pega, pasoGolpe, limpiaGolpe, posaGolpe, pasoHelados, brazosALaVista } from './golpe.js';
 import { PER, cargaPersona, animaPersona, ponPersona } from './persona.js';
+import { preparaRopa, viste } from './ropa.js';
 import { ESC, intenta, pasoEscala, posaEscala, limpiaEscala, mezclaEscala } from './escalar.js';
 import { MB, preparaBus, pasoBus, ritmoBus, accionBus, chocaBus, dejaBus, paradas } from './megabus.js';
 import { preparaMisiones, pasoMisiones, accionMision, sitioDe, hecha, recoge as recogeMesa, destino as destinoMision, puntos, abre, MISION } from './misiones.js';
@@ -29,7 +30,7 @@ const CAMS = { pie: [3.3, 5.4, 0], cabina: [4.6, 9, 0], bus: [20, 13, 0], silla:
 export const YO = { on: false, modo: 'pie', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, v: 0, h: 0, aire: false, salto: -1, caida: 0, tierra: 9, golpe: 0, ocio: 0, zv: 0, lado: 0, cam: { yaw: 0, pitch: -.1, d: 3.3, n: 0, quieta: 9, fov: 60 }, c: -1, ritmo: 1, calma: -1, extra: 0, espera: false, accion: null, palanca: { x: 0, y: 0 }, listo: false, foco: { x: 0, y: 0, z: 0 } };
 const oc = {}, P = {}, pt = { x: 0, y: 0, z: 0 }, v3 = new THREE.Vector3(); let D = null, fundido = null, prep = 0, pideSalto = -1, desde = null, parada = null, info = '', ayudaDe = null, marcas = null, cargando = false, saluda = 0;
 
-export function preparaYo(deps) { D = deps; interfaz(); preparaMisiones(API, YO, $('#yo')); preparaCarro({ YO, pon, accion, info: t => { info = t; }, flash: t => D.flash(t), rotulos, mando, keys: D.keys, tope }); }
+export function preparaYo(deps) { D = deps; interfaz(); preparaMisiones(API, YO, $('#yo')); preparaCarro({ YO, pon, accion, info: t => { info = t; }, flash: t => D.flash(t), rotulos, mando, keys: D.keys, tope }); preparaRopa(deps, YO); }
 
 /* lo que usan las misiones y el Megabús (misiones.js, megabus.js). YO.otro = { paso(dt), tecla(c) } es lo que manda cuando la persona va en algo suyo */
 const API = { pasa: (f, ya) => pasa(() => { if (YO.modo === 'carro') cierraCarro(); f(); }, ya), pon: (...a) => pon(...a), accion: (...a) => accion(...a), info: t => { info = t; }, flash: m => D.flash(m), foco: () => D.foco(), oscuro: () => !!fundido, cable: () => CABLE.est,
@@ -43,7 +44,7 @@ export const relojCable = reloj;
 export async function entraYo() {
   if (YO.on || cargando) return; cargando = true; const desdeCam = D.camara(); D.flash('Cargando el personaje…');
   try { await cargaPersona(new URL('../../assets/yo.glb', import.meta.url).href); } catch (e) { cargando = false; console.error(e); D.flash('No se pudo cargar el personaje; revisa la conexión y vuelve a intentarlo'); return; }
-  PER.pisada = v => Snd.paso(v); cargando = false; if (!marcas) { haceMarcas(); COL.pasos.push(...EST.pasos); preparaBus(API, YO); }
+  await viste(); PER.pisada = v => Snd.paso(v); cargando = false; if (!marcas) { haceMarcas(); COL.pasos.push(...EST.pasos); preparaBus(API, YO); }
   YO.on = true; YO.modo = 'pie'; YO.ritmo = 1; YO.cam.n = 0; document.body.classList.add('yo'); D.setWarp(1); S.auto = true; PER.group.visible = true; marcas.visible = true; D.vista('yo'); saluda = 0;
   /* con la cámara suelta se aparece en el piso, justo debajo de ella; desde el tren, en el Parque Olaya */
   if (desdeCam) pasa(() => { YO.modo = 'pie'; const q = desdeCam; pon(q.x, q.y, null, q.h); YO.sitios = alrededor(q.x, q.y, q.h, 30); YO.cam.yaw = q.h; YO.cam.pitch = -.1; D.vista('yo'); }, true);

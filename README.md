@@ -45,10 +45,13 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 | Clic, `F` | Con las manos vacías, un puño; con el helado de La Lucerna en la mano, lanzarlo hacia donde se mira. El botón derecho pega siempre. En el celular, el botón «Pegar» o «Lanzar» |
 | `E` | Subir y bajar: del TGV, del ascensor y de las cabinas del MegaCable, del Megabús; y lo que pida cada sitio (una arepa en el Cardal, un helado en La Lucerna); o robar el carro o la moto que se tenga al lado |
 | `L` | Abrir o cerrar la lista de misiones |
+| `O` | Configuraciones: cambiar la ropa |
 | `C` | Cámara: cerca, lejos, en primera persona |
 | `T` | Acelerar el viaje en la cabina y en el Megabús |
 | `R` | Volver al Parque Olaya |
 | `V` | Pasar a Libre |
+
+**Ropa.** La tuerca de arriba (o la tecla `O`) abre Configuraciones, donde se cambia la prenda superior: la chaqueta de siempre o la camiseta de local 2026 del Deportivo Pereira. La cámara se pone delante para ver cómo queda, y la elección se guarda en el navegador. La camiseta sigue a la oficial en los bastones, el cuello, los puños y el escudo, y no lleva marcas ni patrocinadores.
 
 **Escalar.** Al saltar contra un muro, un andén alto o una terraza de hasta unos tres metros, la persona se agarra del borde. Si es bajo, lo pasa de una vez. Si es alto, queda colgada: `W` o `Espacio` sube, `A` y `D` la mueven de lado y `S` la suelta. Los bordes se buscan en la geometría que se ve, así que sirven en toda la ciudad; no se agarra si arriba no cabe o si hay una reja de por medio.
 
@@ -155,6 +158,7 @@ src/
   gfx/carrera4.js     Carrera 4.ª del Centro, de la calle 13 a la 24, con el mismo motor; levanta el Coliseo Menor y la Alianza Francesa (carrera4casas.js: fachadas; carrera4data.js: eje, cruces y alturas, de tools/carrera4.py).
   gfx/carrera9lucy.js Carrera 9.ª del Centro detrás del Lucy Tejada, de la calle 15 a la 18, con el mismo motor (carrera9lucycasas.js: fachadas); su suelo se acomoda después del del centro cultural.
   gfx/carrera10.js    Carrera 10 entre las calles 25 y 14 (1,03 km), con el mismo motor: casas y comercios de la 25 a la 17, carril «SOLO BUS» con topes, buses del Megabús, farolas de doble brazo, muros de grafitis y, de la 17 a la 14, calzada ancha, edificio de concreto y muros de murales; corrige la loma falsa de la calle 20. carrera10data.js son sus datos (de tools/carrera10.py).
+  gfx/carreras78.js   Lo común a los tramos de las carreras 7.ª y 8.ª; cada tramo va en su archivo (c78t1.js: del Viaducto a la calle 14) y carreras78todas.js los reúne. carreras78data.js son los ejes (de tools/carreras78.py).
   gfx/bloques.js      Lo común a los conjuntos que se levantan edificio por edificio desde su planta: lienzos de fachada por estilo (con su mapa de luces), cubiertas, cobertizos, quioscos, senderos, losas sobre el relieve, carros, la máscara que deja el monte fuera de lo construido y las terrazas a nivel.
   gfx/utp.js          Campus de la Universidad Tecnológica de Pereira (tabla de edificios, canchas, pista, parqueaderos, Guaducto, planetario, plaza, esculturas, tótems); utpdata.js son sus datos (de tools/utp.py).
   gfx/milan.js        Barrio Milán de Dosquebradas: Torre Santa María de Milán, Reservas de Milán, Terrazas de Milán y las manzanas de casas; milandata.js son sus datos (de tools/milan.py). El lote de Plaza del Sol, que cae dentro del lindero del barrio, se lo deja a plazasol.js.
@@ -289,6 +293,7 @@ src/
   libre/jinete.js     la postura de quien va en moto: manos a los puños y pies a los estribos
   gfx/motos.js        las cuatro motos, sus motoristas y el casco
   libre/persona.js    el personaje (assets/yo.glb) y la mezcla de sus movimientos al compás de los pies
+  libre/ropa.js       la tuerca de Configuraciones y el cambio de ropa (assets/camiseta-pereira.glb, hecha con tools/persona/camiseta.py)
   libre/colision.js   choques y suelo a partir de la misma geometría que se dibuja, en baldosas de 64 m preparadas por ratos
   gfx/megadata.js     trazado del Megacable tomado de OpenStreetMap
   gfx/interior.js     sala alta de segunda clase del TGV M (la cámara «pasajero»), con su luz, sus sombras y el cristal de la ventanilla
@@ -479,6 +484,10 @@ No existe una malla 3D fotorrealista de Pereira como la de Apple Maps en París 
   - *Ganchos nuevos.* `props.js` admite `P.sinPoste(x, y)` (como `sinFarola`) y `city.js` admite `P.sinAndenSeg(x0, y0, x1, y1)`: el andén genérico se corta por tramos de hasta 10 m y `sinAnden` solo mira un extremo, así que el de las bocacalles se colaba sobre la calzada nueva.
   - *Comprobado* en Chrome de día y de noche, a ras de calle en las cinco cuadras y por los dos costados, desde el aire sobre las esquinas y sobre el Centro Vida, sin errores en la consola. 33.300 triángulos en 10 mallas; a ras de calle el cuadro va igual con el grupo y sin él (52 frente a 51 c/s).
   - *Aproximaciones.* La asignación casa por casa es aproximada: las fotos son oblicuas, los lotes del mapa a veces juntan dos casas (dos se parten en dos fachadas) o no traen alguna, y lo no visto es inventado en el carácter de la cuadra. El relieve es la malla de 30 m: la hondonada de la calle 5 es real, pero las fachadas van a plomo sobre una calle pendiente y algún zócalo queda algo enterrado o en el aire. Los andenes de las calles transversales tienen el ancho fijo de siempre. No se representa a ninguna persona de las fotos.
+- **Las carreras 7.ª y 8.ª, del Viaducto a la calle 14 (tramo 1).** Eran calles genéricas entre cajas. `gfx/c78t1.js` levanta las casas, comercios, carriles, andenes y ventas de la calle, una por una, con el motor de `calle.js`; en «Ver» son «Carrera 7 · del Viaducto a La Libertad» y «Carrera 8 · del Viaducto a La Libertad».
+  - *Medido.* Ejes y cruces de OpenStreetMap; plantas de los edificios del mapa; el corrimiento de cada calzada se ajustó a sus paramentos.
+  - *Visto en Street View.* Orden de las fachadas, colores, pisos, balcones, avisos, sentido, rayas, flechas y los semáforos de la 7.ª con 13 y 14 y de la 8.ª con 13.
+  - *Estimado.* Alturas en metros, anchos menores de cada local, posición exacta de postes y ventas, motos y carros parqueados, y los avisos que no se leían (quedan sin nombre).
 - **La carrera 10, de la calle 25 a la 14.** Once cuadras del centro (1,03 km), en un solo sentido hacia el oriente: comercio y casas de la 25 a la 17, y después el Lucy Tejada, la plaza Ciudad Victoria y el Éxito, que ya tenían su módulo. El mapa la traía como una calle genérica entre bloques de catálogo. `gfx/carrera10.js` la levanta con el motor de `calle.js`; en «Ver» es «Pereira · Carrera 10».
   - *Medido.* El eje y los cruces salen de OpenStreetMap, corridos 1,55 m al norte para centrarlos entre los paramentos de la cartografía 1:1.000 del IGAC (`tools/carrera10.py` → `src/gfx/carrera10data.js`, 52 medidas): de pared a pared hay 10,8 m de mediana. Las plantas de los edificios son las del mapa.
   - *Visto en Street View (marzo y abril de 2024; de la calle 17 a la 14, marzo de 2026).* El orden de las casas, sus pisos, colores y puertas; el carril del Megabús al norte, de la calle 24 en adelante, con su línea blanca y sus topes negros y amarillos; las cebras azules y blancas de las calles 20, 19 y 18; las farolas pardas de doble brazo; los muros de grafitis; el edificio de concreto entre las calles 16 y 15 y los muros de murales entre la 15 y la 14.
