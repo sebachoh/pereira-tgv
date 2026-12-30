@@ -2,11 +2,14 @@
    Las teselas se piden en vivo alrededor del tren, con la clave que el usuario pega en la página, y se copian en dos mosaicos:
    uno fino (zoom 19, 30 cm por píxel, ~1,2 km de lado) y otro amplio (zoom 17, 1,2 m por píxel, ~4,9 km). Cada mosaico es toroidal:
    la tesela (x, y) vive siempre en la casilla (x mod n, y mod n), de modo que al avanzar solo se cargan las que entran.
+   Hoy está apagada y sin botón (ACTIVA): los materiales se quedan como estaban y no se reserva memoria para los mosaicos. Para volver a
+   usarla, ACTIVA = true y llamar desde main.js a initOrtho(), setOrtho() y, en cada cuadro, updateOrtho().
    Los materiales la muestrean por posición en el mundo; nada se guarda en disco. */
 import * as THREE from 'three';
 import { M } from '../world.js';
 import { G } from './scene.js';
 
+const ACTIVA = false;
 const TS = 256, CFG = [{ z: 19, n: 16 }, { z: 17, n: 16 }];
 const BOX = [-300, -300, 7300, 4400];   /* solo Pereira (metros del mapa) */
 const Y0 = 2800, TOPE = 15000, mod = (a, n) => ((a % n) + n) % n;
@@ -34,6 +37,7 @@ vec4 orthoAt(vec2 w) {
    cerca: [r0, r1] en metros desde el punto de interés: dentro de r0 la foto no se pone y entra poco a poco hasta r1 (así las
    cubiertas de alrededor del tren son tejados modelados y la foto queda para lo lejano). */
 export function orthoPatch(mat, modo, k, det, cerca) {
+  if (!ACTIVA) return;
   const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey();
   mat.onBeforeCompile = (sh, r) => {
     prev.call(mat, sh, r); Object.assign(sh.uniforms, ORTHO.uni);

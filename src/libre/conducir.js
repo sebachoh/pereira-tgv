@@ -34,7 +34,7 @@ function sube(c, de) {
   const m = mod(c), h = de === 'quieto' ? Math.atan2(c.dx, c.dy) : c.h;
   A = { moto: !!c.moto, casco: c.casco, ropa: c.ropa, lean: 0, k: c.k, col: c.col, taxi: c.taxi, pla: c.pla, L: m.L, W: m.W, H: m.H, eje: m.wf - m.wr, r: m.r, rod: c.rod || 0, vira: c.vira || 0, x: c.x, y: c.y, z: c.z, h, v: 0, vl: 0, giro: 0, vz: 0, aire: 0, edad: 0, pend: c.pend || 0, lado: c.lado || 0, m: new THREE.Matrix4(), parado: 0, freno: 1, gas: 0, n: nombre(c), id: c.id || 0 };
   if (de === 'quieto') quitar([c]); else quitaAuto(c); TRA.mio = A; coloca(A);
-  if (de === 'trafico') echa(A); entra = .42; YO.modo = 'carro'; YO.v = YO.vx = YO.vy = YO.vz = 0; YO.aire = false; YO.lado = 0; YO.cam.n = 0; YO.cam.quieta = 9; Snd.puerta(); D.rotulos(A.moto ? 'moto' : 'carro', sube[A.moto ? 'dm' : 'dc'] ? 0 : 14); sube[A.moto ? 'dm' : 'dc'] = 1;
+  if (de === 'trafico') echa(A); entra = .42; YO.modo = 'carro'; YO.v = YO.vx = YO.vy = YO.vz = 0; YO.aire = false; YO.lado = 0; YO.cam.n = 0; YO.cam.quieta = 9; Snd.puerta(); D.rotulos(A.moto ? 'moto' : 'carro');
   YO.ax = YO.x; YO.ay = YO.y;
 }
 /* punto junto a la puerta: lado 1 izquierda, −1 derecha; av metros hacia delante del centro */

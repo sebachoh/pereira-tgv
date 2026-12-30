@@ -25,7 +25,7 @@ import { preparaMisiones, pasoMisiones, accionMision, sitioDe, hecha, recoge as 
 const NACE = { x: 2806, y: 2944, h: .3 }, ANDA = 1.75, CORRE = 6, SALTO = 4.7, GRAV = 10.8, R = .3, ALTO = 1.8, SUBE = .48, PH = .62;
 const CAMS = { pie: [3.3, 5.4, 0], cabina: [4.6, 9, 0], bus: [20, 13, 0], silla: [2.6, 0, 5] }, SENTADO = new Set(['cabina', 'bus', 'silla']);
 export const YO = { on: false, modo: 'pie', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, v: 0, h: 0, aire: false, salto: -1, caida: 0, tierra: 9, golpe: 0, ocio: 0, zv: 0, lado: 0, cam: { yaw: 0, pitch: -.1, d: 3.3, n: 0, quieta: 9, fov: 60 }, c: -1, ritmo: 1, calma: -1, extra: 0, espera: false, accion: null, palanca: { x: 0, y: 0 }, listo: false, foco: { x: 0, y: 0, z: 0 } };
-const oc = {}, P = {}, pt = { x: 0, y: 0, z: 0 }, v3 = new THREE.Vector3(); let D = null, fundido = null, prep = 0, pideSalto = -1, desde = null, parada = null, info = '', ayudaT = 0, marcas = null, cargando = false, saluda = 0;
+const oc = {}, P = {}, pt = { x: 0, y: 0, z: 0 }, v3 = new THREE.Vector3(); let D = null, fundido = null, prep = 0, pideSalto = -1, desde = null, parada = null, info = '', ayudaDe = null, marcas = null, cargando = false, saluda = 0;
 
 export function preparaYo(deps) { D = deps; interfaz(); preparaMisiones(API, YO, $('#yo')); preparaCarro({ YO, pon, accion, info: t => { info = t; }, flash: t => D.flash(t), rotulos, mando, keys: D.keys, tope }); }
 
@@ -39,10 +39,10 @@ export const relojCable = reloj;
 
 /* ───────── entrar y salir del modo ───────── */
 export async function entraYo() {
-  if (YO.on || cargando) return; cargando = true; const desdeCam = D.camara(); YO.libre = !!desdeCam; D.flash('Cargando el personaje…');
+  if (YO.on || cargando) return; cargando = true; const desdeCam = D.camara(); D.flash('Cargando el personaje…');
   try { await cargaPersona(new URL('../../assets/yo.glb', import.meta.url).href); } catch (e) { cargando = false; console.error(e); D.flash('No se pudo cargar el personaje; revisa la conexión y vuelve a intentarlo'); return; }
   PER.pisada = v => Snd.paso(v); cargando = false; if (!marcas) { haceMarcas(); COL.pasos.push(...EST.pasos); preparaBus(API, YO); }
-  YO.on = true; YO.modo = 'pie'; YO.ritmo = 1; YO.cam.n = 0; document.body.classList.add('yo'); D.setWarp(1); S.auto = true; PER.group.visible = true; marcas.visible = true; D.vista('yo'); ayudaT = 16; saluda = 0;
+  YO.on = true; YO.modo = 'pie'; YO.ritmo = 1; YO.cam.n = 0; document.body.classList.add('yo'); D.setWarp(1); S.auto = true; PER.group.visible = true; marcas.visible = true; D.vista('yo'); saluda = 0;
   /* con la cámara suelta se aparece en el piso, justo debajo de ella; desde el tren, en el Parque Olaya */
   if (desdeCam) pasa(() => { YO.modo = 'pie'; const q = desdeCam; pon(q.x, q.y, null, q.h); YO.sitios = alrededor(q.x, q.y, q.h, 30); YO.cam.yaw = q.h; YO.cam.pitch = -.1; D.vista('yo'); }, true);
   else pasa(() => { nace(); place(T.ST[0], 1); S.wait = 12; }, true);
@@ -62,7 +62,7 @@ function pasa(fn, ya) { if (fundido) return; fundido = { t: ya ? .3 : 0, fn, e: 
 
 /* ───────── cada cuadro ───────── */
 export function pasoYo(dt) {
-  if (ayudaT > 0) { ayudaT -= dt; if (ayudaT <= 0) $('#yoAyuda').classList.remove('on'); }
+  { const a = YO.modo !== 'tren' ? null : S.auto ? 'tren' : 'maquinista'; if (a !== ayudaDe) { ayudaDe = a; document.body.classList.toggle('maquinista', a === 'maquinista'); if (YO.modo !== 'carro') rotulos(a); } }   /* las teclas a la vista son las de lo que se esté haciendo */
   if (fundido) { fundido.t += dt;
     if (!fundido.e && fundido.t > .3) { fundido.fn(); fundido.e = 1; fundido.t = 0; fundido.ini = performance.now(); YO.espera = true; }
     else if (fundido.e === 1) { const q = performance.now() - fundido.ini; if ((prep === 0 && NEAR.pending === 0 && q > 350) || q > 9000) { if (YO.asienta) { recoge(YO.x, YO.y); YO.z = YO.zv = piso(YO.x, YO.y, YO.z + 2, 0); YO.asienta = false; } if (YO.sitios) acomoda(); fundido = null; YO.espera = false; $('#yoFundido').classList.remove('on'); if (!saluda) { saluda = 1; $('#yoAyuda').classList.add('on'); } } } }
@@ -145,7 +145,7 @@ function enAnden(q) { at(q.s, P); const a = (YO.x - P.x) * Math.sin(P.yaw) + (YO
 function abordo(dt) {
   const p = poses[INT.car]; YO.x = YO.foco.x = p.cx; YO.y = YO.foco.y = p.cy; YO.z = YO.foco.z = p.cz; const st = estTren(), nx = S.next, sig = st ? T.ST[T.ST.indexOf(st) + S.dir] : null; if (fundido) return;
   if (st) { if (parada !== st) { parada = st; S.wait = Math.max(S.wait, 22); D.setWarp(1); D.flash('Llegaste a ' + st.n); }
-    accion('Bajarte en ' + short(st.n), (sig ? 'o quédate para seguir hacia ' + short(sig.n) : 'fin de la línea: si te quedas, el tren regresa') + ' · sale en ' + Math.max(0, Math.ceil(S.wait)) + ' s', () => pasa(() => { if (st !== YO.sale) hecha('tren'); const q = puerta(INT.car, 3.4); YO.modo = 'pie'; pon(q.x, q.y, q.z + .05, Math.atan2(q.rx, q.ry)); YO.sitios = [3, 2, 4, 5, 6].flatMap(k => [3.3, 2.95, 3.8].map(o => { const u = puerta(k, o); return [u.x, u.y, u.z, Math.atan2(u.rx, u.ry)]; })); YO.cam.yaw = YO.h; D.setWarp(1); D.vista('yo'); })); }
+    accion('Bajarte en ' + short(st.n), (sig ? 'o quédate para seguir hacia ' + short(sig.n) : 'fin de la línea: si te quedas, el tren regresa') + (S.auto ? ' · sale en ' + Math.max(0, Math.ceil(S.wait)) + ' s' : ''), () => pasa(() => { S.auto = true; if (st !== YO.sale) hecha('tren'); const q = puerta(INT.car, 3.4); YO.modo = 'pie'; pon(q.x, q.y, q.z + .05, Math.atan2(q.rx, q.ry)); YO.sitios = [3, 2, 4, 5, 6].flatMap(k => [3.3, 2.95, 3.8].map(o => { const u = puerta(k, o); return [u.x, u.y, u.z, Math.atan2(u.rx, u.ry)]; })); YO.cam.yaw = YO.h; D.setWarp(1); D.vista('yo'); })); }
   else { parada = null; if (nx) info = 'Próxima parada: ' + short(nx.st.n) + ' · ' + (nx.d > 950 ? (nx.d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.max(0, Math.round(nx.d)) + ' m') + ' · ' + Math.round(Math.abs(S.v) * 3.6) + ' km/h'; }
 }
 
@@ -209,15 +209,15 @@ export function giraYo(dx, dy) { const C = YO.cam; C.yaw += dx * .0027; C.pitch 
 
 /* ───────── teclas ───────── devuelve true si la tecla era suya */
 export function teclaYo(c) {
-  if (c === 'KeyM' || c === 'KeyH' || c === 'KeyF') return false;
+  if (c === 'KeyH') return false;
   if (c === 'KeyV') { D.sale(); return true; } if (fundido) return true;
   if (YO.modo === 'carro' && c !== 'KeyL') { teclaCarro(c); return true; }
   if (YO.otro && YO.otro.tecla(c)) return true;
   if (c === 'KeyE') { if (YO.accion) YO.accion.fn(); }
   else if (c === 'KeyL') abre(!MISION.abierta);
-  else if (c === 'Space') { if (YO.modo === 'pie') { if (!YO.aire && pideSalto < 0) { pideSalto = 0; YO.ocio = 0; } } else if (YO.modo === 'tren' && estTren() && S.wait > .5) S.wait = .2; }
-  else if (c === 'KeyC') { if (YO.modo === 'tren') D.vista(D.rig.view === 'seat' ? 'chase' : D.rig.view === 'chase' ? 'side' : 'seat'); else YO.cam.n = (YO.cam.n + 1) % 3; }
-  else if (c === 'KeyT') { if (YO.modo === 'cabina') ponRitmo(YO.calma >= 0 ? YO.ritmo : YO.ritmo === 1 ? 2 : YO.ritmo === 2 ? 4 : 1); else if (YO.modo === 'tren') D.setWarp(D.warp() > 1 ? 1 : 4); }
+  else if (c === 'Space') { if (YO.modo === 'pie') { if (!YO.aire && pideSalto < 0) { pideSalto = 0; YO.ocio = 0; } } else if (YO.modo === 'tren' && S.auto && estTren() && S.wait > .5) S.wait = .2; }
+  else if (c === 'KeyC') { if (YO.modo !== 'tren') YO.cam.n = (YO.cam.n + 1) % 3; }
+  else if (c === 'KeyT') { if (YO.modo === 'cabina') ponRitmo(YO.calma >= 0 ? YO.ritmo : YO.ritmo === 1 ? 2 : YO.ritmo === 2 ? 4 : 1); }
   else if (c === 'KeyR') { if (YO.modo === 'pie') pasa(nace); }
   else if (c === 'KeyB') Snd.horn();
   return true;
@@ -238,16 +238,17 @@ function marca() {
 
 /* ───────── lo que se ve en pantalla: aviso de acción, sitio, ayuda, radar y mandos táctiles ───────── */
 let el = {}, ultimo = '', ut = '';
-const TECLAS = [['W A S D', 'caminar'], ['Mayús', 'correr'], ['Espacio', 'saltar'], ['Ratón', 'mirar'], ['E', 'subir o robar carro o moto'], ['C', 'cámara'], ['L', 'misiones'], ['V', 'salir']], TCARRO = [['W', 'acelerar'], ['S', 'frenar y reversa'], ['A D', 'girar'], ['Espacio', 'freno de mano'], ['B', 'pito'], ['C', 'cámara'], ['R', 'volver a la calle'], ['E', 'bajarte del carro']];
+const TECLAS = [['W A S D', 'caminar'], ['Mayús', 'correr'], ['Espacio', 'saltar'], ['Ratón', 'mirar'], ['E', 'subir o robar carro o moto'], ['C', 'cámara'], ['L', 'misiones'], ['V', 'cámara Libre'], ['H', 'todas las teclas']], TCARRO = [['W', 'acelerar'], ['S', 'frenar y reversa'], ['A D', 'girar'], ['Espacio', 'freno de mano'], ['B', 'pito'], ['C', 'cámara'], ['R', 'volver a la calle'], ['E', 'bajarte del carro']],
+  TTREN = [['1 2 3 4 5', 'cámaras (o C)'], ['W A S D', 'mirar'], ['P', 'conducir tú'], ['T', 'ritmo'], ['B', 'bocina'], ['Espacio', 'salir ya del andén'], ['E', 'bajarte en la estación']], TMAQ = [['W', 'acelerar'], ['S', 'frenar'], ['Espacio', 'freno de emergencia'], ['R', 'invertir la marcha'], ['P', 'piloto automático'], ['1 2 3 4 5', 'cámaras (o C)'], ['E', 'bajarte en la estación']];
 /* la ayuda y los botones táctiles dicen lo que hacen a pie o al volante */
-function rotulos(carro, t = 0) { $('#yoAyuda').innerHTML = (carro === 'moto' ? TCARRO.map(q => [q[0], q[0] === 'Espacio' ? 'freno a fondo' : q[1] === 'bajarte del carro' ? 'bajarte de la moto' : q[1]]) : carro ? TCARRO : TECLAS).map(([k, x]) => '<span>' + k.split(' ').map(q => '<kbd>' + q + '</kbd>').join('') + ' ' + x + '</span>').join(''); $('#yoBot [data-k=Space]').textContent = carro ? 'Freno' : 'Saltar'; $('#yoBot [data-k=KeyT]').textContent = carro ? 'Pito' : 'Ritmo'; if (t) { ayudaT = t; $('#yoAyuda').classList.add('on'); } else if (!carro && ayudaT > 0) ayudaT = .01; }
+function rotulos(carro) { $('#yoAyuda').innerHTML = (carro === 'moto' ? TCARRO.map(q => [q[0], q[0] === 'Espacio' ? 'freno a fondo' : q[1] === 'bajarte del carro' ? 'bajarte de la moto' : q[1]]) : carro === 'tren' ? TTREN : carro === 'maquinista' ? TMAQ : carro ? TCARRO : TECLAS).map(([k, x]) => '<span>' + k.split(' ').map(q => '<kbd>' + q + '</kbd>').join('') + ' ' + x + '</span>').join(''); $('#yoBot [data-k=Space]').textContent = carro === 'tren' || carro === 'maquinista' ? 'Salir ya' : carro ? 'Freno' : 'Saltar'; $('#yoBot [data-k=KeyT]').textContent = carro === 'moto' || carro === 'carro' ? 'Pito' : 'Ritmo'; }
 function interfaz() {
   const d = document.createElement('div'); d.id = 'yo'; d.innerHTML = '<div id="yoFundido"></div><div id="yoSitio"><b></b><span></span></div><button type="button" id="yoAcc" hidden><kbd>E</kbd><span><b></b><small></small></span></button><div id="yoInfo" hidden></div>'
     + '<div id="yoRitmo" role="group" aria-label="Velocidad del viaje en MegaCable" hidden><span>Velocidad</span><button type="button" data-n="1">×1</button><button type="button" data-n="2">×2</button><button type="button" data-n="4">×4</button><kbd>T</kbd></div>'
     + '<div id="yoAyuda" class="glass"></div>'
     + '<div id="yoTactil"><div id="yoPal"><i></i></div><div id="yoBot"><button type="button" data-k="Space">Saltar</button><button type="button" data-k="KeyC">Cámara</button><button type="button" data-k="KeyT">Ritmo</button></div></div>';
   $('#stage').appendChild(d); el = { acc: $('#yoAcc'), at: $('#yoAcc b'), as: $('#yoAcc small'), info: $('#yoInfo'), sb: $('#yoSitio b'), ss: $('#yoSitio span'), rit: $('#yoRitmo') }; for (const b of d.querySelectorAll('#yoRitmo button')) b.onclick = () => { ponRitmo(+b.dataset.n); D.foco(); };
-  rotulos(false); el.acc.onclick = () => { teclaYo('KeyE'); D.foco(); }; for (const b of d.querySelectorAll('#yoBot button')) { const fuera = () => D.keys.delete('Space'); b.addEventListener('pointerdown', e => { e.preventDefault(); if (YO.modo === 'carro' && b.dataset.k === 'Space') { D.keys.add('Space'); return; } teclaYo(YO.modo === 'carro' && b.dataset.k === 'KeyT' ? 'KeyB' : b.dataset.k); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) if (b.dataset.k === 'Space') b.addEventListener(n, fuera); }
+  rotulos(false); el.acc.onclick = () => { teclaYo('KeyE'); D.foco(); }; for (const b of d.querySelectorAll('#yoBot button')) { const fuera = () => D.keys.delete('Space'); b.addEventListener('pointerdown', e => { e.preventDefault(); if (YO.modo === 'carro' && b.dataset.k === 'Space') { D.keys.add('Space'); return; } D.tecla(YO.modo === 'carro' && b.dataset.k === 'KeyT' ? 'KeyB' : b.dataset.k); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) if (b.dataset.k === 'Space') b.addEventListener(n, fuera); }
   const p = $('#yoPal'), i = p.firstChild, mueve = e => { const r = p.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = 1 - (e.clientY - r.top) / r.height * 2; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } YO.palanca.x = x; YO.palanca.y = y; i.style.transform = `translate(${x * 34}px,${-y * 34}px)`; }, suelta = () => { YO.palanca.x = YO.palanca.y = 0; i.style.transform = ''; };
   p.addEventListener('pointerdown', e => { e.preventDefault(); try { p.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } mueve(e); }); p.addEventListener('pointermove', e => { if (e.buttons || e.pressure > 0) mueve(e); }); p.addEventListener('pointerup', suelta); p.addEventListener('pointercancel', suelta);
 }
