@@ -3,10 +3,11 @@
    con hecha('tren' | 'cable' | 'megabus'). */
 import { $ } from '../util.js';
 import { W } from '../world.js';
-import { SIT } from './sitios.js';
+import { SIT, sirve } from './sitios.js';
 import { PART, PUESTO, preparaPartido, pasoPartido, reinicia, marcador, balon } from './partido.js';
 import { C } from '../gfx/estadiogradas.js';
 import { paradas } from './megabus.js';
+import { manoEnPrimeraPersona as conHelado } from './helado.js';
 
 const LSK = 'tgv.misiones', CHICO = matchMedia('(pointer:coarse), (max-height:560px)');
 /* vitrinas de almacenes que ya están en la calle 19: nombre, sitio en el andén y hacia dónde se mira */
@@ -48,21 +49,23 @@ function taxi(m) {
   API.pasa(() => { const [x, y, h, z] = m.sitio(); API.pon(x, y, z == null ? null : z, h); YO.cam.yaw = h; YO.cam.pitch = -.1; if (z == null) YO.sitios = API.alrededor(x, y, h, 9); });
 }
 /* ───────── sentarse a algo: el puesto, lo que dura y a dónde se sale ───────── */
+let quita = null; export const recoge = () => { if (quita) quita(); quita = null; };
 function sienta(o) { API.pasa(() => { YO.modo = 'silla'; YO.vx = YO.vy = YO.v = 0; YO.aire = false; YO.cam.n = o.n || 0; YO.cam.yaw = o.p.h + (o.gira || 0); YO.cam.pitch = o.pitch == null ? -.22 : o.pitch; YO.cam.quieta = 9; let t = 0; o.ini && o.ini();
-  YO.otro = { fov: o.fov, paso(dt) { const p = o.p; YO.x = p.x; YO.y = p.y; YO.z = YO.zv = p.z; YO.h = p.h; YO.lado = 0; YO.centro = { x: p.x, y: p.y, z: p.z + 1.15 }; if (!API.oscuro()) t += dt; const fin = o.paso(t, dt); API.accion(o.txt, fin ? o.listo : o.sub, () => API.pasa(() => { YO.otro = null; YO.modo = 'pie'; YO.cam.n = 0; const q = o.sale; API.pon(q[0], q[1], q[2], q[3]); YO.cam.yaw = q[3]; })); }, tecla: () => false }; }); }
-const comida = (id, s, que) => sienta({ p: s.puesto, sale: s.sale, txt: 'Levantarte', sub: 'Buen provecho', listo: 'Quedaste lleno', gira: 2.6, paso: t => { if (t > 7) hecha(id); API.info(t > 7 ? que + ' · ¡delicioso!' : que); return t > 7; } });
+  YO.otro = { fov: o.fov, paso(dt) { const p = o.p; YO.x = p.x; YO.y = p.y; YO.z = YO.zv = p.z; YO.h = p.h; YO.lado = 0; YO.centro = { x: p.x, y: p.y, z: p.z + 1.15 }; if (!API.oscuro()) t += dt; const fin = o.paso(t, dt); API.accion(o.txt, fin ? o.listo : o.sub, () => API.pasa(() => { recoge(); YO.otro = null; YO.modo = 'pie'; YO.cam.n = 0; const q = o.sale; API.pon(q[0], q[1], q[2], q[3]); YO.cam.yaw = q[3]; })); }, tecla: () => false }; }); }
+const comida = (id, s, que, zt) => sienta({ ini: () => { if (zt) quita = sirve(s.puesto, zt); }, p: s.puesto, sale: s.sale, txt: 'Levantarte', sub: 'Buen provecho', listo: 'Quedaste lleno', gira: 2.6, paso: t => { if (t > 7) hecha(id); API.info(t > 7 ? que + ' · ¡delicioso!' : que); return t > 7; } });
 const cercaDe = (x, y, r) => Math.hypot(YO.x - x, YO.y - y) < r;
 /* lo que se puede hacer aquí, a pie */
 export function accionMision() {
   if (cercaDe(PUERTA[0], PUERTA[1], 9)) { const f = PUESTO; API.accion('Entrar al estadio', 'Hoy juega el Deportivo Pereira', () => sienta({ p: f, sale: [...FUERA, -Math.PI / 2], fov: 36, txt: 'Salir del estadio', sub: 'El partido dura minuto y medio', listo: 'Se acabó el partido', n: 1, pitch: -.16, ini: () => { preparaPartido(); reinicia(); }, paso: (t, dt) => { /* sin tocar el ratón, la mirada sigue el balón */ if (YO.cam.quieta > 3) { const b = balon(), a = Math.atan2(b[0] - f.x, b[1] - f.y) - YO.cam.yaw; YO.cam.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-dt * 1.3)); } API.info((PART.aviso ? PART.aviso + ' · ' : '') + marcador()); if (PART.fin) hecha('partido'); return PART.fin; } })); return true; }
   const c = SIT.cardal; if (c && Math.abs(YO.z - c.z) < 2.5 && (cercaDe(c.x, c.y, 3.4) || cercaDe(c.pide[0], c.pide[1], 6))) { API.accion('Pedir una arepa', 'Arepas del Cardal · con queso y un tinto', () => comida('cardal', c, 'Arepa asada con queso')); return true; }
-  const l = W.sitioLucerna; if (l && cercaDe(l.puesto.x, l.puesto.y, 4.5)) { API.accion('Comer en La Lucerna', 'Una mesa, una torta y un café', () => comida('lucerna', l, 'Torta con café')); return true; }
+  const l = W.sitioLucerna; if (l && cercaDe(l.puesto.x, l.puesto.y, 2.5)) { API.accion('Comer en La Lucerna', 'Una mesa, una torta y un café', () => comida('lucerna', l, 'Torta con café', .8)); return true; }
   const t = SIT.tambo; if (t && cercaDe(t.x, t.y, 5) && YO.z > t.zp - .6) { API.accion('Mirar el paisaje', 'Tambo El Privilegio · 1.768 m', () => { YO.h = t.h; YO.cam.yaw = t.h; YO.cam.pitch = -.06; YO.cam.n = 0; hecha('tambo'); }); return true; }
   for (const v of VIT) if (!vistas.has(v[0]) && cercaDe(v[1], v[2], 3)) { API.accion('Mirar la vitrina', v[0] + ' · llevas ' + vistas.size + ' de ' + NV, () => { vistas.add(v[0]); YO.h = v[3]; YO.cam.yaw = v[3]; sucio = true; if (vistas.size >= NV) hecha('vitrinas'); else API.flash('Vitrina ' + vistas.size + ' de ' + NV + ' · ' + v[0]); }); return true; }
   return false;
 }
 let tl = 0;
 export function pasoMisiones(dt) {
+  if (conHelado()) hecha('lucerna');   /* un helado también es comer en La Lucerna */
   if (cercaDe(C[0], C[1], 420)) { preparaPartido(); PART.grupo.visible = true; if (PART.fin && YO.modo !== 'silla') reinicia(); pasoPartido(dt); } else if (PART.grupo) PART.grupo.visible = false;
   tl -= dt; if (tl > 0 && !sucio) return; tl = .5; sucio = false; el.querySelector('#misTit span').textContent = MISION.hechas.size + '/' + MIS.length;
   for (const m of MIS) { const h = MISION.hechas.has(m.id), s = m.sitio(), em = m.li.querySelector('em'); m.li.classList.toggle('ok', h); m.li.classList.toggle('sel', MISION.sel === m.id); let q = ''; if (!s) q = 'pronto'; else if (!h || MISION.sel === m.id) { const d = Math.hypot(s[0] - YO.x, s[1] - YO.y); q = d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km'; } if (em.textContent !== q) em.textContent = q; m.li.querySelector('.ir').hidden = !s; }

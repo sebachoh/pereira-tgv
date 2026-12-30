@@ -87,6 +87,11 @@ function cardal(g) {
   for (const [x, y, h] of [[-1620, 893, 8], [-1575, 868, 9], [-1561, 899, 7], [-1640, 943, 9], [-1612, 926, 8], [-1545, 853, 7], [-1586, 912, 7]]) arbol(x, y, h, 'mango');
   SIT.cardal = { puesto, x: puesto.x, y: puesto.y, z, sale: [...f(-4, -5.2), z, calle], llega: [...f(1, -10.2), Math.atan2(f.v[0], f.v[1])], pide: [...f(-1, .7), z] };
 }
+/* una torta y un café sobre la mesa que queda delante del puesto s; zt, alto del tablero. Se quita al levantarse */
+export function sirve(s, zt) {
+  const g = new THREE.Group(), f = marco([s.x, s.y], s.h), p = f(.52, 0), t = f(.6, .2), z = s.z + zt; g.name = 'marcas-libre'; cyl(g, p, z, .1, .125, .016, M.loza, 18, false); box(g, p, z + .018, .11, .075, .065, f.u, M.torta, false); box(g, p, z + .083, .11, .075, .014, f.u, M.crema2, false);
+  cyl(g, t, z, .03, .038, .075, M.loza, 12, false); cyl(g, t, z + .069, .034, .034, .006, M.cafe, 12, false); G.scene.add(g); return () => { G.scene.remove(g); g.traverse(o => o.geometry && o.geometry.dispose()); };
+}
 export function buildSitios() {
   materiales(); const out = new THREE.Group(); out.name = 'sitios-misiones'; SIT.group = out;
   for (const [n, haz] of [['tambo', tambo], ['cardal', cardal]]) { const r = new THREE.Group(); try { haz(r); } catch (e) { console.error('sitio ' + n, e); continue; } const L = r.children.filter(o => o.userData.sinChoque); for (const o of L) r.remove(o); const m = mergeStatic(r); m.name = n; for (const o of L) m.add(o); m.traverse(o => { if (o.isMesh) { o.userData.lejos = 2500; } }); out.add(m); }
