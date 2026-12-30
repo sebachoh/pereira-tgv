@@ -128,11 +128,18 @@ function estorbos(x, y) {
   cruza(0, 0, 0); for (const p of PN) if (p.g.a < .8 && Math.abs(p.x - x) < 400 && Math.abs(p.y - y) < 400) OB.push({ c: p, x: p.x, y: p.y, z: suelo(p.x, p.y), fx: Math.sin(p.h), fy: Math.cos(p.h), ml: 12, ma: 3.4, v: 0, tren: true });
 }
 
-/* luz que ve quien entra al nudo N con rumbo h. W.semaforos: [{ x, y, r, accesos: [{ h, estado }] }], h es el rumbo de quien entra; si no hay, se turnan */
-function semaforo(N, h, c) {
-  const S = W.semaforos; if (!S || !S.length) return null; if (N.semN !== S.length) { N.semN = S.length; N.sem = null; let b = 1e9; for (const s of S) { const d = Math.hypot(s.x - N.x, s.y - N.y); if (d < Math.max(8, (s.r || 0) + 2) && d < b) { b = d; N.sem = s; } } }
-  if (!N.sem || Math.hypot(c.x - N.sem.x, c.y - N.sem.y) < (N.sem.r || 6)) return null;   /* el que ya está dentro, despeja */
-  let e = null, g = .8; for (const a of N.sem.accesos) { const q = Math.abs(angDiff(a.h, h)); if (q < g) { g = q; e = a.estado; } } return e;
+/* W.semaforos (gfx/semaforos.js): [{ x, y, r, cruz, accesos: [{ h, estado, cruz }] }], h es el rumbo de quien entra y cruz lo que mide de medio ancho la calle que
+   va a cruzar. El centro no siempre es un nudo del mapa: cada arista guarda por qué cruces con semáforo pasa y a qué altura. Sin semáforo, se turnan */
+function semDe(e) {
+  const S = W.semaforos, n = S ? S.length : 0; if (e.semN === n) return e.sem; e.semN = n; e.sem = null; muestrea(e); const xm = e.X[e.n >> 1], ym = e.Y[e.n >> 1];
+  for (let k = 0; k < n; k++) { const q = S[k]; if (Math.hypot(q.x - xm, q.y - ym) > e.L * .75 + 20) continue; let b = Math.max(6, Math.min(12, q.r || 0)), bi = -1; for (let i = 0; i < e.n; i++) { const d = Math.hypot(e.X[i] - q.x, e.Y[i] - q.y); if (d < b) { b = d; bi = i; } } if (bi >= 0) (e.sem = e.sem || []).push({ q, s: clamp(bi * e.ds + (q.x - e.X[bi]) * e.TX[bi] + (q.y - e.Y[bi]) * e.TY[bi], 0, e.L), tx: e.TX[bi], ty: e.TY[bi] }); }
+  return e.sem;
+}
+/* metros hasta la raya del primer semáforo en rojo (o en ámbar, si da tiempo de parar) de la ruta; 1e9 si no hay */
+function luzRoja(c, max, Ld) {
+  let e = c.e, d = c.d, b = -c.s, k = 0; const vistos = []; for (;;) {
+    for (const m of semDe(e) || []) { if (vistos.includes(m.q)) continue; const p = b + (d > 0 ? m.s : e.L - m.s), h = Math.atan2(m.tx * d, m.ty * d); if (p < 0) { vistos.push(m.q); continue; } let a = null, g = .8; for (const u of m.q.accesos) { const q = Math.abs(angDiff(u.h, h)); if (q < g) { g = q; a = u; } } vistos.push(m.q); if (!a) continue; const raya = p - (a.cruz || 4) - 2.3 - Ld; if (raya < -1.6 || raya > max) continue; if (a.estado === 'rojo' || (a.estado === 'ambar' && raya > c.v * c.v / (2 * FRENO))) return raya; }
+    b += e.L; if (b > max + 16 || k >= c.ruta.length) return 1e9; e = c.ruta[k].e; d = c.ruta[k++].d; }
 }
 
 /* ───────── conducir ───────── */
@@ -151,12 +158,12 @@ function maneja(c, dt, cam) {
   /* curvas y cruces: cuánto gira la ruta más adelante */
   let dl = c.e.L - c.s, u = c; punto(c.e, c.d, c.e.L, 0, qa);
   for (let k = 0; k < c.ruta.length && dl < max; k++) { const r = c.ruta[k], N = finDe(u.e, u.d); punto(u.e, u.d, u.e.L, 0, qa); punto(r.e, r.d, 0, 0, qb); const g = Math.abs(angDiff(Math.atan2(qb.tx, qb.ty), Math.atan2(qa.tx, qa.ty))), vt = g > 1.1 ? 3.4 : g > .6 ? 4.6 : g > .28 ? 7 : 99; vm = Math.min(vm, Math.sqrt(vt * vt + 2 * 2.2 * Math.max(0, dl - 3)));
-    if (N.L.length > 2) { const raya = dl - N.hw - 1.6 - Ld, luz = raya > -1.5 && raya < hasta + 6 ? semaforo(N, Math.atan2(qa.tx, qa.ty), c) : null;
-      if (luz === 'rojo' || (luz === 'ambar' && raya > c.v * c.v / (2 * FRENO))) { vm = Math.min(vm, Math.sqrt(2 * FRENO * Math.max(0, raya))); c.luz = .3; if (c.nudo === N && raya > .5) { if (N.pasa === c) N.pasa = null; c.nudo = null; } break; }   /* un cruce: pasa uno a la vez; los demás esperan antes de la bocacalle */
+    if (N.L.length > 2) { const raya = dl - N.hw - 1.6 - Ld;   /* un cruce: pasa uno a la vez; los demás esperan antes de la bocacalle */
       if (c.nudo !== N && raya < hasta) { const p = N.pasa; if (!p || (p !== c && (TRA.autos.indexOf(p) < 0 || (p.e === u.e && p.d === u.d) || p.quieto > 5)) || p === c) { if (raya > -2 || !p) { if (!c.nudo || k === 0) { if (c.nudo && c.nudo !== N && c.nudo.pasa === c) c.nudo.pasa = null; N.pasa = c; c.nudo = N; } } } if (c.nudo !== N && raya > -3) vm = Math.min(vm, Math.sqrt(2 * FRENO * Math.max(0, raya))); } }
     dl += r.e.L; u = r; }
   if (c.nudo && Math.hypot(c.x - c.nudo.x, c.y - c.nudo.y) > c.nudo.hw + Ld + 1.5 && c.s < c.e.L * .5 + 9 && finDe(c.e, c.d) !== c.nudo) { if (c.nudo.pasa === c) c.nudo.pasa = null; c.nudo = null; }
   { let s = 3; const i0 = c.d > 0 ? c.s : c.e.L - c.s; for (; s < max && s < c.e.L - c.s; s += PASO) { const i = clamp(Math.round((i0 + c.d * s) / c.e.ds), 1, c.e.n - 2), j = clamp(i + 2, 0, c.e.n - 1), g = Math.abs(angDiff(Math.atan2(c.e.TX[i], c.e.TY[i]), Math.atan2(c.e.TX[j], c.e.TY[j]))); if (g > .22) { const vt = Math.max(3.2, Math.sqrt(2.6 * 2 * PASO / g)); vm = Math.min(vm, Math.sqrt(vt * vt + 2 * 2.2 * Math.max(0, s - 2))); } } }
+  { const raya = W.semaforos ? luzRoja(c, hasta + 8, Ld) : 1e9; if (raya < 1e8) { vm = Math.min(vm, Math.sqrt(2 * FRENO * Math.max(0, raya))); c.luz = .3; if (c.nudo && c.nudo.pasa === c && raya > .3 && Math.hypot(c.x - c.nudo.x, c.y - c.nudo.y) > c.nudo.hw + Ld) { c.nudo.pasa = null; c.nudo = null; } } }
   if (c.fin < 1e8) vm = Math.min(vm, Math.sqrt(2 * FRENO * Math.max(0, c.fin - Ld - 1)));
   /* lo que hay delante, siguiendo el carril */
   let hueco = 1e9, quien = null; const cerca = []; for (const b of OB) if (b.c !== c && Math.abs(b.x - c.x) < max + 9 && Math.abs(b.y - c.y) < max + 9 && Math.abs(b.z - c.z) < 3) cerca.push(b);
