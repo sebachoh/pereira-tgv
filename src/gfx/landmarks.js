@@ -298,20 +298,6 @@ function catedral(g) {
   /* atrio: tres gradas hasta la calle */
   const St = new Geo(); for (let k = 0; k < 3; k++) { const p = at(uF + 1.2 + k * .5, vc); St.box(p[0], p[1], z0 - .12 - k * .16, 2.6 + k, v1 - v0 + 2, .16, Math.atan2(ty, tx)); } g.add(St.mesh(new THREE.MeshStandardMaterial({ color: 0xa9a59a, roughness: .9 }), false));
 }
-/* ───────── Bolívar Desnudo ───────── (la plaza, en gfx/plazaescaleras.js, que da su sitio y su rumbo) */
-function bolivar(g) {
-  /* Bolívar Desnudo (Rodrigo Arenas Betancourt, 1963): jinete desnudo sobre un caballo lanzado, con la bandera de fuego en alto; bronce sobre pedestal en rampa */
-  const mon = (M.mon || []).find(m => /Bol[ií]var Desnudo/.test(m[0])) || ['', 2893.5, 3514.5], B = W.bolivar || { x: mon[1], y: mon[2], z: gz(mon[1], mon[2]), giro: Math.PI }, bx = B.x, by = B.y, bz = B.z - .48, yaw = B.giro, sc = 1.3, grp = new THREE.Group();
-  const mBr = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: .42, metalness: .85, envMapIntensity: 1.1 });
-  const blob = (x, y, z, rx, ry, rz, pitch) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), mBr); m.scale.set(rx, rz, ry); m.position.set(x, z, -y); m.rotation.z = pitch || 0; m.castShadow = true; grp.add(m); };
-  const limb = (a, b, r0, r1) => { const A = new THREE.Vector3(a[0], a[2], -a[1]), B = new THREE.Vector3(b[0], b[2], -b[1]), m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, A.distanceTo(B), 10), mBr); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); m.castShadow = true; grp.add(m); };
-  blob(0, 0, 4.2, 1.9, .72, .82, .2); limb([1.4, 0, 4.6], [2.7, 0, 5.5], .5, .3); blob(3.1, 0, 5.45, .58, .2, .26, -.5);
-  for (const y of [-.28, .28]) { limb([1.4, y, 3.8], [2.6, y, 3.35], .2, .12); limb([2.6, y, 3.35], [3.4, y * 1.2, 2.95], .12, .07); limb([-1.4, y, 3.9], [-2.4, y, 3.25], .24, .13); limb([-2.4, y, 3.25], [-3.2, y * 1.2, 3.55], .13, .07); limb([.3, y * 1.6, 5.0], [.75, y * 1.9, 4.15], .16, .1); }
-  limb([-1.9, 0, 4.5], [-3.3, 0, 4.95], .2, .04); blob(.4, 0, 5.3, .36, .3, .62, -.6); blob(1.0, 0, 5.95, .2, .19, .22); limb([.7, .2, 5.7], [1.95, .25, 6.4], .11, .08); limb([.7, -.2, 5.6], [1.5, -.3, 5.2], .11, .08);
-  { const p = [], ix = []; for (let k = 0; k <= 12; k++) { const f = k / 12, x = 1.95 - f * 4.4, z = 6.4 + f * .9 + Math.sin(f * 7) * .22, w = .1 + Math.sin(Math.min(1, f * 1.6) * Math.PI) * .75, y = .25 + Math.sin(f * 9) * .18; p.push(x, z + w, -y, x, z - w * .4, -y); } for (let k = 0; k < 12; k++) { const a = k * 2; ix.push(a, a + 1, a + 3, a, a + 3, a + 2); } const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); fg.setIndex(ix); fg.computeVertexNormals(); const fm = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: .42, metalness: .85, side: THREE.DoubleSide })); fm.castShadow = true; grp.add(fm); }
-  { const ramp = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.5, 1.3), mBr); ramp.position.set(-.6, 2.5, 0); ramp.rotation.z = .42; ramp.castShadow = true; grp.add(ramp); }
-  grp.scale.setScalar(sc); grp.rotation.y = yaw; grp.position.set(bx, bz, -by); g.add(mergeStatic(grp));
-}
 /* ───────── los demás monumentos del mapa: pedestal de piedra y figura de bronce (La Rebeca, con su fuente, en rebeca.js) ───────── */
 function monuments(g) {
   const mBr = new THREE.MeshStandardMaterial({ color: 0x53412c, roughness: .4, metalness: .85, envMapIntensity: 1.1 }), mSt = new THREE.MeshStandardMaterial({ color: 0xb3aea2, roughness: .9 }), grp = new THREE.Group();
@@ -325,6 +311,6 @@ function monuments(g) {
 }
 export function buildLandmarks() {
   const g = new THREE.Group(); g.name = 'hitos';
-  station(g); viaducto(g); catedral(g); bolivar(g); monuments(g);
+  station(g); viaducto(g); catedral(g); monuments(g);
   G.scene.add(g);
 }
