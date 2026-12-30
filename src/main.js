@@ -91,6 +91,7 @@ import { buildEstacion, updateEstacion } from './gfx/estacion.js';
 import { buildGobernacion } from './gfx/gobernacion.js';
 import { buildInterior, INT, screenText, interiorLight, reflejoSala } from './gfx/interior.js';
 import { buildCabina, updateCabina, cabScreens, CAB } from './gfx/cabina.js';
+import { padBrisas } from './gfx/megaestaciones.js';
 import { prepMegacable, buildMegacable, updateMegacable } from './gfx/megacable.js';
 import { prepMegabus, buildMegabus } from './gfx/megabus.js';
 import { updateHud, initMaps, drawMaps, drawLabels, profClick, miniClick, short } from './ui/hud.js';
@@ -259,7 +260,7 @@ async function boot() {
   initScene(cv); initPost(G.renderer); try { if (/[?&]brillo=0\b/.test(location.search) || localStorage.getItem('tgv.brillo') === '0') setPost(false, true); } catch (_) { /* sin almacenamiento */ } initOrtho(); size();
   /* si el navegador pierde el contexto gráfico (memoria de vídeo agotada, cambio de tarjeta) se deja que lo recupere en vez de quedarse en negro */
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; flash('Se perdió el contexto gráfico; recuperando…'); }); cv.addEventListener('webglcontextrestored', () => { G.envAt = -99; size(); last = performance.now(); ready = true; }); new ResizeObserver(size).observe(cv);
-  await loadWorld(m => say(m, .15), () => { padCalle19(); initTrack(); initGrade(); padVictoria(); padGlorieta(); padGloPostobon(); padFoso(); padPopa(); padUTP(); padAvMilan(); padComercios(); padCoomnes(); padMovich(); padNudo(); padCatedralMzl(); padLucy(); padSanJudas(); padMosquera(); padLibertad(); padCarrera10(); padCarrera4(); padDiario(); padSalesiano(); padMakro(); padValher(); padPlazaSol(); padAvMilanFin(); padCanceles(); padLago(); padPradera(); padLagoPradera(); padStaMonica(); padHospitalSM(); padAbb(); padSanJorge(); padCamDosq(); padMolivento(); padT21(); padColmenares(); padAraucarias(); padSuperInter(); padLa14(); padCalle14(); padTerminal(); padBosque(); padParqueJulia(); padJuanB(); }, prepRios); planCrossings();
+  await loadWorld(m => say(m, .15), () => { padCalle19(); initTrack(); initGrade(); padVictoria(); padGlorieta(); padGloPostobon(); padFoso(); padPopa(); padUTP(); padAvMilan(); padComercios(); padCoomnes(); padMovich(); padNudo(); padCatedralMzl(); padLucy(); padSanJudas(); padMosquera(); padLibertad(); padCarrera10(); padCarrera4(); padDiario(); padSalesiano(); padMakro(); padValher(); padPlazaSol(); padAvMilanFin(); padCanceles(); padLago(); padPradera(); padLagoPradera(); padStaMonica(); padHospitalSM(); padAbb(); padSanJorge(); padCamDosq(); padMolivento(); padT21(); padColmenares(); padAraucarias(); padSuperInter(); padLa14(); padCalle14(); padTerminal(); padBosque(); padParqueJulia(); padBrisas(); padJuanB(); }, prepRios); planCrossings();
   await say('Modelando el relieve', .3); await buildTerrain(say); prepMatecana(); prepEstadio(); prepEntradaAero(); prepElFerro(); prepCerritos();
   { const tr = G.scene.getObjectByName('terreno'); if (tr) tr.traverse(o => { if (o.isMesh) o.renderOrder = -8; }); }   /* el relieve se pinta antes que nada: las trincheras de los pasos deprimidos se abren sobre él */
   await say('Tendiendo la vía', .56); buildTrack();
