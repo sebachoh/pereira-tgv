@@ -3,6 +3,7 @@
    · confirmado: carreras 9, 10 y 11 con calles 24, 25 y 26 y carrera 9 con calle 27, con su ciclo (Instituto de Movilidad de Pereira, informe de la
      «ola verde», octubre de 2025: dos semáforos por poste, ciclos de 60 y 70 s sin coordinar, dos grupos peatonales en la calle 24);
      carrera 8.ª con calle 20 (Alcaldía de Pereira, mayo de 2022); calle 14 con Circunvalar (cebras semaforizadas de OpenStreetMap).
+     Carrera 7.ª con calles 13 y 14 y carrera 8.ª con calle 13: vistos en Street View (el punto exacto del poste es aproximado).
    · estimado: las carreras 7.ª y 8.ª en las demás esquinas del Centro. Son los dos ejes principales, pero cada esquina está por verificar. */
 const C = 'confirmado', E = 'estimado';
 export const CRUCES_SEM = [
@@ -10,10 +11,10 @@ export const CRUCES_SEM = [
   [2348, 3437, C, 'Carrera 9 con calle 25', 70], [2336, 3348, C, 'Carrera 10 con calle 25', 70], [2327, 3255, C, 'Carrera 11 con calle 25', 70],
   [2254, 3449, C, 'Carrera 9 con calle 26', 60], [2242, 3360, C, 'Carrera 10 con calle 26', 60], [2233, 3268, C, 'Carrera 11 con calle 26', 60],
   [2162, 3458, C, 'Carrera 9 con calle 27', 60], [2828, 3480, C, 'Carrera 8 con calle 20'], [3324, 2908, C, 'Calle 14 con avenida Circunvalar'],
-  [3487, 3496, E, 'Carrera 7 con calle 13'], [3389, 3507, E, 'Carrera 7 con calle 14'], [3301, 3523, E, 'Carrera 7 con calle 15'], [3207, 3534, E, 'Carrera 7 con calle 16'],
+  [3487, 3496, C, 'Carrera 7 con calle 13'], [3389, 3507, C, 'Carrera 7 con calle 14'], [3301, 3523, E, 'Carrera 7 con calle 15'], [3207, 3534, E, 'Carrera 7 con calle 16'],
   [3118, 3545, E, 'Carrera 7 con calle 17'], [3021, 3556, E, 'Carrera 7 con calle 18'], [2928, 3562, E, 'Carrera 7 con calle 19'], [2833, 3572, E, 'Carrera 7 con calle 20'],
   [2741, 3584, E, 'Carrera 7 con calle 21'], [2648, 3599, E, 'Carrera 7 con calle 22'], [2555, 3611, E, 'Carrera 7 con calle 23'], [2460, 3620, E, 'Carrera 7 con calle 24'],
   [2369, 3625, E, 'Carrera 7 con calle 25'],
-  [3476, 3403, E, 'Carrera 8 con calle 13'], [3385, 3414, E, 'Carrera 8 con calle 14'], [3289, 3426, E, 'Carrera 8 con calle 15'], [3195, 3437, E, 'Carrera 8 con calle 16'],
+  [3476, 3403, C, 'Carrera 8 con calle 13'], [3385, 3414, E, 'Carrera 8 con calle 14'], [3289, 3426, E, 'Carrera 8 con calle 15'], [3195, 3437, E, 'Carrera 8 con calle 16'],
   [3107, 3447, E, 'Carrera 8 con calle 17'], [3012, 3456, E, 'Carrera 8 con calle 18'], [2918, 3469, E, 'Carrera 8 con calle 19'], [2729, 3488, E, 'Carrera 8 con calle 21'],
   [2637, 3502, E, 'Carrera 8 con calle 22'], [2544, 3513, E, 'Carrera 8 con calle 23'], [2452, 3520, E, 'Carrera 8 con calle 24'], [2359, 3530, E, 'Carrera 8 con calle 25']];
