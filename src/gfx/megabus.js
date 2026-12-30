@@ -25,6 +25,8 @@ export const BUS = { list: [], group: null };
 const SITIO = { Villavicencio: [3635, 3352], Victoria: [3139.3, 3258.1], 'Otún': [2773, 3302.5], 'Libertad CL 13-K8': [3470.6, 3444.1], 'El Lago': [2406.8, 3532], Claret: [2410.9, 3612.9] };
 
 /* antes de levantar la ciudad: qué estaciones caben (las que caen sobre la vía del tren, no) y fuera su volumen genérico */
+/* ¿un carro centrado en (x, y) quedaría montado en una estación? */
+export const enEstacion = (x, y) => BUS.list.some(s => { const dx = x - s.cx, dy = y - s.cy; return Math.abs(dx * s.ux + dy * s.uy) < s.L / 2 + 2.6 && Math.abs(dy * s.ux - dx * s.uy) < s.Wd / 2 + 1.1; });
 export function prepMegabus() {
   BUS.list = [];
   const inRect = (s, x, y, mg) => { const dx = x - s.cx, dy = y - s.cy; return Math.abs(dx * s.ux + dy * s.uy) < s.L / 2 + mg && Math.abs(dy * s.ux - dx * s.uy) < s.Wd / 2 + mg; };

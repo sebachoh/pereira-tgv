@@ -18,7 +18,7 @@ import { G } from './scene.js';
 import { TRK } from './trackgfx.js';
 import { Geo } from './landmarks.js';
 
-export const EST = { group: null, relojes: [], ctx: null, tx: null, min: -1, dest: '', paradas: [] };
+export const EST = { group: null, relojes: [], ctx: null, tx: null, min: -1, dest: '', paradas: [], pasos: [] };
 const PH = .62, AW = 2048, AH = 1024, REG = {}, F1 = '"Barlow","Barlow Condensed","Arial",sans-serif', F2 = '"Barlow Condensed","Arial Narrow",sans-serif';
 const NAVY = '#0b1f3f', AMA = '#ffd200', CARMIN = '#c4003c', BLANCO = '#f5f6f4';
 const RD = { anden: [0, .5, 1, 1], sala: [0, 48 / 512, 1, .5], verde: [2 / 512, 2 / 512, 42 / 512, 42 / 512], rojo: [50 / 512, 2 / 512, 90 / 512, 42 / 512], calida: [110 / 512, 20 / 512, 110 / 512, 20 / 512] };
@@ -179,7 +179,7 @@ export function buildEstacion() {
   for (let k = 0; k <= 8; k++) { const a = A0 + k * 4.25; for (const o of [O0, O1]) { caja(Ga, a, o, HT / 2, .18, .18, HT); if (k < 8) { Q.cristal.quad(P(a, o, .06), P(a + 4.25, o, .06), P(a + 4.25, o, HV), P(a, o, HV), 0, 0, 1, 1); caja(Ga, a + 2.125, o, HV / 2, .06, .08, HV); caja(Ga, a + 2.125, o, .04, 4.25, .1, .08); caja(Ga, a + 2.125, o, 2.35, 4.25, .08, .07);
         Q.madera.quad(P(a, o, HV), P(a + 4.25, o, HV), P(a + 4.25, o, HT), P(a, o, HT), 0, 0, 2.8, .5); } } }
   for (const a of [A0, A1]) { Q.madera.quad(P(a, O0, 0), P(a, O1, 0), P(a, O1, HT), P(a, O0, HT), 0, 0, 6, 1); }
-  for (const a of [-2.125, 2.125]) for (const o of [O0, O1]) { for (const d of [-1.05, 1.05]) caja(Ga, a + d, o, 1.2, .1, .14, 2.3); caja(Gp, a, o, 2.5, 2.3, .14, .32, nav); }
+  for (const a of [-2.125, 2.125]) for (const o of [O0, O1]) { { const f = fr(a), q = P(a, o, 0); EST.pasos.push({ x: q[0], y: q[1], ux: f.ux, uy: f.uy, ml: .82, ma: .62 }); } for (const d of [-1.05, 1.05]) caja(Ga, a + d, o, 1.2, .1, .14, 2.3); caja(Gp, a, o, 2.5, 2.3, .14, .32, nav); }
   caja(Ga, 0, 13.45, HT + .25, 37.4, 13.2, .5); caja(Ga, 0, 19.95, HT + .85, 37.4, .2, 1.2); Q.maderaI.quad(P(-18.6, 6.95, HT - .01), P(18.6, 6.95, HT - .01), P(18.6, 19.9, HT - .01), P(-18.6, 19.9, HT - .01), 0, 0, 24, 3); cartel(Gs, 0, 19.95, HT + .85, 11.2, 1.16, 0, 1, REG.fascia, false, .104);
   /* cubierta: lámina clara y tres hileras de paneles solares */
   Q.zinc.quad(P(-18.5, 7.05, HT + .51), P(18.5, 7.05, HT + .51), P(18.5, 19.8, HT + .51), P(-18.5, 19.8, HT + .51), 0, 0, 1, 1); for (let j = 0; j < 3; j++) for (let i = 0; i < 12; i++) { caja(Gp, -15.4 + i * 2.8, 9.4 + j * 3.4, HT + .66, 2.5, 1.7, .05, nav); caja(Ga, -15.4 + i * 2.8, 9.4 + j * 3.4, HT + .57, 2.3, .1, .12); }

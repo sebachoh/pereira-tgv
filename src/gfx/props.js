@@ -12,6 +12,7 @@ import { G } from './scene.js';
 import { NEAR } from './near.js';
 import { mergeStatic } from './merge.js';
 import { poner } from './carros.js';
+import { enEstacion } from './megabus.js';
 
 export const PROPS = { mPost: null, mSig: null, mPool: null, mSign: null, mCar: null, gLamp: null, gPool: null, gTL: null, gSign: null, gShelter: null, gates: [], signals: [], group: null };
 const col = (g, r, gg, b) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let k = 0; k < n; k++) { c[k * 3] = r; c[k * 3 + 1] = gg; c[k * 3 + 2] = b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
@@ -75,7 +76,7 @@ function cellProps(c) {
       if (lit) { for (; dl < len; dl += r.cls === 0 ? 30 : 38) { const o = ((P.hwFarola || r.hw) + 1.1) * sideL; let x = x0 + ex * dl + ey * o, y = y0 + ey * dl - ex * o; if (P.ponFarola) { const pf = P.ponFarola(x, y); if (pf) { x = pf[0]; y = pf[1]; } }   /* ponFarola: la vía rehecha dice dónde cae (circunvalar.js) */
         const sl = sideL; if (r.hw > 6) sideL = -sideL; if (nearest(x, y, 6) || enTrinchera(x, y) || (P.sinFarola && P.sinFarola(x, y))) continue; const z = gz(x, y) + up(dl) + dqAt(r, run + dl); if (rampOver(x, y, z, 9.5)) continue; lamps.push(x, y, z, yaw + (sl > 0 ? 0 : Math.PI), sl); } dl -= len; }
       if (pole) { for (; dpz < len; dpz += 36) { const o = (r.hw + 1.35) * sideP, x = x0 + ex * dpz + ey * o, y = y0 + ey * dpz - ex * o; if (nearest(x, y, 9) || up(dpz) > .6 || enTrinchera(x, y) || (P.sinPoste && P.sinPoste(x, y)) || rampOver(x, y, gz(x, y), 10.5)) { prevP = null; continue; } const cur = [x, y, gz(x, y) + dqAt(r, run + dpz), ex, ey]; poles.push(x, y, cur[2], yaw + (sideP > 0 ? 0 : Math.PI)); if (prevP) cable(prevP, cur); prevP = cur; } dpz -= len; }
-      if (park) { for (; dc < len; dc += 6.4) { const hk = hash2(id * 1.3 + k * .7, dc * .37); if (hk > .14) continue; const sd = hk < .07 ? 1 : -1, o = (r.hw - 1.05) * sd, x = x0 + ex * dc + ey * o, y = y0 + ey * dc - ex * o; if (nearest(x, y, 7) || enTrinchera(x, y) || (P.sinAnden && P.sinAnden(x, y))) continue; const z = road(dc, o) + .1; if (rampOver(x, y, z, 2.8)) continue; cars.push(x, y, z, yaw + (sd > 0 ? 0 : Math.PI), hk * 60); } dc -= len; }
+      if (park) { for (; dc < len; dc += 6.4) { const hk = hash2(id * 1.3 + k * .7, dc * .37); if (hk > .14) continue; const sd = hk < .07 ? 1 : -1, o = (r.hw - 1.05) * sd, x = x0 + ex * dc + ey * o, y = y0 + ey * dc - ex * o; if (nearest(x, y, 7) || enTrinchera(x, y) || enEstacion(x, y) || (P.sinAnden && P.sinAnden(x, y))) continue; const z = road(dc, o) + .1; if (rampOver(x, y, z, 2.8)) continue; cars.push(x, y, z, yaw + (sd > 0 ? 0 : Math.PI), hk * 60); } dc -= len; }
       run += len;
     }
   }

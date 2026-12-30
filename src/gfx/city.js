@@ -11,7 +11,7 @@ import { orthoPatch } from './ortho.js';
 import { aguaLejos } from './rios.js';
 
 export const CITY = { hide: null, hideTex: null, uni: { uNight: { value: 0 }, uHide: { value: null }, uGrid: { value: new THREE.Vector2(1, 1) } }, group: null, roadTex: null };
-const BIG = 960, free = g => { g.computeBoundingSphere(); for (const k in g.attributes) g.attributes[k].onUpload(function () { this.array = null; }); if (g.index) g.index.onUpload(function () { this.array = null; }); return g; };
+const BIG = 960, free = (g, pisa) => { g.computeBoundingSphere(); for (const k in g.attributes) if (!pisa || k !== 'position') g.attributes[k].onUpload(function () { this.array = null; }); if (g.index && !pisa) g.index.onUpload(function () { this.array = null; }); return g; };   /* pisa: conserva posiciones e índices en memoria, para andar por encima (libre/colision.js) */
 const speckle = (c, x0, y0, w, h, n, cols, smin, smax) => { for (let k = 0; k < n; k++) { c.fillStyle = cols[(Math.random() * cols.length) | 0]; const s = smin + Math.random() * (smax - smin); c.fillRect(x0 + Math.random() * w, y0 + Math.random() * h, s, s * (.5 + Math.random())); } };
 function canvasTex(w, h, draw, repeat) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 
@@ -208,7 +208,7 @@ function buildRoads(group) {
     g.setIndex(b.pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(b.idx, 1) : new THREE.Uint16BufferAttribute(b.idx, 1));
     /* el agua no es de sombreado plano como las calzadas (lleva mapa de normales): sin normales propias salía negra */
     if (layer === 3) { const nr = new Float32Array(b.pos.length); for (let q = 1; q < nr.length; q += 3) nr[q] = 1; g.setAttribute('normal', new THREE.BufferAttribute(nr, 3)); }
-    const m = new THREE.Mesh(free(g), layer === 4 ? mBridge : layer === 3 ? mWater : mats[layer]); m.receiveShadow = true; m.castShadow = layer === 4; m.matrixAutoUpdate = false; m.renderOrder = layer === 3 ? 1 : layer === 4 ? 0 : 2 + layer; group.add(m); }
+    const m = new THREE.Mesh(free(g, layer !== 3), layer === 4 ? mBridge : layer === 3 ? mWater : mats[layer]); m.receiveShadow = true; m.castShadow = layer === 4; m.matrixAutoUpdate = false; m.renderOrder = layer === 3 ? 1 : layer === 4 ? 0 : 2 + layer; group.add(m); }
 }
 
 /* ───────── zonas: parques, canchas, plazas, parqueaderos ───────── */
@@ -248,7 +248,7 @@ function buildZones(group) {
     };
     for (const f of tris) sub(pts[f[0]].x, pts[f[0]].y, pts[f[1]].x, pts[f[1]].y, pts[f[2]].x, pts[f[2]].y, 0);
   }
-  B.forEach((b, t) => { if (!b.idx.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); g.setIndex(b.idx); const m = new THREE.Mesh(free(g), mats[t]); m.receiveShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = 1; group.add(m); });
+  B.forEach((b, t) => { if (!b.idx.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); g.setIndex(b.idx); const m = new THREE.Mesh(free(g, true), mats[t]); m.receiveShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = 1; group.add(m); });
 }
 
 /* ───────── edificios lejanos ───────── */

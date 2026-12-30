@@ -20,7 +20,7 @@ function whereNow() {
   return bn ? [bn[0], cn && cd < 9000 ? short(cn[0]) : ''] : cn ? [short(cn[0]), cd > 2500 ? 'a ' + (cd / 1000).toFixed(1).replace('.', ',') + ' km' : ''] : ['', ''];
 }
 /* lo mismo para la cámara suelta del modo libre: la calle con nombre más cercana, o el barrio, o la ciudad */
-function whereAt(x, y) {
+export function whereAt(x, y) {
   let bn = null, bd = 1400, cn = null, cd = 1e9, sn = null, sd = 70;
   for (const l of M.labels) { const d = Math.hypot(l[1] - x, l[2] - y); if (l[3] === 0) { if (d < cd) { cd = d; cn = l; } } else if (l[3] === 1) { if (d < bd) { bd = d; bn = l; } } else if (l[3] === 4 && d < sd) { sd = d; sn = l; } }
   return sn ? [sn[0], bn ? bn[0] : cn && cd < 9000 ? short(cn[0]) : ''] : bn ? [bn[0], cn && cd < 9000 ? short(cn[0]) : ''] : cn ? [short(cn[0]), cd > 2500 ? 'a ' + (cd / 1000).toFixed(1).replace('.', ',') + ' km' : ''] : ['', ''];
@@ -89,12 +89,12 @@ export function profClick(e) { const r = prof.getBoundingClientRect(); return cl
 /* nombres sobre el paisaje: 0 ciudad · 1 barrio o vereda · 2 lugar · 3 cumbre · 4 calle · 5 río */
 const LK = [{ r: 16000, up: 150, fs: 17, w: '700 ', col: '#fbf7ea' }, { r: 1700, up: 46, fs: 13, w: '700 ', col: '#fbf7ea' }, { r: 820, up: 34, fs: 12, w: '600 ', col: '#ffd98a' }, { r: 95000, up: 70, fs: 12, w: '600 ', col: '#eef4ff' }, { r: 400, up: 9, fs: 11.5, w: '600 ', col: '#ffffff' }, { r: 900, up: 8, fs: 12, w: 'italic 600 ', col: '#b4dcff' }];
 const v = new THREE.Vector3();
-export function drawLabels(ctx, cam3, cam, Wd, Hd, peaksOk) {
+export function drawLabels(ctx, cam3, cam, Wd, Hd, peaksOk, pie) {   /* pie: a pie por la calle solo se rotulan los sitios y las calles de al lado */
   const boxes = []; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   const hidden = l => { const dx = l[1] - cam.x, dy = l[2] - cam.y, dz = l[4] - cam.z, D = Math.hypot(dx, dy); for (let q = 1; q <= 18; q++) { const t = q * 700 / D; if (t > .96) break; if (gz(cam.x + dx * t, cam.y + dy * t) > cam.z + dz * t + 25) return true; } return false; };
   const alto = cam.z - gz(cam.x, cam.y), hf = clamp(alto / 45, .32, 1);   /* a ras de calle los rótulos lejanos se amontonan tras los edificios */
   for (const l of M.labels) {
-    const k = l[3], K = LK[k], d = Math.hypot(l[1] - cam.x, l[2] - cam.y); if (d > K.r * (k === 0 || k === 3 ? 1 : hf) || (k === 3 && (d < 2500 || !peaksOk || alto < 7 || hidden(l)))) continue;
+    const k = l[3], K = LK[k]; if (pie && k !== 2 && k !== 4) continue; const d = Math.hypot(l[1] - cam.x, l[2] - cam.y); if (d > K.r * (k === 0 || k === 3 ? 1 : hf) || (k === 3 && (d < 2500 || !peaksOk || alto < 7 || hidden(l)))) continue;
     v.set(l[1], (k === 3 ? l[4] : gz(l[1], l[2])) + K.up, -l[2]).project(cam3); if (v.z > 1 || v.z < -1) continue; const x = (v.x * .5 + .5) * Wd, y = (-v.y * .5 + .5) * Hd; if (x < 40 || x > Wd - 40 || y < 60 || y > Hd - 40) continue;
     ctx.font = K.w + K.fs + 'px "Barlow Condensed","Arial Narrow",sans-serif'; const t = k === 0 ? l[0].toUpperCase() : k === 3 ? '▲ ' + l[0] + ' · ' + fmt(l[4]) + ' m' : l[0], w = ctx.measureText(t).width / 2 + 5;
     if (x - w < 4 || x + w > Wd - 4) continue; if (boxes.some(b => Math.abs(b[0] - x) < b[2] + w && Math.abs(b[1] - y) < 15)) continue; boxes.push([x, y, w]);
