@@ -25,18 +25,13 @@ export function prepLandmarks() {
   /* la Catedral (la iglesia de la Plaza de Bolívar) y el volumen que el mapa pone bajo el Bolívar Desnudo */
   { let best = -1, bd = 45; for (let b = 0; b < W.nb; b++) if (W.bKind[b] === 3) { const d = Math.hypot(W.bCx[b] - 2785, W.bCy[b] - 3552); if (d < bd) { bd = d; best = b; } } if (best >= 0) { HERO.cat = { b: best, P: ring(best) }; W.bHide[best] = 1; }
     const sb = findBld(2898, 3517, 9); if (sb >= 0 && W.bR[sb] < 10) W.bHide[sb] = 1; }
-  /* La plaza es una explanada despejada (Street View): mangos y palmas van solo en una franja junto al borde; dentro no crece nada. */
-  { W.forceTree = W.forceTree || new Map(); const Q = PLAZA, add = (x, y, h, sp) => { const ci = Math.min(W.ly - 1, (y / 60) | 0) * W.lx + Math.min(W.lx - 1, (x / 60) | 0); (W.cellPT[ci] || (W.cellPT[ci] = [])).push(x, y); W.forceTree.set(Math.round(x * 2) + '_' + Math.round(y * 2), sp ? { sp, h } : { sp: 0, h, esp: 'mango' }); };   /* esp: el modelo que le pone arboles.js */
-    for (let k = 0; k < 4; k++) { const a = Q[k], b = Q[(k + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.round(l / 10), cx = (Q[0][0] + Q[2][0]) / 2, cy = (Q[0][1] + Q[2][1]) / 2; for (let q = 0; q < m; q++) { const f = (q + .5) / m, x = lerp(a[0], b[0], f), y = lerp(a[1], b[1], f), palm = (q + k) % 3 === 1; add(x + (cx - x) * .09, y + (cy - y) * .09, palm ? 15.5 + (q % 3) * 1.2 : 11 + (q * 7 % 5) * .6, palm ? 2 : 0); } }
-    W.open = (W.open || []).concat([offset(PLAZA, -10)]); }
+  /* (el piso, las escaleras y los árboles de la Plaza de Bolívar, en gfx/plazaescaleras.js) */
   /* (el Parque El Lago Uribe Uribe tiene módulo propio: gfx/lago.js) */
   /* alrededor de cada monumento no se siembra nada: tienen que verse */
   W.noTree = (M.mon || []).map(m => [m[1], m[2], /Bol[ií]var/.test(m[0]) ? 10 : 6]);
   /* manzanas enteras que el mapa trae con decenas de pisos */
   for (let b = 0; b < W.nb; b++) if (W.bR[b] > 55 && W.bH[b] > 34) { const dz = W.bH[b] - 16; W.bH[b] = 16; W.bZ1[b] -= dz; }
 }
-/* Plaza de Bolívar: la manzana abierta frente a la Catedral (esquinas tomadas del mapa: SO, SE, NE, NO) */
-const PLAZA = [[2835, 3486], [2912.5, 3477], [2918.5, 3556.5], [2837, 3565]];
 export const K_ESTRIBO = 3.1;   /* el estribo del acceso de Pereira al viaducto, en decenas de metros desde el cruce de la carrera 7.ª (lo usa también isletas.js) */
 export const tex = (w, h, draw) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
 export class Geo {
@@ -303,40 +298,18 @@ function catedral(g) {
   /* atrio: tres gradas hasta la calle */
   const St = new Geo(); for (let k = 0; k < 3; k++) { const p = at(uF + 1.2 + k * .5, vc); St.box(p[0], p[1], z0 - .12 - k * .16, 2.6 + k, v1 - v0 + 2, .16, Math.atan2(ty, tx)); } g.add(St.mesh(new THREE.MeshStandardMaterial({ color: 0xa9a59a, roughness: .9 }), false));
 }
-/* ───────── Plaza de Bolívar y Bolívar Desnudo ───────── */
-function plaza(g) {
-  const Q = PLAZA, N = 10, pos = [], uv = [], idx = [];
-  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const fx = i / N, fy = j / N, x = lerp(lerp(Q[0][0], Q[1][0], fx), lerp(Q[3][0], Q[2][0], fx), fy), y = lerp(lerp(Q[0][1], Q[1][1], fx), lerp(Q[3][1], Q[2][1], fx), fy); pos.push(x, gz(x, y) + .13, -y); uv.push(fx * 10, fy * 10); }
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i; idx.push(a, a + 1, a + N + 2, a, a + N + 2, a + N + 1); }
-  /* adoquín de arcilla roja en espina de pez, con cenefas de piedra gris: así es el piso real de la plaza */
-  const tP = tex(256, 256, (c, w, h) => { c.fillStyle = '#6e3a2b'; c.fillRect(0, 0, w, h); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const j = (Math.random() - .5) * 26, hz = (x + y) & 1; c.fillStyle = `rgb(${150 + j},${78 + j * .6},${58 + j * .5})`; if (hz) c.fillRect(x * 16 + 1, y * 16 + 1, 14, 6.5), c.fillRect(x * 16 + 1, y * 16 + 9, 14, 6.5); else c.fillRect(x * 16 + 1, y * 16 + 1, 6.5, 14), c.fillRect(x * 16 + 9, y * 16 + 1, 6.5, 14); } }); tP.wrapS = tP.wrapT = THREE.RepeatWrapping;
-  const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals();
-  const pm = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ map: tP, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 })); pm.receiveShadow = true; pm.matrixAutoUpdate = false; pm.renderOrder = 2; g.add(pm);
-  { /* cenefas de adoquín gris verdoso: anillos concéntricos y radios alrededor del Bolívar Desnudo, y una franja en el borde */
-    const mo = (M.mon || []).find(m => /Bol[ií]var Desnudo/.test(m[0])), sx0 = mo ? mo[1] : 2896, sy0 = mo ? mo[2] : 3516, ux = Q[1][0] - Q[0][0], uy = Q[1][1] - Q[0][1], vx = Q[3][0] - Q[0][0], vy = Q[3][1] - Q[0][1], det = ux * vy - uy * vx, dx = sx0 - Q[0][0], dy = sy0 - Q[0][1], fx = (dx * vy - dy * vx) / det, fy = (ux * dy - uy * dx) / det;
-    const tB = tex(1024, 1024, (c, w, h) => { c.clearRect(0, 0, w, h); const cx = fx * w, cy = (1 - fy) * h, m = w / Math.hypot(ux, uy); c.strokeStyle = '#74776c'; c.lineWidth = 1.05 * m; for (const r of [8, 16, 25, 35, 46, 58, 70]) { c.beginPath(); c.arc(cx, cy, r * m, 0, 7); c.stroke(); }
-      c.lineWidth = .8 * m; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6 + .26; c.beginPath(); c.moveTo(cx + Math.cos(a) * 8 * m, cy + Math.sin(a) * 8 * m); c.lineTo(cx + Math.cos(a) * 130 * m, cy + Math.sin(a) * 130 * m); c.stroke(); }
-      c.lineWidth = 3 * m; c.strokeRect(0, 0, w, h); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(34,36,32,.3)'; for (let y = 0; y < h; y += 5) c.fillRect(0, y, w, 1); for (let x = 0; x < w; x += 9) c.fillRect(x, 0, 1, h); c.globalCompositeOperation = 'source-over'; });
-    const gb = ge.clone(), u2 = gb.attributes.uv.array; for (let k = 0; k < u2.length; k++) u2[k] /= 10; gb.attributes.uv.needsUpdate = true;
-    const bm = new THREE.Mesh(gb, new THREE.MeshStandardMaterial({ map: tB, transparent: true, alphaTest: .35, roughness: .92, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -10 })); bm.receiveShadow = true; bm.matrixAutoUpdate = false; bm.renderOrder = 3; g.add(bm); }
-  { /* bolardos de hormigón con tapa amarilla en el borde y materas con flores, como en la plaza real */
-    const mB = new THREE.MeshStandardMaterial({ color: 0x9c988d, roughness: .9 }), mY = new THREE.MeshStandardMaterial({ color: 0xe0b020, roughness: .6 }), mFl = new THREE.MeshStandardMaterial({ color: 0xb8303a, roughness: .8 }), mLf = new THREE.MeshStandardMaterial({ color: 0x3f7a35, roughness: .9 }), bg = new THREE.Group();
-    const gB = new THREE.CylinderGeometry(.17, .2, .55, 10), gY = new THREE.SphereGeometry(.185, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), gP = new THREE.CylinderGeometry(.62, .46, .7, 12), gF = new THREE.SphereGeometry(.56, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-    for (let e = 0; e < 4; e++) { const a = Q[e], b2 = Q[(e + 1) % 4], l = Math.hypot(b2[0] - a[0], b2[1] - a[1]), m = Math.round(l / 3.6);
-      for (let q = 0; q < m; q++) { const f = (q + .5) / m, x = lerp(a[0], b2[0], f), y = lerp(a[1], b2[1], f), z = gz(x, y) + .13;
-        if (q % 5 === 2) { const cxq = lerp(x, (Q[0][0] + Q[2][0]) / 2, .06), cyq = lerp(y, (Q[0][1] + Q[2][1]) / 2, .06); const pm2 = new THREE.Mesh(gP, mB); pm2.position.set(cxq, z + .35, -cyq); pm2.castShadow = true; bg.add(pm2); const lf = new THREE.Mesh(gF, mLf); lf.position.set(cxq, z + .68, -cyq); lf.scale.set(1, .55, 1); bg.add(lf); const fl = new THREE.Mesh(gF, mFl); fl.position.set(cxq, z + .78, -cyq); fl.scale.set(.8, .5, .8); bg.add(fl); }
-        else { const bm = new THREE.Mesh(gB, mB); bm.position.set(x, z + .275, -y); bm.castShadow = true; bg.add(bm); const ym = new THREE.Mesh(gY, mY); ym.position.set(x, z + .55, -y); bg.add(ym); } } }
-    g.add(mergeStatic(bg)); }
+/* ───────── Bolívar Desnudo ───────── (la plaza, en gfx/plazaescaleras.js, que da su sitio y su rumbo) */
+function bolivar(g) {
   /* Bolívar Desnudo (Rodrigo Arenas Betancourt, 1963): jinete desnudo sobre un caballo lanzado, con la bandera de fuego en alto; bronce sobre pedestal en rampa */
-  const mon = (M.mon || []).find(m => /Bol[ií]var Desnudo/.test(m[0])) || ['', 2893.5, 3514.5], bx = mon[1], by = mon[2], bz = gz(bx, by) + .1, yaw = -Math.PI / 2, sc = 1.3, grp = new THREE.Group();
-  const mBr = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: .42, metalness: .85, envMapIntensity: 1.1 }), mPl = new THREE.MeshStandardMaterial({ color: 0x9a968c, roughness: .9 });
+  const mon = (M.mon || []).find(m => /Bol[ií]var Desnudo/.test(m[0])) || ['', 2893.5, 3514.5], B = W.bolivar || { x: mon[1], y: mon[2], z: gz(mon[1], mon[2]), giro: Math.PI }, bx = B.x, by = B.y, bz = B.z - .48, yaw = B.giro, sc = 1.3, grp = new THREE.Group();
+  const mBr = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: .42, metalness: .85, envMapIntensity: 1.1 });
   const blob = (x, y, z, rx, ry, rz, pitch) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), mBr); m.scale.set(rx, rz, ry); m.position.set(x, z, -y); m.rotation.z = pitch || 0; m.castShadow = true; grp.add(m); };
   const limb = (a, b, r0, r1) => { const A = new THREE.Vector3(a[0], a[2], -a[1]), B = new THREE.Vector3(b[0], b[2], -b[1]), m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, A.distanceTo(B), 10), mBr); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); m.castShadow = true; grp.add(m); };
   blob(0, 0, 4.2, 1.9, .72, .82, .2); limb([1.4, 0, 4.6], [2.7, 0, 5.5], .5, .3); blob(3.1, 0, 5.45, .58, .2, .26, -.5);
   for (const y of [-.28, .28]) { limb([1.4, y, 3.8], [2.6, y, 3.35], .2, .12); limb([2.6, y, 3.35], [3.4, y * 1.2, 2.95], .12, .07); limb([-1.4, y, 3.9], [-2.4, y, 3.25], .24, .13); limb([-2.4, y, 3.25], [-3.2, y * 1.2, 3.55], .13, .07); limb([.3, y * 1.6, 5.0], [.75, y * 1.9, 4.15], .16, .1); }
   limb([-1.9, 0, 4.5], [-3.3, 0, 4.95], .2, .04); blob(.4, 0, 5.3, .36, .3, .62, -.6); blob(1.0, 0, 5.95, .2, .19, .22); limb([.7, .2, 5.7], [1.95, .25, 6.4], .11, .08); limb([.7, -.2, 5.6], [1.5, -.3, 5.2], .11, .08);
   { const p = [], ix = []; for (let k = 0; k <= 12; k++) { const f = k / 12, x = 1.95 - f * 4.4, z = 6.4 + f * .9 + Math.sin(f * 7) * .22, w = .1 + Math.sin(Math.min(1, f * 1.6) * Math.PI) * .75, y = .25 + Math.sin(f * 9) * .18; p.push(x, z + w, -y, x, z - w * .4, -y); } for (let k = 0; k < 12; k++) { const a = k * 2; ix.push(a, a + 1, a + 3, a, a + 3, a + 2); } const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); fg.setIndex(ix); fg.computeVertexNormals(); const fm = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: .42, metalness: .85, side: THREE.DoubleSide })); fm.castShadow = true; grp.add(fm); }
-  { const ramp = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.5, 1.3), mBr); ramp.position.set(-.6, 2.5, 0); ramp.rotation.z = .42; ramp.castShadow = true; grp.add(ramp); const pl = new THREE.Mesh(new THREE.BoxGeometry(8.5, 1.1, 3.4), mPl); pl.position.set(0, .55, 0); pl.castShadow = true; pl.receiveShadow = true; grp.add(pl); }
+  { const ramp = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.5, 1.3), mBr); ramp.position.set(-.6, 2.5, 0); ramp.rotation.z = .42; ramp.castShadow = true; grp.add(ramp); }
   grp.scale.setScalar(sc); grp.rotation.y = yaw; grp.position.set(bx, bz, -by); g.add(mergeStatic(grp));
 }
 /* ───────── los demás monumentos del mapa: pedestal de piedra y figura de bronce (La Rebeca, con su fuente, en rebeca.js) ───────── */
@@ -352,6 +325,6 @@ function monuments(g) {
 }
 export function buildLandmarks() {
   const g = new THREE.Group(); g.name = 'hitos';
-  station(g); viaducto(g); catedral(g); plaza(g); monuments(g);
+  station(g); viaducto(g); catedral(g); bolivar(g); monuments(g);
   G.scene.add(g);
 }
