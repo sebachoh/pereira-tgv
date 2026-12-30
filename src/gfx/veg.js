@@ -6,8 +6,9 @@ import { clamp, lerp, hash2, vnoise, smooth } from '../util.js';
 import { W, gz, gzRaw, CHUNK, CELL, inPoly, nearRoad, M } from '../world.js';
 import { nearest, RAIL } from '../track.js';
 import { G } from './scene.js';
+import { especie, tono, DENS } from './combia.js';
 
-export const VEG = { cells: new Map(), group: null, mat: null, dep: null, geo: null, R1: 1150, R2: 1420, uni: { uTime: { value: 0 } }, count: 0, a3: null, b3: null };
+export const VEG = { rOk: 1150, extra: null, cells: new Map(), group: null, mat: null, dep: null, geo: null, R1: 1150, R2: 1420, uni: { uTime: { value: 0 } }, count: 0, a3: null, b3: null };
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 /* ───────── siluetas ───────── */
@@ -111,6 +112,11 @@ function plant(ci) {
     if (lc === 5) continue;
     let nb = 0; for (let j = Math.max(0, lj - 1); j <= Math.min(W.ly - 1, lj + 1); j++) for (let i = Math.max(0, li - 1); i <= Math.min(W.lx - 1, li + 1); i++) nb += W.bStart[j * W.lx + i + 1] - W.bStart[j * W.lx + i]; const ciudad = nb >= 5;   /* hay casas alrededor */
     const wood = lc === 0 || lc === 6 ? clamp((slope - .3) * 1.7, 0, .7) : 0, step = lc === 1 ? 6.6 : lc === 6 ? 5 : lc === 4 ? 11 : lc === 0 ? 8.5 : 16, urban = lc === 2 || lc === 3;
+    /* en la montaña de Combia y el Alto del Nudo manda la cobertura real (gfx/combia.js) */
+    if (W.combia && (lc === 0 || lc === 1 || lc === 6) && W.combia.cob(x0 + 30, y0 + 30) >= 0) { const P = 7.4, i1 = Math.ceil((x0 + CELL) / P), j1 = Math.ceil((y0 + CELL) / P);
+      for (let gy = Math.ceil(y0 / P); gy < j1; gy++) for (let gx = Math.ceil(x0 / P); gx < i1; gx++) { const hx = gx * P, hy = gy * P, x = hx + (hash2(hx * .913, hy * .277) - .5) * P, y = hy + (hash2(hx * .177, hy * .811) - .5) * P, u = W.combia.cob(x, y); if (u < 0 || hash2(hx * .371, hy * .529) > DENS[u] || !free(x, y, li, lj, false)) continue;
+        const r1 = hash2(x * .51, y * .73), r2 = hash2(x * 1.31, y * .29), e = especie(u, r1, r2), g = tono(u, r2); put(x, y, e[0], e[1], e[2], g * (.84 + r1 * .16), g, g * (.92 + r1 * .2), null, ciudad ? 2 : 0); }
+      continue; }
     for (let gy = 0; gy * step < CELL; gy++) for (let gx = 0; gx * step < CELL; gx++) {
       const hx = x0 + gx * step, hy = y0 + gy * step, r0 = hash2(hx * .371 + 11.1, hy * .529 + 3.7), patch = lc === 0 ? smooth(.5, .66, .5 + vnoise(hx / 120 + 7.7, hy / 120 + 2.2) * .9 + vnoise(hx / 37, hy / 37 + 5) * .4) : 0, dens = lc === 1 ? .9 : lc === 6 ? .52 : lc === 4 ? .5 : lc === 0 ? .07 + patch * .78 + wood * .9 : .3; if (r0 > dens) continue;
       const x = hx + hash2(hx * .913, hy * .277 + 1.9) * step, y = hy + hash2(hx * .177 + 9.3, hy * .811) * step, r1 = hash2(x * .51, y * .73), r2 = hash2(x * 1.31 + 4.1, y * .29 + 8.8); if (x >= x0 + CELL || y >= y0 + CELL) continue;
@@ -139,5 +145,6 @@ export function updateVeg(x, y, ms) {
   const t1 = performance.now() + ms;
   while (best >= 0) { const m = plant(best); VEG.cells.set(best, m); if (m) VEG.group.add(m); pend--; if (performance.now() > t1) break;
     best = -1; bd = 1e9; for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const ci = b * W.gx + a; if (VEG.cells.has(ci)) continue; const d = dCell(a, b, x, y); if (d <= R1 && d < bd) { bd = d; best = ci; } } }
+  VEG.rOk = pend > 0 && best >= 0 ? Math.min(R1, dCell(best % W.gx, (best / W.gx) | 0, x, y)) : R1; if (VEG.extra) VEG.extra(x, y, ms * .6);
   return pend;
 }

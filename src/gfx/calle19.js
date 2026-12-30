@@ -13,6 +13,7 @@ import { W, M, CELL } from '../world.js';
 import { Buf } from './victoria.js';
 import { calle, K, N, S, CAL, gt, rgb, enF, casa, relieve, caja, barra, tubo } from './calle.js';
 import { rnd } from './pintadas.js';
+import { caraSem } from './semaforos.js';
 import { C19D as D } from './calle19data.js';
 import { CASAS19, ESP19 } from './calle19casas.js';
 
@@ -86,7 +87,7 @@ function piezas(o) { return X => {
   for (const [s, sd, col] of o.sombrillas || []) { const p = p3(s, sd * (HW + 1.1), ZA), c = rgb(col), n = 8, r = 1.25, zc = p[2] + 2.55; tubo(BL, p[0], p[1], p[2], zc, .025, .025, [.7, .7, .7], 5); for (let k = 0; k < n; k++) { const a = k / n * 6.2832, b = (k + 1) / n * 6.2832, m = k % 2 ? 1 : .86, A = [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r, zc - .5], B = [p[0] + Math.cos(b) * r, p[1] + Math.sin(b) * r, zc - .5]; BL.tri([p[0], p[1], zc], A, B, null, [c[0] * m, c[1] * m, c[2] * m]); BL.quad(A, B, [B[0], B[1], B[2] - .14], [A[0], A[1], A[2] - .14], null, [c[0] * .75, c[1] * .75, c[2] * .75]); }
     const F = marcoEje(s, sd * (HW + 1.1)); caja(BL, F, -.7, .7, -.3, .3, p[2] + .1, p[2] + .82, [.32, .38, .55]); for (let u = -.6; u < .55; u += .2) caja(BL, F, u, u + .14, -.24, .2, p[2] + .82, p[2] + .9 + hash2(u * 9, s) * .16, rgb(['#c8302a', '#e8c63a', '#e8e4da', '#3f8a4a', '#2f5fa8'][(hash2(s, u * 7) * 5) | 0])); }
   /* semáforos en las esquinas: poste negro al costado oriental */
-  for (const s of o.semaforos || []) { const F = marcoEje(s, -(HW + .5)), z = gt(F.a[0], F.a[1]) + ZA; tubo(BL, F.a[0], F.a[1], z - .2, z + 3.3, .06, .06, [.1, .1, .11], 7); caja(BL, F, -.16, .16, -.17, .17, z + 2.4, z + 3.4, [.06, .06, .07]); for (const [zz, c] of [[3.1, [.85, .12, .1]], [2.8, [.9, .7, .1]], [2.5, [.15, .75, .3]]]) caja(BL, F, -.19, -.16, -.09, .09, z + zz, z + zz + .2, c); }
+  for (const s of o.semaforos || []) { const F = marcoEje(s, -(HW + .5)), z = gt(F.a[0], F.a[1]) + ZA; tubo(BL, F.a[0], F.a[1], z - .2, z + 3.3, .06, .06, [.1, .1, .11], 7); caja(BL, F, -.16, .16, -.17, .17, z + 2.4, z + 3.4, [.06, .06, .07]); const p = enF(F, -.165, 0, 0); caraSem(p[0], p[1], [z + 3.2, z + 2.9, z + 2.6], -F.tx, -F.ty); }
   if (o.mas) o.mas(X, tira);
   const me = BT.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }), false, 3); if (me) { me.name = 'pintura'; grp.add(me); C.tri += BT.i.length / 3; } }; }
 
@@ -116,10 +117,10 @@ const PN = comun({ x: x3 }, 0, 7);
 const NORTE = calle({ ...PN, sinEsquina: [0, 3, 7], prep: X => { PN.prep(X); X.C.cruces[3] = 851; }, id: 'calle-19-norte', rotulo: 'Cl. 19', calles: ['Cra. 7', 'Cra. 6', 'Cra. 5', 'Cra. 4', 'Cra. 3', 'Cra. 2', 'Cra. 1 Bis', 'Cra. 1'], HW: 2.9, anden: 4.6, S0: 577.8, S1: 1127.5, cruces: [X7, X6, X5, X4, X3, X2, BIS, X1], tabla: T3, semilla: 1903,
   salta: salta(608, 1127.5, T3, x3), tapa: 1.2, lot0: 606, lot1: 1127, tono: .52, postes: 1, posteCol: [.6, .6, .58], sinPoste: s => s < X5 + 8, hwFarola: 3.6,
   dens: (b, sd) => (sd < 0 ? [.1, .25, .3, .35, .55, .5, .5][b] : [0, 0, .1, 0, .08, 0, 0][b]), taxi: b => (b < 2 ? .5 : .1), motos: [2, 4, 4, 4, 4, 3, 2], libre: (s, sd) => sd < 0 || s > X5,
-  paramento: [[N, 838, 848, 5.2], [N, 854, 895, 7.4], [N, 578, 604, 7.4], [N, 604, 662, 4.6], [S, 578, 596.5, 7.2], [S, 596.5, 612, 6.4], [N, 895, 902, 6.4], [N, 1033, 1042, 4.3], [N, 1080, 1089, 4.4]],
+  paramento: [[N, 838, 848, 5.2], [N, 854, 895, 7.4], [N, 578, 604, 7.4], [N, 604, 662, 4.6], [S, 578, 596.5, 7.2], [S, 596.5, 609, 6.4], [S, 609, 621.7, 5.3], [N, 895, 902, 6.4], [N, 1033, 1042, 4.3], [N, 1080, 1089, 4.4]],
   calcos: X => { for (let s = X6 + 9; s < X4 - 8; s += 7) if (!X.CC.some(c => Math.abs(c - s) < 9)) { const q = X.at(s), p = X.pt(s, 0); X.calco(p[0], p[1], q[2], q[3], 2.8, .12, CAL.raya); } for (const c of [X6, X4, X2]) { const q = X.at(c + 14), p = X.pt(c + 14, 0); X.calco(p[0], p[1], -q[2], -q[3], 3.4, 1.4, CAL.flecha); } },
   piezas: piezas({ cebras: [[X6 - 7, 1], [X6 + 3.8, 1], [X5 - 7, 0], [X4 - 7, 0], [X3 - 7, 0]], lineas: X5, semaforos: [X6 - 3.6, X5 - 3.6], sombrillas: [[684, N, '#c8302a'], [694, N, '#2a5fc0'], [703, N, '#e8c63a'], [713, N, '#2a5fc0'], [724, N, '#c8302a'], [735, N, '#e8c63a'], [619, N, '#2a5fc0']],
-    edif: [[N, 604.5, 612, E('coop', '#e2dccc', 13.5), 14], [N, 612, 622, E('gris', '#3f4347', 15.5), 18], [N, 622, 661.5, E('davi', '#55595d', 17.4), 32], [S, 597.5, 611.8, E('louver', '#565a5d', 12.6), 8]],
+    edif: [[N, 604.5, 612, E('coop', '#e2dccc', 13.5), 14], [N, 612, 622, E('gris', '#3f4347', 15.5), 18], [N, 622, 661.5, E('davi', '#55595d', 17.4), 32], [S, 597.5, 609, E('louver', '#565a5d', 12.6), 8]],
     mas: (X, tira) => { const { BL, pt, S0 } = X;
       /* la carrera 1 Bis solo sale al occidente: el andén oriental sigue de largo */
       tira(BIS - 3.2, BIS + 3.2, -X.Fd(-1, BIS), -X.HW, X.ZA, [.62, .61, .58]);

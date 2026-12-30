@@ -1,4 +1,4 @@
-/* Mobiliario y señalización. En las celdas cercanas: farolas con su charco de luz, semáforos, señales de PARE y de ceda el paso,
+/* Mobiliario y señalización. En las celdas cercanas: farolas con su charco de luz, señales de PARE y de ceda el paso,
    paraderos y carros parqueados. A lo largo de la línea: pasos a nivel con barreras, señales luminosas, postes kilométricos
    y cartelones de velocidad. */
 import * as THREE from 'three';
@@ -14,7 +14,7 @@ import { mergeStatic } from './merge.js';
 import { poner } from './carros.js';
 import { enEstacion } from './megabus.js';
 
-export const PROPS = { mPost: null, mSig: null, mPool: null, mSign: null, mCar: null, gLamp: null, gPool: null, gTL: null, gSign: null, gShelter: null, gates: [], signals: [], group: null };
+export const PROPS = { mPost: null, mSig: null, mPool: null, mSign: null, mCar: null, gLamp: null, gPool: null, gSign: null, gShelter: null, gates: [], signals: [], group: null };
 const col = (g, r, gg, b) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let k = 0; k < n; k++) { c[k * 3] = r; c[k * 3 + 1] = gg; c[k * 3 + 2] = b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
 const box = (w, h, d, x, y, z, r, g, b) => col(new THREE.BoxGeometry(w, h, d).translate(x, y, z), r, g, b), cyl = (r0, r1, h, x, y, z, r, g, b, seg) => col(new THREE.CylinderGeometry(r0, r1, h, seg || 8).translate(x, y, z), r, g, b);
 const GREY = [.16, .17, .18], GLOW = [1, 1, 1];
@@ -50,7 +50,6 @@ export function initProps() {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWd;').replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'if ( fract( sin( dot( floor( gl_FragCoord.xy ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) < .93 * smoothstep( 40.0, 170.0, vWd ) ) discard;\n\tvec4 diffuseColor = vec4( diffuse, opacity );'); };
   PROPS.gLamp = mergeGeometries([cyl(.06, .1, 8, 0, 4, 0, ...GREY), box(1.9, .07, .07, .95, 7.95, 0, ...GREY), box(.75, .1, .28, 1.75, 7.86, 0, ...GLOW), box(.8, .1, .32, 1.75, 7.94, 0, ...GREY)]);
   PROPS.gPool = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  PROPS.gTL = mergeGeometries([cyl(.07, .09, 5.2, 0, 2.6, 0, ...GREY), box(2.6, .09, .09, 1.3, 5.1, 0, ...GREY), box(.32, .95, .3, 2.5, 4.6, 0, .06, .06, .07), col(new THREE.SphereGeometry(.1, 8, 6).translate(2.5, 4.9, -.16), 1, .12, .08), col(new THREE.SphereGeometry(.1, 8, 6).translate(2.5, 4.6, -.16), .35, .25, .02), col(new THREE.SphereGeometry(.1, 8, 6).translate(2.5, 4.3, -.16), .03, .3, .08)]);
   PROPS.gSign = new THREE.PlaneGeometry(1, 1); PROPS.gPole = cyl(.035, .035, 1, 0, .5, 0, .5, .52, .55, 6);
   PROPS.gShelter = mergeGeometries([box(3.6, .1, 1.6, 0, 2.5, 0, .2, .35, .5), box(.08, 2.5, .08, -1.7, 1.25, -.7, ...GREY), box(.08, 2.5, .08, 1.7, 1.25, -.7, ...GREY), box(3.4, 1.5, .05, 0, 1.55, -.74, .55, .7, .8), box(2.6, .07, .4, 0, .5, -.4, .5, .34, .2)]);
   NEAR.extra.push(cellProps);
@@ -61,7 +60,7 @@ function inst(geo, mat, list, stride, set, cast) { const n = list.length / strid
 /* lo que la ciudad subió la calzada de este tramo para tapar un quiebro del terreno, a s metros de su inicio */
 function dqAt(r, s) { const D = r.dq; if (!D) return 0; const d = D.d, n = d.length; if (s <= d[0]) return D.v[0]; if (s >= d[n - 1]) return D.v[n - 1]; let i = 1; while (d[i] < s) i++; return lerp(D.v[i - 1], D.v[i], (s - d[i - 1]) / (d[i] - d[i - 1] || 1)); }
 function cellProps(c) {
-  const ids = W.chunkRoads.get(c.ci), lamps = [], cars = [], signs = [], tls = [], shelters = [], poles = [], wire = [];
+  const ids = W.chunkRoads.get(c.ci), lamps = [], cars = [], signs = [], shelters = [], poles = [], wire = [];
   const cable = (a, b) => { if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 58 || rampOver((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 10.5)) return;   /* ni vanos larguísimos ni cables que atraviesen un puente */ for (const [lat, h] of [[.75, 8.95], [-.75, 8.95], [.5, 7.95], [-.5, 7.95]]) { const ax2 = a[0] + a[4] * lat, ay2 = a[1] - a[3] * lat, bx2 = b[0] + b[4] * lat, by2 = b[1] - b[3] * lat, mx = (ax2 + bx2) / 2, my = (ay2 + by2) / 2, mz = (a[2] + b[2]) / 2 + h - .5; wire.push(ax2, a[2] + h, -ay2, mx, mz, -my, mx, mz, -my, bx2, b[2] + h, -by2); } };
   if (ids) for (const id of ids) {
     const r = W.roads[id]; if (r.cls > 2 || (r.fl & 2) || r.P.sinks) continue; const P = r.P, mid = (r.a + r.b) >> 1, lc = W.LC[clamp((P[mid * 2 + 1] / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((P[mid * 2] / CELL) | 0, 0, W.lx - 1)], urban = lc === 2 || lc === 3 || lc === 4;
@@ -80,8 +79,8 @@ function cellProps(c) {
       run += len;
     }
   }
-  const pts = W.chunkPts.get(c.ci); if (pts) for (const p of pts) { if (W.sinSenal && W.sinSenal(p[1], p[2])) continue; const rd = nearRoad(p[1], p[2], 2, 16); if (!rd) continue; const yaw = Math.atan2(rd.ex, rd.ey), sd = (p[1] - rd.px) * rd.ey - (p[2] - rd.py) * rd.ex >= 0 ? 1 : -1, o = rd.hw + .9, x = rd.px + rd.ey * o * sd, y = rd.py - rd.ex * o * sd, z = gz(x, y);
-    const fy = yaw + (sd > 0 ? 0 : Math.PI); if (p[0] === 0) tls.push(x, y, z, fy); else if (p[0] === 1) signs.push(x, y, z, fy, 0, .78, 2.5); else if (p[0] === 4) signs.push(x, y, z, fy, 1, .8, 2.4); else if (p[0] === 3) { shelters.push(rd.px + rd.ey * (o + .8) * sd, rd.py - rd.ex * (o + .8) * sd, z, yaw + (sd > 0 ? Math.PI / 2 : -Math.PI / 2)); signs.push(x, y, z, fy, 2, .6, 2.6); } }
+  const pts = W.chunkPts.get(c.ci); if (pts) for (const p of pts) { if (p[0] === 0 || (W.sinSenal && W.sinSenal(p[1], p[2]))) continue;   /* los semáforos los pone semaforos.js */ const rd = nearRoad(p[1], p[2], 2, 16); if (!rd) continue; const yaw = Math.atan2(rd.ex, rd.ey), sd = (p[1] - rd.px) * rd.ey - (p[2] - rd.py) * rd.ex >= 0 ? 1 : -1, o = rd.hw + .9, x = rd.px + rd.ey * o * sd, y = rd.py - rd.ex * o * sd, z = gz(x, y);
+    const fy = yaw + (sd > 0 ? 0 : Math.PI); if (p[0] === 1) signs.push(x, y, z, fy, 0, .78, 2.5); else if (p[0] === 4) signs.push(x, y, z, fy, 1, .8, 2.4); else if (p[0] === 3) { shelters.push(rd.px + rd.ey * (o + .8) * sd, rd.py - rd.ex * (o + .8) * sd, z, yaw + (sd > 0 ? Math.PI / 2 : -Math.PI / 2)); signs.push(x, y, z, fy, 2, .6, 2.6); } }
   const add = m => { if (m) c.group.add(m); };
   add(inst(PROPS.gUtil, PROPS.mPost, poles, 4, (im, k, o) => { q.setFromAxisAngle(ax, -poles[o + 3] + Math.PI); ps.set(poles[o], poles[o + 2], -poles[o + 1]); sc.set(1, 1, 1); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); }, true));
   if (wire.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); wg.computeBoundingSphere(); const ln = new THREE.LineSegments(wg, PROPS.mWire); ln.matrixAutoUpdate = false; c.group.add(ln); }
@@ -91,7 +90,6 @@ function cellProps(c) {
     const hp = new Float32Array(lamps.length / 5 * 3); for (let k = 0, o = 0; o < lamps.length; k++, o += 5) { const yaw = lamps[o + 3]; hp[k * 3] = lamps[o] - Math.cos(yaw) * 1.75; hp[k * 3 + 1] = lamps[o + 2] + 7.8; hp[k * 3 + 2] = -(lamps[o + 1] + Math.sin(yaw) * 1.75); }
     const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.computeBoundingSphere(); const halo = new THREE.Points(hg, PROPS.mHalo); halo.userData.pool = true; halo.renderOrder = 10; halo.matrixAutoUpdate = false; c.group.add(halo); }
   if (cars.length) { c.carros = []; for (let o = 0; o < cars.length; o += 5) c.carros.push(poner([cars[o], cars[o + 1]], [Math.sin(cars[o + 3]), Math.cos(cars[o + 3])], cars[o + 2], { taxi: (cars[o + 4] * 7.31) % 1 < .14 })); }
-  add(inst(PROPS.gTL, PROPS.mSig, tls, 4, (im, k, o) => { q.setFromAxisAngle(ax, -tls[o + 3] + Math.PI); ps.set(tls[o], tls[o + 2], -tls[o + 1]); sc.set(1, 1, 1); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); }, true));
   add(inst(PROPS.gShelter, PROPS.mPost, shelters, 4, (im, k, o) => { q.setFromAxisAngle(ax, -shelters[o + 3]); ps.set(shelters[o], shelters[o + 2], -shelters[o + 1]); sc.set(1, 1, 1); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); }, true));
   if (signs.length) { const n = signs.length / 7, g = PROPS.gSign.clone(), asp = new Float32Array(n), im = new THREE.InstancedMesh(g, PROPS.mSign, n);
     for (let k = 0; k < n; k++) { const o = k * 7; q.setFromAxisAngle(ax, -signs[o + 3]); ps.set(signs[o], signs[o + 2] + signs[o + 6], -signs[o + 1]); sc.set(signs[o + 5], signs[o + 5], 1); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); asp[k] = signs[o + 4]; }
