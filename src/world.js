@@ -3,7 +3,7 @@
 import { clamp, hash2, vnoise, lerp } from './util.js';
 import { BRIDGE_INFO, BRIDGE_NAMES, ROAD_TUNNELS } from './gfx/bridgedata.js';
 import { MEGABUS } from './gfx/megabusdata.js';
-import { soldar } from './malla.js';
+import { soldar, allanar } from './malla.js';
 /* global PMETA, PBLOB, PIGAC, PEXTRA, PCOTAS, PPUENTES */
 export const W = { ready: false };
 export const CELL = 60, RSZ = 10, CHUNK = 240;
@@ -153,6 +153,11 @@ export async function loadWorld(say, mid, cauces) {
     if (!water && W.railFix) { const f = W.railFix(R, N, hw, fl, cls); R = f.R; N = f.N; for (let k = 0; k < N.length; k++) if (N[k] >= 0) { const i = N[k] * 2, d = Math.hypot(R[k * 2] - NX[i], R[k * 2 + 1] - NX[i + 1]); if (d > .05 && d > (PUNTA[N[k]] ? PUNTA[N[k]][2] : 0)) PUNTA[N[k]] = [R[k * 2], R[k * 2 + 1], d]; } }
     v.R = R; v.N = N;
   }
+  /* la rasante: el relieve cede donde una calle salía con una cuesta imposible */
+  { const fijo = new Uint8Array(W.nx * W.ny), pon = (x0, y0, x1, y1) => { for (let j = Math.max(0, Math.floor(y0 / 30)); j <= Math.min(W.ny - 1, Math.ceil(y1 / 30)); j++) for (let i = Math.max(0, Math.floor(x0 / 30)); i <= Math.min(W.nx - 1, Math.ceil(x1 / 30)); i++) fijo[j * W.nx + i] = 1; };
+    if (W.gm) for (let c = 0; c < W.gm.length; c++) if (W.gm[c]) { const i = c % W.lx, j = (c / W.lx) | 0; pon(i * CELL, j * CELL, i * CELL + CELL, j * CELL + CELL); }
+    for (const p of W.pads || []) pon(p.x0, p.y0, p.x1, p.y1);
+    W.rasante = allanar(VIAS.filter(v => v.libre && v.cls <= 2), W.H, W.nx, W.ny, k => fijo[k]); }
   PUNTA.forEach((q, i) => { NX[i * 2] = q[0]; NX[i * 2 + 1] = q[1]; });
   for (const v of VIAS) {
     const { bus, cls, hw, fl, ni, water, info } = v; let R = v.R, N = v.N; if (!(fl & 2)) for (let k = 0; k < N.length; k++) if (N[k] >= 0 && PUNTA[N[k]]) { R[k * 2] = NX[N[k] * 2]; R[k * 2 + 1] = NX[N[k] * 2 + 1]; }
@@ -411,7 +416,7 @@ function liftBridges(nn) {
 function junctions(NX, NA, NH, NCL) {
   const J = W.junc = [], grid = W.juncGrid = new Map(), lift = new Float32Array(NA.length), mask = W.juncMask = new Uint8Array(W.lx * W.ly);
   for (const P of W.ways) { const N = P.nid; for (let k = 0; k < N.length; k++) if (N[k] >= 0 && P.lift[k] > lift[N[k]]) lift[N[k]] = P.lift[k]; }
-  for (let i = 0; i < NA.length; i++) { if (NA[i] < 3 || NH[i] < 1.2) continue; const x = NX[i * 2], y = NX[i * 2 + 1], k = ((x / 40) | 0) * 4096 + ((y / 40) | 0); J.push({ x, y, r: NH[i] + .4, lift: lift[i], cls: NCL[i], arms: NA[i] }); (grid.get(k) || grid.set(k, []).get(k)).push(J.length - 1);
+  for (let i = 0; i < NA.length; i++) { if (NA[i] < 3 || NH[i] < 1.2) continue; const x = NX[i * 2], y = NX[i * 2 + 1], k = ((x / 40) | 0) * 4096 + ((y / 40) | 0); J.push({ x, y, r: NH[i] + .4, lift: lift[i], cls: NCL[i], arms: NA[i], nid: i }); (grid.get(k) || grid.set(k, []).get(k)).push(J.length - 1);
     for (let b = Math.max(0, ((y / CELL) | 0) - 1); b <= Math.min(W.ly - 1, ((y / CELL) | 0) + 1); b++) for (let a2 = Math.max(0, ((x / CELL) | 0) - 1); a2 <= Math.min(W.lx - 1, ((x / CELL) | 0) + 1); a2++) mask[b * W.lx + a2] = 1; }
 }
 /* distancia de un punto al borde del cruce más cercano (negativa dentro); deja el cruce en juncNear.j */

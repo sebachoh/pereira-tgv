@@ -50,3 +50,26 @@ export function soldar(V) {
   for (const L of grid.values()) for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { const A = V[L[a]], B = V[L[b]], k = L[a] * 65536 + L[b]; if (!A.libre || !B.libre || A.capa !== B.capa || hecho.has(k)) continue; hecho.add(k); for (let q = 0; q < 8 && corta(A, B); q++) enX++; }
   return { enT, enX };
 }
+
+/* La rasante. La malla del relieve es de 30 m y trae escalones que ninguna calle tiene: avenidas con cuestas del 30 % en diez metros, calzadas
+   ladeadas, lomos que asoman por encima del asfalto. Se corrigen los nudos de la malla —el terreno, y con él las casas— lo justo para que cada
+   calle a nivel tenga una pendiente y un peralte posibles. PEND y PERA: máximos de avenida, calle principal y calle de barrio (Pereira tiene barrios de
+   verdad empinados: ahí se deja llegar al 24 %). No se tocan los nudos del corredor del tren ni los de los lugares que ya traen su propio relieve. */
+const PEND = [.09, .13, .24], PERA = [.05, .06, .12], TOPE = 7;
+export function allanar(vias, H, nx, ny, fijo) {
+  const C = [], G = [], L = [];   /* cada condición: seis nudos con su peso y el desnivel máximo */
+  const pesos = (x, y, sg, K, P) => { const fx = x / 30, fy = y / 30, i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * nx + i, mete = (n, w) => { if (Math.abs(w) < 1e-6) return; const q = K.indexOf(n); if (q < 0) { K.push(n); P.push(w * sg); } else P[q] += w * sg; };
+    if (u >= v) { mete(k, 1 - u); mete(k + 1, u - v); mete(k + nx + 1, v); } else { mete(k, 1 - v); mete(k + nx, v - u); mete(k + nx + 1, u); } };
+  const pon = (ax, ay, bx, by, m) => { const K = [], P = []; if (Math.min(ax, ay, bx, by) < 31 || Math.max(ax, bx) > (nx - 2) * 30 || Math.max(ay, by) > (ny - 2) * 30) return; pesos(ax, ay, -1, K, P); pesos(bx, by, 1, K, P); let g = 0; for (let q = 0; q < K.length; q++) { if (fijo(K[q])) K[q] = -1 - K[q]; else g += P[q] * P[q]; } if (g < 1e-4) return; while (K.length < 6) { K.push(0); P.push(0); } C.push(...K); G.push(...P, g); L.push(m); };
+  for (const v of vias) { const p = v.p, c = v.cls, hw = Math.max(3, v.hw); let px = p[0], py = p[1], falta = 10;
+    for (let k = 1; k < p.length / 2; k++) { const ax = p[k * 2 - 2], ay = p[k * 2 - 1], dx = p[k * 2] - ax, dy = p[k * 2 + 1] - ay, l = Math.hypot(dx, dy); if (l < .01) continue; let s = falta;
+      for (; s <= l; s += 10) { const x = ax + dx * s / l, y = ay + dy * s / l, d = Math.hypot(x - px, y - py); if (d > 4) pon(px, py, x, y, PEND[c] * d); const ox = -dy / l * hw, oy = dx / l * hw; pon(x + ox, y + oy, x - ox, y - oy, PERA[c] * 2 * hw); px = x; py = y; }
+      falta = s - l; } }
+  const n = L.length, K = Int32Array.from(C), P = Float32Array.from(G), M = Float32Array.from(L), H0 = H.slice(); let mal = 0;
+  for (let it = 0; it < 60; it++) { mal = 0;
+    for (let c = 0; c < n; c++) { const o = c * 6, r = c * 7; let e = 0; for (let q = 0; q < 6; q++) { const k = K[o + q]; e += H[k < 0 ? -1 - k : k] * P[r + q]; } const ex = e > M[c] ? e - M[c] : e < -M[c] ? e + M[c] : 0; if (!ex) continue; mal++;
+      const la = ex / P[r + 6] * .8; for (let q = 0; q < 6; q++) { const k = K[o + q]; if (k < 0 || !P[r + q]) continue; const h = H[k] - la * P[r + q], h0 = H0[k]; H[k] = h > h0 + TOPE ? h0 + TOPE : h < h0 - TOPE ? h0 - TOPE : h; } }
+    if (!mal) break; }
+  let mov = 0, mx = 0; for (let k = 0; k < H.length; k++) { const d = Math.abs(H[k] - H0[k]); if (d > .05) mov++; if (d > mx) mx = d; }
+  return { condiciones: n, mal, nudos: mov, max: mx };
+}
