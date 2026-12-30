@@ -114,6 +114,7 @@ import { updateHud, initMaps, drawMaps, drawLabels, profClick, miniClick, short 
 import { Snd } from './ui/sound.js';
 import { TRA, pasoTrafico } from './libre/trafico.js';
 import { prepSitios, buildSitios } from './libre/sitios.js';
+import { ENT as VUELO, entrada, saltaEntrada, miraEntrada } from './libre/entrada.js';
 import { YO, preparaYo, entraYo, saleYo, pasoYo, miraYo, giraYo, teclaYo, radarYo, relojCable } from './libre/mundolibre.js';
 
 const fatal = m => { const f = $('#fatal'); f.textContent = m; f.hidden = false; };
@@ -194,7 +195,7 @@ const tgt = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vecto
 function camera(dt) {
   if (YO.on) pasoYo(dt); let fovYo = 0;
   const V = VIEWS[rig.view], head = poses[0], hd = Math.atan2(head.fx, head.fy), c = G.camera; rig.yaw += angDiff(hd, rig.yaw) * (dt > 0 ? 1 - Math.exp(-dt * 3.2) : 1);
-  if (rig.view === 'yo') fovYo = miraYo(dt, pos, tgt, up, cam);
+  if (rig.view === 'yo') { fovYo = miraYo(dt, pos, tgt, up, cam); if (VUELO.on) fovYo = miraEntrada(dt, pos, tgt, cam, fovYo); }
   else if (rig.view === 'cab') {
     /* el ojo del conductor: sentado en el eje, detrás del parabrisas (gfx/cabina.js) */
     const x = CAB.eye[0], h = CAB.eye[2], ex = head.cx + head.fx * x + head.ux * h, ey = head.cy + head.fy * x + head.uy * h, ez = head.cz + head.fz * x + head.uz * h, yaw = hd + rig.az * RAD, pitch = Math.asin(clamp(head.fz, -1, 1)) + (rig.el - 4) * RAD;
@@ -307,7 +308,7 @@ async function boot() {
   /* lo que no se mueve no se recorre en cada fotograma: miles de piezas fijas menos que revisar */
   for (const n of ['terreno', 'cordillera', 'via', 'ciudad', 'hitos', 'megacable', 'megabus', 'cerca', 'vegetacion']) { const o = G.scene.getObjectByName(n); if (o) { o.updateMatrixWorld(true); o.matrixWorldAutoUpdate = false; } }
   await say('Preparando los materiales', .99); camera(0); try { G.renderer.compile(G.scene, G.camera); } catch (_) { /* se compilarán al vuelo */ }
-  bind(); await say('Listo', 1); $('#loading').hidden = true; ready = true; last = performance.now();
+  bind(); await say('Listo', 1); ready = true; last = performance.now(); entrada();   /* se empieza a pie en el Parque Olaya: el letrero se quita al empezar el vuelo de entrada */
   try { cv.focus({ preventScroll: true }); } catch (_) { /* no pasa nada */ } hint();
 }
 /* módulos gráficos opcionales (ciudad, calles, vegetación): se registran aquí conforme existen */
@@ -329,7 +330,7 @@ function bind() {
   };
   cv.addEventListener('keydown', e => {
     if (e.code === 'Escape') { cv.blur(); return; }
-    if (!GAME.has(e.code) || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (e.repeat) return; keys.add(e.code);
+    if (!GAME.has(e.code) || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (e.repeat || saltaEntrada()) return; keys.add(e.code);
     if (enTren() && teclaTren(e.code)) return;
     if (YO.on ? teclaYo(e.code) : e.code === 'KeyU' && (setView('yo'), true)) return;
     if (e.code === 'KeyV') { if (rig.view !== 'free') setView('free'); }
@@ -340,7 +341,7 @@ function bind() {
   let drag = null; hint = () => { $('#focusHint').hidden = document.activeElement === cv && document.hasFocus(); };
   cv.addEventListener('blur', () => { keys.clear(); hint(); }); cv.addEventListener('focus', hint); window.addEventListener('blur', () => { keys.clear(); hint(); }); window.addEventListener('focus', hint);
   $('#focusHint').onclick = () => cv.focus({ preventScroll: true });
-  cv.addEventListener('pointerdown', e => { cv.focus({ preventScroll: true }); if (YO.on && rig.view === 'yo' && e.pointerType === 'mouse' && !document.pointerLockElement && cv.requestPointerLock) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* sin captura del ratón: se mira arrastrando */ } } drag = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } });
+  cv.addEventListener('pointerdown', e => { cv.focus({ preventScroll: true }); if (saltaEntrada()) return; if (YO.on && rig.view === 'yo' && e.pointerType === 'mouse' && !document.pointerLockElement && cv.requestPointerLock) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* sin captura del ratón: se mira arrastrando */ } } drag = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } });
   cv.addEventListener('pointermove', e => { if (document.pointerLockElement === cv) { if (rig.view === 'yo') giraYo(e.movementX, e.movementY); else { rig.az += e.movementX * .12; rig.el = clamp(rig.el - e.movementY * .1, -40, 80); } return; } if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
     if (rig.view === 'yo') giraYo(dx * 1.6, dy * 1.4); else if (rig.view === 'free') { fly.yaw -= dx * .0038; fly.pitch = clamp(fly.pitch + dy * .0034, -1.5, 1.2); } else { rig.az -= dx * .32; rig.el = clamp(rig.el + dy * .25, -40, 80); } });
   cv.addEventListener('pointerup', () => { drag = null; }); cv.addEventListener('pointercancel', () => { drag = null; });
