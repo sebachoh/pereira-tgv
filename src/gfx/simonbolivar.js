@@ -86,7 +86,8 @@ export function prepSBO() {
     if (!toca) continue; const es = den > m0 * .8;
     for (const k of ['sinAnden', 'sinPoste', 'sinFarola']) gancho(Q, k, corr); gancho(Q, 'sinCalzada', mia); { const pv = Q.sinAndenSeg; Q.sinAndenSeg = (a, b, c, d) => !!(pv && pv(a, b, c, d)) || corr(a, b) || corr(c, d); }
     /* las dos calzadas siguen en el mapa para que el tráfico las recorra; su pavimento lo pone este módulo, y el puente, su tablero */
-    if (es) { mias++; Q.fl &= ~2; Q.over = Q.struct = 0; if (Q.lift) Q.lift.fill(0); if (Q.hw > 4) Q.hw = 3.5; for (const r of W.roads) if (r.P === Q) { r.fl &= ~2; r.hw = Q.hw; } } else { otras.push(Q); if (Q.lift && Q.cls <= 2) for (let k = 0; k < n; k++) if (corr(Q[k * 2], Q[k * 2 + 1])) Q.lift[k] = 0; } }
+    /* el tramo sigue marcado como puente en W.ways (el tráfico saca de ahí su cota sobre la quebrada); a la ciudad se le quita, para que no le ponga barandas */
+    if (es) { mias++; Q.over = Q.struct = 0; if (Q.lift) Q.lift.fill(Q.fl & 2 ? -.27 : 0); if (Q.hw > 4) Q.hw = 3.5; for (const r of W.roads) if (r.P === Q) { r.fl &= ~2; r.hw = Q.hw; } } else { otras.push(Q); if (Q.lift && Q.cls <= 2) for (let k = 0; k < n; k++) if (corr(Q[k * 2], Q[k * 2 + 1])) Q.lift[k] = 0; } }
   SBO.vias = mias; SBO.otras = otras; if (mias < 5) return;
   if (W.junc) for (const J of W.junc) { const [s, o] = st(J.x, J.y); if (s > SA && s < SB && Math.abs(o) < 11) { J.sinAnden = true; J.plano = true; J.lift = -10; } }
   { const pv = W.sinSenal; W.sinSenal = (x, y) => (pv && pv(x, y)) || corr(x, y); } { const pv = W.sinPretil; W.sinPretil = (x, y) => (pv && pv(x, y)) || corr(x, y); }
@@ -188,7 +189,9 @@ export function buildSBO() {
       if (b !== ab[g]) { testa(s0, g * e0, g * bordeA(b ? s0 - .3 : s0 + .3, g), ZC - .05, ZA, AMA); ab[g] = b; }
       if (b) { banda(sc > 425 && g < 0 ? Bc : Ba, s0, s1, g * e0, g * (fS(s0, g) + 1.2), ZC, 8, [1.05, 1.05, 1.03], g * e1, g * (fS(s1, g) + 1.2)); continue; }
       const cS = BOCAS[g].some(q => Math.min(Math.abs(sc - q[0]), Math.abs(sc - q[1])) < 4) ? AMA.map(v => v * .85) : GRIS.map(v => v * (.72 + hash(j) * .2)), x0 = c ? bordeA(sc, g) : e0 + ANDEN, x1 = c ? x0 : e1 + ANDEN;
-      cara(s0, s1, g * e0, ZC - .02, ZA, cS, g * e1); banda(Bk, s0, s1, g * e0, g * (e0 + .18), ZA, 3, cS, g * e1, g * (e1 + .18)); banda(Bn, s0, s1, g * (e0 + .18), g * x0, ZA, 2.6, [.74, .725, .69], g * (e1 + .18), g * x1); if (!c) cara(s0, s1, g * x0, -.7, ZA, GRIS, g * x1); } }
+      cara(s0, s1, g * e0, ZC - .02, ZA, cS, g * e1); banda(Bk, s0, s1, g * e0, g * (e0 + .18), ZA, 3, cS, g * e1, g * (e1 + .18)); banda(Bn, s0, s1, g * (e0 + .18), g * (x0 + (c ? .6 : 0)), ZA, 2.6, [.74, .725, .69], g * (e1 + .18), g * (x1 + (c ? .6 : 0))); if (!c) cara(s0, s1, g * x0, -.7, ZA, GRIS, g * x1); } }
+  /* cuneta de concreto a los lados de cada bocacalle: cierra la rendija entre el pavimento, la esquina y el andén de la calle que llega */
+  for (const g of [1, -1]) for (const b of BOCAS[g]) for (const [s0, s1] of [[b[0] - 1.8, b[0] + .3], [b[1] - .3, b[1] + 1.8]]) banda(Bk, s0, s1, g * (kS(s0, g) + .3), g * (fS(s0, g) + 1.2), ZC + .04, 3, GR2, g * (kS(s1, g) + .3), g * (fS(s1, g) + 1.2));
   /* lotes, plazoletas y antejardines */
   const MAT = { tie: [Btr, 5], cal: [Bc, 8], and: [Bn, 2.6], pas: [Bv, 4], asf: [Ba, 8.6], bei: [Bb, 1.6] };
   for (const [g, a, b, o0, o1, m, dz] of ZONAS) { const [B, t] = MAT[m], n = Math.max(1, Math.ceil((b - a) / 2.5)); for (let i = 0; i < n; i++) { const s0 = lerp(a, b, i / n), s1 = lerp(a, b, (i + 1) / n); if (boca((s0 + s1) / 2, g)) continue; const u0 = o0 === null ? kS(s0, g) + ANDEN - .02 : o0, u1 = o0 === null ? kS(s1, g) + ANDEN - .02 : o0; if (o1 - u0 < .3) continue; banda(B, s0, s1, g * u0, g * o1, dz, t, m === 'and' || m === 'cal' ? [.78, .765, .73] : null, g * u1, g * o1); cara(s0, s1, g * o1, dz - .8, dz, GR2); }
