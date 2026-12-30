@@ -4,4 +4,5 @@ import './c78t2.js';
 import './c78t3.js';
 import './c78t3b.js';
 import './c78t4.js';
+import './c78t5.js';
 export { C78, prepC78, buildC78 } from './carreras78.js';
