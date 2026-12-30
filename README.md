@@ -255,7 +255,7 @@ src/
   gfx/estacionolaya.js Estación Parque Olaya Herrera: caja blanca sobre columnas, cubierta acanalada, polea roja, escalera y andén
   libre/mundolibre.js Mundo Libre: andar, saltar, cámara, subir y bajar del TGV y del Megacable, radar y avisos
   libre/trafico.js    los carros que circulan: red de calles, carriles, cruces por turnos, paso a nivel, y frenar ante la persona
-  libre/conducir.js   robar un carro y manejarlo: motor, dirección, ruedas sobre el piso, choques, cámara y el conductor que huye
+  libre/conducir.js   robar un carro y manejarlo: motor, dirección, llantas que ruedan y giran, ruedas sobre el piso, choques, cámara y el conductor que huye
   libre/misiones.js   la lista de misiones, el taxi, lo que se hace sentado (comer, ver el partido) y las vitrinas
   libre/megabus.js    los articulados en marcha por la 30 de Agosto (en el carril izquierdo de la calzada) y el viaje en ellos
   libre/rutabus.js    recorrido y paradas de la Troncal 1 (OpenStreetMap); lo escribe tools/megabusruta.py
