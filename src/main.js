@@ -146,7 +146,7 @@ let placeI = 0;
 const rig = { view: 'chase', az: 0, el: 0, zoom: 1, yaw: 0 }, cam = { x: 0, y: 0, z: 0, yaw: 0 }, keys = new Set(), touch = { thr: false, brk: false }, P = {}, Pc = {};
 const gov = { probando: false, antes: 1, iv: 0, hasta: 0 };
 let sombraN = 0, Wd = 1, Hd = 1, last = 0, ready = false, warp = 1, hudT = 0, scale = 1, acc = 0, nacc = 0, fpsT = 0, frames = 0;
-const say = (m, p) => { $('#loadMsg').textContent = m; if (p != null) $('#loadBar').style.width = Math.round(p * 100) + '%'; return new Promise(r => setTimeout(r, 30)); };
+const say = (m, p) => { $('#loadMsg').textContent = m; if (p != null) $('#loadBar').style.transform = `scaleX(${p})`; return new Promise(r => setTimeout(r, 30)); };
 
 function size() { const r = cv.getBoundingClientRect(); if (r.width < 10) return; Wd = Math.round(r.width); Hd = Math.round(r.height); resize(Wd, Hd, scale); const d = Math.min(window.devicePixelRatio || 1, 2); ov.width = Wd * d; ov.height = Hd * d; octx.setTransform(d, 0, 0, d, 0, 0); }
 /* Solo hay dos modos, Libre y Mundo Libre. Las cinco cámaras del tren son para quien va en él: sus botones, el ritmo y el autopiloto salen
