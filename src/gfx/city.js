@@ -124,14 +124,16 @@ function buildRoads(group) {
         for (let q = 0; q < n; q++) { const x = pts[q * 6], y = pts[q * 6 + 1]; if (!W.gm[clamp((y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((x / CELL) | 0, 0, W.lx - 1)]) continue; const nt = nearest(x, y, hw + 5.5); if (!nt || !nt.tun) continue; const need = nt.z + 7.7 - (Math.min(el[q], er[q], gz(x, y)) + lf + pts[q * 6 + 5]); if (need > 0) { tn[q] = Math.min(need, 3.2); any = true; } }
         if (any) { for (let pass = 0; pass < 6; pass++) for (let q = 0; q < n; q++) { const v = .78 * Math.max(q > 0 ? tn[q - 1] : 0, q < n - 1 ? tn[q + 1] : 0); if (v > tn[q]) tn[q] = v; } for (let q = 0; q < n; q++) dq[q] += tn[q]; } }
       for (let k = 0; k < VK.length; k += 2) { const v = dq[VK[k + 1]]; if (v > (DQN.get(VK[k]) || 0)) DQN.set(VK[k], v); } }
-    VUELTA.push(() => {
+    /* el tablero de un puente va .35 sobre sus extremos: la calle que llega sube eso mismo, y no queda bordillo en la junta */
+    if (bridge) for (const k of [0, np - 1]) if (k >= r.a && k <= r.b && P.nid[k] >= 0 && (DQN.get(P.nid[k]) || 0) < .28) DQN.set(P.nid[k], .28);
+    VUELTA.push(() => { const alza = k => bridge && P.nid[k] >= 0 ? Math.max(0, (DQN.get(P.nid[k]) || 0) - .28) : 0, alA = alza(0), alB = alza(np - 1);
     /* todas las calles llegan al nudo a la misma altura, y de ahí la subida se reparte en rampa suave (8 %) */
     if (!bridge && !P.sinks) { for (let k = 0; k < VK.length; k += 2) dq[VK[k + 1]] = Math.max(dq[VK[k + 1]], DQN.get(VK[k]) || 0);
       for (let q = 1; q < n; q++) dq[q] = Math.max(dq[q], dq[q - 1] - .08 * (pts[q * 6 + 4] - pts[q * 6 - 2])); for (let q = n - 2; q >= 0; q--) dq[q] = Math.max(dq[q], dq[q + 1] - .08 * (pts[q * 6 + 10] - pts[q * 6 + 4]));
       for (let q = 0; q < n; q++) if (dq[q] > dqMax) dqMax = dq[q];
       if (dqMax > .04) { const dd = new Float32Array(n); for (let q = 0; q < n; q++) dd[q] = pts[q * 6 + 4] - acc0; r.dq = { d: dd, v: dq }; } }
     const zAt = (q, o) => { const x = pts[q * 6], y = pts[q * 6 + 1], L = pts[q * 6 + 5], ex = x - pts[q * 6 + 3] * o, ey = y + pts[q * 6 + 2] * o;
-      if (bridge) return Math.max(gz(ex, ey) + lf, lerp(zA0, zB0, tot0 ? pts[q * 6 + 4] / tot0 : 0) + .35 + L); return lerp(gz(ex, ey), gz(x, y), Math.min(1, Math.abs(L))) + L + lf + dq[q]; };
+      if (bridge) return Math.max(gz(ex, ey) + lf, lerp(zA0, zB0, tot0 ? pts[q * 6 + 4] / tot0 : 0) + lerp(alA, alB, tot0 ? pts[q * 6 + 4] / tot0 : 0) + .35 + L); return lerp(gz(ex, ey), gz(x, y), Math.min(1, Math.abs(L))) + L + lf + dq[q]; };
     /* cinta entre dos desvíos laterales (izquierda > 0); cambia de textura por tramos sin compartir vértices en el cambio */
     const strip = (b, oL, oR, dzL, dzR, uOf, vs, skip) => { let prev = -1;
       const pair = (q, uv) => { const x = pts[q * 6], y = pts[q * 6 + 1], lx = -pts[q * 6 + 3], ly = pts[q * 6 + 2], v = pts[q * 6 + 4] / vs; b.pos.push(x + lx * oL, zAt(q, oL) + dzL(q), -(y + ly * oL), x + lx * oR, zAt(q, oR) + dzR(q), -(y + ly * oR)); b.uv.push(uv[0], v, uv[1], v); };

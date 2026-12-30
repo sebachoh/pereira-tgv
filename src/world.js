@@ -405,11 +405,16 @@ function liftBridges(nn) {
     for (const S of W.sunk) if (S.D < 5.1 && waysCross(P, S.P)) need = Math.max(need, 5.9 - S.D);   /* deprimido poco hondo: el resto del gálibo lo pone el puente */
     P.over = what === 3 || need > 3; if (need < .2) continue; P.lift.fill(need); q.push(P, 0, P, n - 1);
   }
+  /* ¿la vía P2 sale de lado de la rampa PP, y no la continúa? Entonces baja más fuerte (hasta el 18 %) para llegar al suelo antes del siguiente cruce: la rampa de un puente no levanta la calle de atrás */
+  const LADO = new Set(), dir = (P, k, d, o) => { const n = P.length / 2, j = k + d; if (j < 0 || j >= n) return false; const x = P[j * 2] - P[k * 2], y = P[j * 2 + 1] - P[k * 2 + 1], l = Math.hypot(x, y) || 1; o[0] = x / l; o[1] = y / l; return true; }, oa = [0, 0], ob = [0, 0];
+  const deLado = (PP, kk, P2, k2) => { for (const a of [-1, 1]) for (const b of [-1, 1]) if (dir(PP, kk, a, oa) && dir(P2, k2, b, ob) && oa[0] * ob[0] + oa[1] * ob[1] < -.8) return false; return true; };
   while (q.length) {
-    const k0 = q.pop(), P = q.pop(), L = P.lift[k0], n = P.length / 2, spread = (PP, kk, val) => { const N = PP.nid[kk]; if (N < 0) return; const A = at[N]; for (let e = 0; e < A.length; e += 2) { const P2 = A[e], k2 = A[e + 1]; if (P2 !== PP && !(P2.fl & 2) && P2.lift[k2] < val - .02) { P2.lift[k2] = val; q.push(P2, k2); } } };
+    const k0 = q.pop(), P = q.pop(), L = P.lift[k0], n = P.length / 2, spread = (PP, kk, val) => { const N = PP.nid[kk]; if (N < 0) return; const A = at[N]; for (let e = 0; e < A.length; e += 2) { const P2 = A[e], k2 = A[e + 1]; if (P2 !== PP && !(P2.fl & 2) && P2.lift[k2] < val - .02) { P2.lift[k2] = val; if (deLado(PP, kk, P2, k2)) LADO.add(P2); q.push(P2, k2); } } };
     spread(P, k0, L); if (P.fl & 2) continue;
     const sl = P.layer >= 1 && P.kind === 4 ? 0 : SL;
-    for (const dk of [-1, 1]) { let cur = L, pk = k0; for (let k = k0 + dk; k >= 0 && k < n; k += dk) { cur -= sl * Math.hypot(P[k * 2] - P[pk * 2], P[k * 2 + 1] - P[pk * 2 + 1]); if (cur < .12 || cur <= P.lift[k] + .01) break; P.lift[k] = cur; spread(P, k, cur); pk = k; } }
+    for (const dk of [-1, 1]) { let cur = L, pk = k0, s2 = sl;
+      if (sl && LADO.has(P)) { let d = 0; for (let k = k0 + dk; k >= 0 && k < n; k += dk) { d += Math.hypot(P[k * 2] - P[(k - dk) * 2], P[k * 2 + 1] - P[(k - dk) * 2 + 1]); if (P.nid[k] >= 0 && at[P.nid[k]].length > 2) break; } if (d > 0) s2 = clamp(L / d * 1.02, sl, .18); }
+      for (let k = k0 + dk; k >= 0 && k < n; k += dk) { cur -= s2 * Math.hypot(P[k * 2] - P[pk * 2], P[k * 2 + 1] - P[pk * 2 + 1]); if (cur < .12 || cur <= P.lift[k] + .01) break; P.lift[k] = cur; spread(P, k, cur); pk = k; } }
   }
 }
 /* cruces de calles: nudos con tres o más brazos */
