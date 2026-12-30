@@ -86,6 +86,7 @@ for k, f in FI.items():
     else: P = unary_union([Polygon(B[i][3]).buffer(.35) for i in ids]).buffer(-.35)
     if 'corta' in f: P = P.intersection(Polygon(f['corta']))
     if 'menos' in f: P = P.difference(Polygon(f['menos']))
+    if 'retiro' in f: P = P.difference(calz.buffer(f['retiro']))
     if isinstance(P, MultiPolygon): P = max(P.geoms, key=lambda g: g.area)
     pon(P.buffer(0), f['h'], f.get('t') or techo(P), f['e'], k)
 hechos = unary_union([e['P'] for e in edif])

@@ -5,7 +5,7 @@
    · Calles: carreras 15, 15 Bis, 16 y 16 Bis, y calles 8 a 13, con la glorieta de la 8 Bis. Los ejes son de OpenStreetMap y el ancho, el de la foto
      aérea de Esri. Van fundidas en una sola calzada (losalpesdata.js), de la que salen sardinel, franja verde y andén.
    · Relieve: el del juego corregido con las cotas del IGAC 1:1.000; las calles quedan a nivel de lado a lado.
-   · Edificios: plantas del IGAC y del mapa, 270 en total. Las fachadas (color, balcones, rejas, primer piso) siguen Street View de abril de 2024 en
+   · Edificios: plantas del IGAC y del mapa, 274 en total. Las fachadas (color, balcones, rejas, primer piso) siguen Street View de abril de 2024 en
      los nueve puntos que se miraron; las demás van por el estilo de su cuadra y son estimadas, igual que los pisos de las torres recientes.
    · Cada piso se levanta vano por vano: donde hay un vecino pegado el muro va ciego, y donde hay aire salen balcones de verdad.
    Los datos los escribe tools/losalpes.py; las fichas de los edificios están en tools/losalpes.json. */
@@ -317,7 +317,7 @@ function redes(K) {
 }
 /* de noche: el charco de luz de cada farola */
 function charcos(O, L) {
-  const mt = new THREE.MeshLambertMaterial({ color: 0x000000, emissive: 0xffe2b0, emissiveIntensity: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, emissiveMap: tex(128, 128, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); g.addColorStop(0, '#fff'); g.addColorStop(.35, '#8a8a8a'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, w, h); }) }), P = [], U = [], I = [], N = 7; mt.userData.night = .62;
+  const mt = new THREE.MeshLambertMaterial({ color: 0x000000, emissive: 0xffe2b0, emissiveIntensity: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, emissiveMap: tex(128, 128, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); g.addColorStop(0, '#fff'); g.addColorStop(.35, '#8a8a8a'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, w, h); }) }), P = [], U = [], I = [], N = 7; mt.userData.night = .45;
   for (const [x0, y0, r] of L) { const o = P.length / 3; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = x0 + (i / N * 2 - 1) * r, y = y0 + (j / N * 2 - 1) * r; P.push(x, suelo(x, y) + .42, -y); U.push(i / N, j / N); if (i < N && j < N) { const a = o + j * (N + 1) + i; I.push(a, a + 1, a + N + 2, a, a + N + 2, a + N + 1); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mt); m.renderOrder = 9; m.castShadow = m.receiveShadow = false; O.extra.push(m); TRK.nightMats = (TRK.nightMats || []).concat([mt]);
 }
