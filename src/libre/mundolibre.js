@@ -21,7 +21,7 @@ import { ofreceHelado, sueltaPostura, llevaHelado, manoEnPrimeraPersona, conHela
 import { pega, pasoGolpe, limpiaGolpe, posaGolpe, pasoHelados, brazosALaVista } from './golpe.js';
 import { PER, cargaPersona, animaPersona, ponPersona } from './persona.js';
 import { ESC, intenta, pasoEscala, posaEscala, limpiaEscala, mezclaEscala } from './escalar.js';
-import { preparaBus, pasoBus, accionBus, chocaBus, dejaBus, paradas } from './megabus.js';
+import { MB, preparaBus, pasoBus, ritmoBus, accionBus, chocaBus, dejaBus, paradas } from './megabus.js';
 import { preparaMisiones, pasoMisiones, accionMision, sitioDe, hecha, recoge as recogeMesa, destino as destinoMision, puntos, abre, MISION } from './misiones.js';
 
 const NACE = { x: 2806, y: 2944, h: .3 }, ANDA = 1.75, CORRE = 6, SALTO = 4.7, GRAV = 10.8, R = .3, ALTO = 1.8, SUBE = .48, PH = .62;
@@ -70,12 +70,13 @@ export function pasoYo(dt) {
     else if (fundido.e === 1) { const q = performance.now() - fundido.ini; if ((prep === 0 && NEAR.pending === 0 && q > 350) || q > 9000) { if (YO.asienta) { recoge(YO.x, YO.y); YO.z = YO.zv = piso(YO.x, YO.y, YO.z + 2, 0); YO.asienta = false; } if (YO.sitios) acomoda(); fundido = null; YO.espera = false; $('#yoFundido').classList.remove('on'); if (!saluda) { saluda = 1; $('#yoAyuda').classList.add('on'); } } } }
   YO.accion = null; info = '';
   if (YO.modo === 'cabina') YO.extra += dt * (prisa() - 1);
+  pasoBus(dt);   /* antes que quien va dentro, para que la persona y la cámara no vayan un cuadro por detrás del bus */
   if (YO.modo === 'tren') abordo(dt); else if (YO.modo === 'cabina') enCabina(dt); else if (YO.modo === 'carro') pasoCarro(dt); else if (YO.otro) { prep = preparaCol(YO.x, YO.y, YO.espera ? 40 : 3); recoge(YO.x, YO.y); YO.otro.paso(dt); anima(dt, 0); } else aPie(dt);
-  pasoBus(dt); pasoMisiones(dt); pasoHelados(dt);
+  pasoMisiones(dt); pasoHelados(dt);
   movimientoSueltos(dt); TRA.peaton = YO.modo === 'pie' && !fundido ? YO : null;   /* el tráfico frena ante quien va a pie */
   if (YO.modo !== 'tren') { YO.foco.x = YO.x; YO.foco.y = YO.y; YO.foco.z = YO.z; }
   { const ad = YO.modo === 'cabina' || CABLE.est.some(e => Math.abs(YO.z - e.zp) < 1.5 && Math.hypot(e.arriba.x - YO.x, e.arriba.y - YO.y) < 45), l = G.night * (ad ? .75 : .34); PER.luz.value += (l - PER.luz.value) * (1 - Math.exp(-dt * 3)); }
-  marca(dt); pinta(dt);
+  marca(dt); pinta(dt); botonGolpe();
 }
 const mando = () => { const k = D.keys, a = YO.palanca; let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + a.x, y = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + a.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } return { x, y, l: Math.min(1, l), corre: k.has('ShiftLeft') || k.has('ShiftRight') || Math.hypot(a.x, a.y) > .93 }; };
 
@@ -159,7 +160,7 @@ function abordo(dt) {
 /* el viaje se puede llevar al doble o al cuádruple. Al entrar en una estación vuelve solo al paso normal, para poder bajarse con calma, y al salir recupera
    el ritmo elegido; si se vuelve a pulsar dentro de la estación, también esa parada pasa deprisa */
 const prisa = () => (YO.calma >= 0 ? 1 : YO.ritmo);
-function ponRitmo(n) { if (YO.modo !== 'cabina') return; YO.ritmo = n; YO.calma = -1; }
+function ponRitmo(n) { if (YO.modo === 'bus') { ritmoBus(n); return; } if (YO.modo !== 'cabina') return; YO.ritmo = n; YO.calma = -1; }
 function sube(c) { cabinaEn(c, reloj(), oc); YO.ritmo = 1; YO.calma = -1; YO.parada = null; desde = { x: YO.x, y: YO.y, z: YO.zv, t: 0 }; YO.c = c; YO.desdeEst = oc.st; YO.modo = 'cabina'; YO.vx = YO.vy = YO.v = 0; YO.aire = false; YO.cam.n = 0; YO.cy = null; Snd.paso(2); { const a = aveDe(c); D.flash('Cabina d' + (a.art === 'el' ? 'el ' : 'e la ') + a.n[0].toLowerCase() + a.n.slice(1)); } }
 function enCabina(dt) {
   prep = preparaCol(YO.x, YO.y, oc.st >= 0 ? 6 : 2); recoge(YO.x, YO.y); cabinaEn(YO.c, reloj(), oc); const tx = Math.cos(oc.yaw), ty = Math.sin(oc.yaw), h = Math.atan2(tx, ty);
@@ -227,7 +228,7 @@ export function teclaYo(c) {
   else if (c === 'KeyL') abre(!MISION.abierta);
   else if (c === 'Space') { if (YO.modo === 'pie') { if (!YO.aire && pideSalto < 0) { pideSalto = 0; YO.ocio = 0; } } else if (YO.modo === 'tren' && S.auto && estTren() && S.wait > .5) S.wait = .2; }
   else if (c === 'KeyC') { if (YO.modo !== 'tren') YO.cam.n = (YO.cam.n + 1) % 3; }
-  else if (c === 'KeyT') { if (YO.modo === 'cabina') ponRitmo(YO.calma >= 0 ? YO.ritmo : YO.ritmo === 1 ? 2 : YO.ritmo === 2 ? 4 : 1); }
+  else if (c === 'KeyT') { if (YO.modo === 'cabina') ponRitmo(YO.calma >= 0 ? YO.ritmo : YO.ritmo % 4 + 1); }
   else if (c === 'KeyR') { if (YO.modo === 'pie') pasa(nace); }
   else if (c === 'KeyB') Snd.horn();
   return true;
@@ -254,16 +255,17 @@ const TECLAS = [['W A S D', 'caminar'], ['Mayús', 'correr'], ['Espacio', 'salta
 function rotulos(carro) { $('#yoAyuda').innerHTML = (carro === 'moto' ? TCARRO.map(q => [q[0], q[0] === 'Espacio' ? 'freno a fondo' : q[1] === 'bajarte del carro' ? 'bajarte de la moto' : q[1]]) : carro === 'tren' ? TTREN : carro === 'maquinista' ? TMAQ : carro ? TCARRO : TECLAS).map(([k, x]) => '<span>' + k.split(' ').map(q => '<kbd>' + q + '</kbd>').join('') + ' ' + x + '</span>').join(''); $('#yoBot [data-k=Space]').textContent = carro === 'tren' || carro === 'maquinista' ? 'Salir ya' : carro ? 'Freno' : 'Saltar'; $('#yoBot [data-k=KeyT]').textContent = carro === 'moto' || carro === 'carro' ? 'Pito' : 'Ritmo'; }
 function interfaz() {
   const d = document.createElement('div'); d.id = 'yo'; d.innerHTML = '<div id="yoFundido"></div><div id="yoSitio"><b></b><span></span></div><button type="button" id="yoAcc" hidden><kbd>E</kbd><span><b></b><small></small></span></button><div id="yoInfo" hidden></div>'
-    + '<div id="yoRitmo" role="group" aria-label="Velocidad del viaje en MegaCable" hidden><span>Velocidad</span><button type="button" data-n="1">×1</button><button type="button" data-n="2">×2</button><button type="button" data-n="4">×4</button><kbd>T</kbd></div>'
+    + '<div id="yoRitmo" role="group" aria-label="Velocidad del viaje" hidden><span>Velocidad</span><button type="button" data-n="1">×1</button><button type="button" data-n="2">×2</button><button type="button" data-n="3">×3</button><button type="button" data-n="4">×4</button><kbd>T</kbd></div>'
     + '<div id="yoAyuda" class="glass"></div>'
-    + '<div id="yoTactil"><div id="yoPal"><i></i></div><div id="yoBot"><button type="button" data-k="Space">Saltar</button><button type="button" data-k="KeyC">Cámara</button><button type="button" data-k="KeyT">Ritmo</button><button type="button" data-k="KeyF">Pegar</button></div></div>';
+    + '<div id="yoTactil"><div id="yoPal"><i></i></div><div id="yoBot"><button type="button" data-k="Space">Saltar</button><button type="button" data-k="KeyC">Cámara</button><button type="button" data-k="KeyT">Ritmo</button><button type="button" data-k="KeyF" hidden>Pegar</button></div></div>';
   $('#stage').appendChild(d); el = { acc: $('#yoAcc'), at: $('#yoAcc b'), as: $('#yoAcc small'), info: $('#yoInfo'), sb: $('#yoSitio b'), ss: $('#yoSitio span'), rit: $('#yoRitmo'), pega: $('#yoBot [data-k=KeyF]'), ritmo: $('#yoBot [data-k=KeyT]') }; for (const b of d.querySelectorAll('#yoRitmo button')) b.onclick = () => { ponRitmo(+b.dataset.n); D.foco(); };
   rotulos(false); el.acc.onclick = () => { teclaYo('KeyE'); D.foco(); }; for (const b of d.querySelectorAll('#yoBot button')) { const fuera = () => D.keys.delete('Space'); b.addEventListener('pointerdown', e => { e.preventDefault(); if (YO.modo === 'carro' && b.dataset.k === 'Space') { D.keys.add('Space'); return; } D.tecla(YO.modo === 'carro' && b.dataset.k === 'KeyT' ? 'KeyB' : b.dataset.k); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) if (b.dataset.k === 'Space') b.addEventListener(n, fuera); }
   const p = $('#yoPal'), i = p.firstChild, mueve = e => { const r = p.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = 1 - (e.clientY - r.top) / r.height * 2; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } YO.palanca.x = x; YO.palanca.y = y; i.style.transform = `translate(${x * 34}px,${-y * 34}px)`; }, suelta = () => { YO.palanca.x = YO.palanca.y = 0; i.style.transform = ''; };
   p.addEventListener('pointerdown', e => { e.preventDefault(); try { p.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } mueve(e); }); p.addEventListener('pointermove', e => { if (e.buttons || e.pressure > 0) mueve(e); }); p.addEventListener('pointerup', suelta); p.addEventListener('pointercancel', suelta);
 }
-let ur = '', up = ''; function pinta() { const pg = YO.modo !== 'pie' ? '' : conHelado() ? 'Lanzar' : 'Pegar'; if (pg !== up) { up = pg; el.pega.hidden = !pg; el.ritmo.hidden = !!pg; el.pega.textContent = pg; }   /* a pie, el botón de ritmo deja su sitio al de pegar */
-  const kr = YO.modo === 'cabina' && !fundido ? YO.ritmo + '|' + (YO.calma >= 0) : ''; if (kr !== ur) { ur = kr; el.rit.hidden = !kr; for (const b of el.rit.querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.n === YO.ritmo); el.rit.classList.toggle('calma', YO.calma >= 0); }
+/* a pie, el botón de ritmo deja su sitio al de pegar */
+let up = ''; function botonGolpe() { const t = YO.modo !== 'pie' ? '' : conHelado() ? 'Lanzar' : 'Pegar'; if (t === up) return; up = t; el.pega.hidden = !t; el.ritmo.hidden = !!t; el.pega.textContent = t; }
+let ur = ''; function pinta() { const bus = YO.modo === 'bus', rt = bus ? MB.ritmo : YO.ritmo, cal = bus ? MB.calma : YO.calma >= 0, kr = (bus || YO.modo === 'cabina') && !fundido ? rt + '|' + cal : ''; if (kr !== ur) { ur = kr; el.rit.hidden = !kr; for (const b of el.rit.querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.n === rt); el.rit.classList.toggle('calma', cal); }
   const a = fundido ? null : YO.accion, k = a ? a.txt + '|' + a.sub : ''; if (k !== ultimo) { ultimo = k; el.acc.hidden = !a; if (a) { el.at.textContent = a.txt; el.as.textContent = a.sub; } } const i = fundido ? '' : info; if (i !== ut) { ut = i; el.info.hidden = !i; el.info.textContent = i; } }
 /* radar: la ciudad de alrededor, girada como la cámara, con las estaciones del TGV y del MegaCable; las lejanas se quedan en el borde */
 export function radarYo(cam) {
