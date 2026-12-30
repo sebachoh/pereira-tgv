@@ -332,7 +332,7 @@ function vecinos(root) {
 export function buildExpofuturo() {
   if (!EXPO.listo || !EST.group) return;
   const root = new THREE.Group(); root.name = 'expofuturo';
-  mallaSuelo(root); tiendeVias(root, D.vias, gz, { nombre: '-expofuturo' });
+  mallaSuelo(root); tiendeVias(root, D.vias, gz, { nombre: '-expofuturo', corta: EST.corta });
   obra(root); vecinos(root); copas(root, MONTE, (x, y) => gz(x, y) + 2.2); EXPO.tri += MONTE.length * 20;
   if (META.labels && !META.labels.some(l => l[0] === 'Expofuturo')) META.labels.push(['Expofuturo', CP[0], CP[1], 2]);
   root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); });
