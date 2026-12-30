@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth, RAD, DEG } from '../util.js';
 
-/* un día entero (24 h del juego) dura cinco minutos de verdad; se empieza siempre a las 12 del mediodía */
-const DIA_S = 300;
+/* un día entero (24 h del juego) dura ocho minutos de verdad; se empieza siempre a las 12 del mediodía */
+const DIA_S = 480;
 export const G = { renderer: null, scene: null, camera: null, sun: null, hemi: null, sky: null, tod: 12, reloj: true, night: 0, day: 1, warm: 0, sunDir: new THREE.Vector3(0, 1, 0), env: null, envAt: 12, time: 0, shadowR: 260, sombraPx: 2048 };
 /* de coordenadas del mapa (este, norte, altura) a las de la escena (x, y arriba, z hacia el sur) */
 export const P3 = (x, y, z, out) => (out || new THREE.Vector3()).set(x, z, -y);
