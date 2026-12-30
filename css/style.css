@@ -85,3 +85,24 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:24px;padding:0 
 #foto input:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
 #foto .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 #foto .note{margin-top:10px;font-size:12.5px;line-height:1.45;color:var(--ink3)}
+
+/* Mundo Libre: a pie se retira el tablero del maquinista y quedan el radar, el sitio, el aviso de acción y la ayuda */
+#btnYo{background:var(--accent2);border-color:var(--accent2);color:#14120a;font-weight:700}
+#btnYo[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#0b1411}
+#yo{display:none;position:absolute;inset:0;z-index:5;pointer-events:none}.yo #yo{display:block}
+.yo .bl,.yo .br,.yo .bc,.yo #warp,.yo #btnAuto,.yo #views,.yo #banner,.yo .touch{display:none!important}
+.yo #view{cursor:default}
+#yoFundido{position:absolute;inset:0;background:#05090a;opacity:0;transition:opacity .28s}#yoFundido.on{opacity:1}
+#yoSitio{position:absolute;right:12px;top:196px;width:176px;text-align:right;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.6)}
+#yoSitio b{display:block;font:800 21px/1.05 var(--f-display);letter-spacing:.01em}#yoSitio span{font:600 13px/1.3 var(--f-cond);color:#e3e6dc}
+#yoAcc{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);display:flex;align-items:center;gap:13px;max-width:min(560px,92vw);padding:10px 20px 11px 12px;border:1px solid var(--hud-line);border-radius:12px;background:rgba(8,15,13,.8);cursor:pointer;pointer-events:auto;text-align:left}
+#yoAcc kbd{min-width:42px;height:42px;font:800 24px/1 var(--f-display);background:var(--accent2);border-color:var(--accent2);color:#14120a}
+#yoAcc b{display:block;font:800 25px/1.05 var(--f-display)}#yoAcc small{display:block;margin-top:3px;font:600 14.5px/1.25 var(--f-cond);color:var(--ink2)}
+#yoInfo{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);padding:7px 15px;border-radius:9px;background:rgba(8,15,13,.66);font:600 15px/1.25 var(--f-cond);white-space:nowrap;font-variant-numeric:tabular-nums}
+#yoAyuda{position:absolute;left:12px;bottom:24px;display:grid;gap:6px;padding:11px 14px;font:600 14px/1 var(--f-cond);opacity:0;transition:opacity .5s}#yoAyuda.on{opacity:1}#yoAyuda span{display:flex;align-items:center;gap:4px}#yoAyuda kbd:last-of-type{margin-right:5px}
+#yoTactil{display:none}
+@media (pointer:coarse){#yoAyuda{display:none}#yoTactil{display:block}#yoPal{position:absolute;left:22px;bottom:34px;width:124px;height:124px;border-radius:50%;border:1px solid var(--hud-line);background:rgba(8,15,13,.42);pointer-events:auto;touch-action:none}#yoPal i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(246,241,226,.75)}
+#yoBot{position:absolute;right:16px;bottom:34px;display:grid;gap:9px;pointer-events:auto}#yoBot button{width:78px;height:52px;border-radius:12px;border:1px solid var(--hud-line);background:var(--hud);font:700 14px/1 var(--f-cond);touch-action:none}#yoAcc{bottom:calc(34px + 150px)}}
+@media (max-width:700px){#yoSitio{top:124px;width:140px}#yoAcc b{font-size:21px}}
+@media (pointer:coarse) and (max-height:520px){#yoSitio{left:12px;right:auto;top:58px;text-align:left}#yoAcc{bottom:26px;max-width:46vw}#yoInfo{bottom:6px;font-size:13px}}
+@media (prefers-reduced-motion:reduce){#yoFundido,#yoAyuda{transition:none}}

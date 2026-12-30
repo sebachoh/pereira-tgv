@@ -40,6 +40,26 @@ y luego `http://localhost:8765/`. Hace falta un navegador con WebGL 2 (Chrome, E
 | `F` | Foto aérea real de Pereira (pide la clave la primera vez) |
 | `H` | Ayuda |
 
+### Mundo Libre
+
+El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Parque Olaya Herrera, vista desde atrás, que va adonde uno quiera.
+
+| Tecla | Qué hace en Mundo Libre |
+| --- | --- |
+| `W` `A` `S` `D` o las flechas | Caminar |
+| `Mayús` | Correr |
+| `Espacio` | Saltar (sentado en el tren parado: salir ya) |
+| Ratón | Mirar (un clic en la vista lo captura; `Esc` lo suelta) |
+| `E` | Subir y bajar: del TGV, del ascensor y de las cabinas del MegaCable |
+| `C` | Cámara: cerca, lejos, en primera persona; en el tren, por dentro o por fuera |
+| `T` | Acelerar el viaje ×4, en el tren y en la cabina |
+| `R` | Volver al Parque Olaya |
+| `V` | Salir |
+
+- **TGV.** Espera en el andén mientras uno ande cerca; se sube por cualquier puerta (marcas amarillas). Si no está, desde el andén se le llama. En cada estación se puede bajar o seguir.
+- **MegaCable.** En Olaya Herrera, Terminal, UTP y Las Brisas (marcas verdes) un ascensor sube al andén. Las cabinas entran despacio, se aborda la que uno quiera y en cada estación se elige entre bajarse o seguir.
+- En el celular hay palanca y botones.
+
 Un clic en el perfil de la línea (abajo) lleva el tren a ese punto; los botones «Ir a» lo dejan en cada estación.
 
 El botón **Libre** suelta la cámara del tren para recorrer el mapa a voluntad; en ese modo, `L` y la fila «Ver» llevan la cámara a cada lugar (entre ellos el campus de la UTP, la avenida de Cerritos hasta Cerritos Mall y, en Dosquebradas, el barrio Milán con su avenida, el Colegio Salesiano San Juan Bosco, el almacén Makro, la planta de Transformadores ABB, la avenida La Pradera con sus restaurantes, la avenida Santa Mónica con su hospital y su centro comercial, el Parque Valher, el Lago de La Pradera, el centro comercial Plaza del Sol con la estación Milán de Megabús, la planta de Postobón, la glorieta de Postobón con el puente Industriales, los conjuntos Coomnes y Colmenares y los centros comerciales Único y El Progreso, que quedan lejos de la vía, y el intercambiador de La Popa a la salida del viaducto; y, en Pereira, el Parque Arboleda con la avenida Circunvalar, el Parque La Julia, el Hotel Movich, la Torre Central de Energía de Pereira, el edificio Diario del Otún, el Centro Cultural Lucy Tejada, el Parque La Libertad, el Parque El Lago Uribe Uribe, la glorieta de Pinares con la calle 14 hasta la carrera 27, por donde se entra a la UTP, el puente Mosquera de la carrera 21, por donde se sube a La Popa, el de Los Alcázares a San Judas, al pie del viaducto, y el mirador del cerro Canceles; y, fuera del mapa por el occidente, el Aeropuerto Internacional Matecaña y el Estadio Hernán Ramírez Villegas con la Villa Olímpica; y, en Manizales, la Catedral Basílica, la Plaza de Bolívar y el Bosque Popular El Prado).
@@ -196,7 +216,10 @@ src/
   gfx/comercios.js    Centros comerciales Único (outlet, en Milán) y El Progreso, en Dosquebradas: muros, cubiertas, accesos, rótulos, plazoleta, parqueaderos con carros, carpas, valla y jardinería
   gfx/isletas.js      Glorieta de la carrera 6.ª bajo el viaducto: isleta central con sardinel alto, prado, palmas y tierra seca bajo el tablero; triángulo de prado de la calle 11 y revestimiento ante el estribo
   gfx/pintadas.js     El pincel de las fachadas pintadas a mano (en metros) y el lienzo que las reúne; lo usan avenida.js, encuentro.js, ccvictoria.js, exito.js y egoya.js
-  gfx/megacable.js    Megacable: estaciones, torres, cables y cabinas en movimiento
+  gfx/megacable.js    Megacable: estaciones por fuera y por dentro (andén, ascensor), torres, cable y cabinas con su horario: despacio en las estaciones, media vuelta en los extremos
+  libre/mundolibre.js Mundo Libre: andar, saltar, cámara, subir y bajar del TGV y del Megacable, radar y avisos
+  libre/persona.js    el personaje (assets/yo.glb) y la mezcla de sus movimientos al compás de los pies
+  libre/colision.js   choques y suelo a partir de la misma geometría que se dibuja, en baldosas de 64 m preparadas por ratos
   gfx/megadata.js     trazado del Megacable tomado de OpenStreetMap
   gfx/interior.js     sala alta de segunda clase del TGV M (la cámara «pasajero»), con su luz, sus sombras y el cristal de la ventanilla
   gfx/cabina.js       cabina de conducción (la cámara «cabina»): pupitre, pantallas, manipulador, parabrisas y ventanillas
@@ -784,6 +807,7 @@ No existe una malla 3D fotorrealista de Pereira como la de Apple Maps en París 
 - Edificios de la Plaza de Bolívar (Pereira): plantas y cotas de la cartografía 1:1.000 del IGAC (Pereira, Dosquebradas y La Virginia); linderos, nombres y pisos de OpenStreetMap; historia del Braulio Londoño (Jorge Arango Uribe, 1940; construido entre 1948 y 1953) de elopinadero.com.co, pereiravirtual.com e historiadepereira.blogspot.com; foto aérea de Esri World Imagery y vistas de calle de Google Maps (marzo de 2024 y junio de 2017) solo como referencia visual (no se copia ninguna imagen ni logotipo)
 - Catedral Basílica de Manizales, Plaza de Bolívar y sus vecinos: plantas, partes del templo, calles y nombres de OpenStreetMap; cifras publicadas (altura, fechas, torres) de Wikipedia y de la prensa; vistas de calle de Google Maps y foto aérea de Esri World Imagery solo como referencia visual y para medir alturas (no se copia ninguna imagen).
 - Bosque Popular El Prado: lindero, vías, pistas y construcciones de OpenStreetMap; foto aérea de Esri World Imagery para medir y vistas de calle de Google Maps solo como referencia visual (no se copia ninguna imagen).
+- Personaje de Mundo Libre (`assets/yo.glb`): avatar y movimientos de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), © 2020 Microsoft, licencia MIT (`assets/yo-LICENCIA.md`); horneado con `tools/persona/`. El salto y el aterrizaje son propios.
 - Motor gráfico: [three.js](https://threejs.org/), licencia MIT.
 - Señalética de la estación de salida: ficha de la Fédération des Aveugles de France sobre señalética en transporte ferroviario, la página `railway=platform_marker` del wiki de OpenStreetMap (letras de sector) y la página de los paneles de sector de los SBB. Solo para tomar el vocabulario (letras de sector, franjas, contraste); el diseño es propio.
 - Referencias visuales de los hitos: fotografías de Wikimedia Commons (antigua estación del Parque Olaya Herrera, Gobernación de Risaralda, viaducto César Gaviria Trujillo, Catedral de Nuestra Señora de la Pobreza, Bolívar Desnudo, estaciones y torres del Megacable). Solo se usaron para tomar formas, proporciones y colores.

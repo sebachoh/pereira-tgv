@@ -10,6 +10,8 @@ export const Snd = {
   get on() { return on; },
   toggle() { if (!ac) { try { init(); } catch (e) { return false; } } on = !on; if (on && ac.state === 'suspended') ac.resume(); master.gain.linearRampToValueAtTime(on ? .5 : 0, ac.currentTime + .2); return on; },
   tick(v, thr, vol = 1) { if (!on || !ac) return; const t = ac.currentTime, k = Math.abs(v); hum.frequency.setTargetAtTime(48 + k * 7.5, t, .15); humG.gain.setTargetAtTime(k > .2 ? (.05 + .09 * thr) * vol : 0, t, .2); windG.gain.setTargetAtTime(Math.min(.5, k * k / 2600) * vol, t, .3); },   /* vol: cuánto se oye el tren desde la cámara (modo libre) */
+  /* una pisada: un golpe corto de ruido grave, más fuerte cuanto más deprisa se va */
+  paso(v) { if (!on || !ac) return; const t = ac.currentTime, n = ac.sampleRate * .07 | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 6); const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 700 + Math.random() * 500; g.gain.value = Math.min(.5, .12 + v * .05); s.connect(f); f.connect(g); g.connect(master); s.start(t); },
   horn() {
     if (!ac) { try { init(); } catch (e) { return; } } if (ac.state === 'suspended') ac.resume();
     const t = ac.currentTime, g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + .05); g.gain.setValueAtTime(.2, t + .7); g.gain.exponentialRampToValueAtTime(.0001, t + 1.1);

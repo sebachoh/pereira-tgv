@@ -94,13 +94,14 @@ import { prepMegacable, buildMegacable, updateMegacable } from './gfx/megacable.
 import { prepMegabus, buildMegabus } from './gfx/megabus.js';
 import { updateHud, initMaps, drawMaps, drawLabels, profClick, miniClick, short } from './ui/hud.js';
 import { Snd } from './ui/sound.js';
+import { YO, preparaYo, entraYo, saleYo, pasoYo, miraYo, giraYo, teclaYo, radarYo, relojCable } from './libre/mundolibre.js';
 
 const fatal = m => { const f = $('#fatal'); f.textContent = m; f.hidden = false; };
 window.addEventListener('error', e => fatal('Algo falló: ' + (e.message || e)));
 window.addEventListener('unhandledrejection', e => fatal('Algo falló: ' + (e.reason && e.reason.message || e.reason)));
 
 const cv = $('#view'), ov = $('#overlay'), octx = ov.getContext('2d');
-const VIEWS = { chase: { az: 0, el: 12, dist: 54, fov: 56, up: 3.2, tgt: 9 }, cab: { fov: 66 }, aerial: { az: 24, el: 32, dist: 340, fov: 46, up: 4, tgt: 90 }, side: { az: 97, el: 5, dist: 62, fov: 48, up: 3, tgt: 60 }, seat: { fov: 62 }, free: { fov: 62 }, place: { fov: 50 } };
+const VIEWS = { chase: { az: 0, el: 12, dist: 54, fov: 56, up: 3.2, tgt: 9 }, cab: { fov: 66 }, aerial: { az: 24, el: 32, dist: 340, fov: 46, up: 4, tgt: 90 }, side: { az: 97, el: 5, dist: 62, fov: 48, up: 3, tgt: 60 }, seat: { fov: 62 }, free: { fov: 62 }, place: { fov: 50 }, yo: { fov: 58 } };
 /* lugares que se pueden ir a ver de cerca: la cámara gira a su alrededor y la ciudad se detalla allí */
 const PLACES = [{ n: 'Antigua Estación del Ferrocarril', x: 2805, y: 2898, h: 7, d: 75 }, { n: 'Gobernación de Risaralda', x: 2902, y: 2925, h: 8, d: 120 }, { n: 'Megacable · Olaya Herrera', x: 2706, y: 2920, h: 9, d: 85 }, { n: 'Centro Comercial Victoria', x: 3030, y: 3172, h: 10, d: 150 }, { n: 'Parque Egoyá y letras de Pereira', x: 3040, y: 3104, h: 5, d: 95 }, { n: 'Éxito Victoria', x: 3236, y: 3180, h: 8, d: 190 }, { n: 'Puente atirantado de la calle 13', x: 3427, y: 3014, h: 9, d: 120 }, { n: 'Talud de la carrera 6.ª', x: 4128, y: 3436, h: 7, d: 105 }, { n: 'Catedral de Nuestra Señora de la Pobreza', x: 2796, y: 3553, h: 17, d: 125 }, { n: 'Plaza de Bolívar', x: 2876, y: 3521, h: 5, d: 120 }, { n: 'Bolívar Desnudo', x: 2893.5, y: 3514.5, h: 6, d: 24 }, { n: 'Calle 19 · Gran Hotel', x: 2904, y: 3345, h: 7, d: 60 }, { n: 'Calle 19 · Novacentro', x: 2942, y: 3694, h: 7, d: 60 }, { n: 'Viaducto César Gaviria Trujillo', x: 3795, y: 3790, h: 22, d: 430 }, { n: 'Universidad Tecnológica de Pereira', x: 3613, y: 1436, h: 8, d: 170 }, { n: 'UTP · Biblioteca y Planetario', x: 3480, y: 1115, h: 8, d: 170 }, { n: 'UTP · Bellas Artes y Jardín Botánico', x: 3400, y: 800, h: 10, d: 210 }, { n: 'Milán · Torre Santa María y Coomnes', x: 5100, y: 5110, h: 30, d: 230 }, { n: 'Dosquebradas · Centro Comercial Único', x: 4737, y: 5150, h: 6, d: 95 }, { n: 'Dosquebradas · Centro Comercial El Progreso', x: 5683, y: 5912, h: 7, d: 105 },
   { n: 'Dosquebradas · Lago de La Pradera', x: 5262, y: 4790, h: 8, d: 150 }, { n: 'Dosquebradas · Lago de La Pradera: pista y canchas', x: 5385, y: 4795, h: 8, d: 120 },
@@ -121,7 +122,9 @@ let sombraN = 0, Wd = 1, Hd = 1, last = 0, labels = true, ready = false, warp = 
 const say = (m, p) => { $('#loadMsg').textContent = m; if (p != null) $('#loadBar').style.width = Math.round(p * 100) + '%'; return new Promise(r => setTimeout(r, 30)); };
 
 function size() { const r = cv.getBoundingClientRect(); if (r.width < 10) return; Wd = Math.round(r.width); Hd = Math.round(r.height); resize(Wd, Hd, scale); const d = Math.min(window.devicePixelRatio || 1, 2); ov.width = Wd * d; ov.height = Hd * d; octx.setTransform(d, 0, 0, d, 0, 0); }
-function setView(v) { if (!VIEWS[v]) return; if (v === 'free' && rig.view !== 'free') flyStart(); rig.view = v; rig.az = 0; rig.el = 0; rig.zoom = 1; $$('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }
+function setView(v) { if (v === 'yo') { entraYo(); return; } if (!VIEWS[v]) return; saleYo(); if (v === 'free' && rig.view !== 'free') flyStart(); rig.view = v; rig.az = 0; rig.el = 0; rig.zoom = 1; botones(v); }
+const botones = v => { $$('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); $('#btnYo').setAttribute('aria-pressed', v === 'yo'); };
+const vistaYo = v => { rig.view = v; rig.az = rig.el = 0; rig.zoom = 1; botones('yo'); };   /* Mundo Libre cambia de vista sin salir de su modo: a pie, sentado en el tren… */
 
 /* Modo libre: la cámara se suelta del tren y recorre el mapa, volando o a pie. El tren sigue a lo suyo (con piloto automático)
    o se detiene (si lo llevabas tú); el detalle de la ciudad, las sombras y la foto aérea pasan a seguir a la cámara. */
@@ -159,8 +162,10 @@ function flyStep(dt) {
 
 const tgt = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(), v1 = new THREE.Vector3(); let tunB = 0;
 function camera(dt) {
+  if (YO.on) pasoYo(dt); let fovYo = 0;
   const V = VIEWS[rig.view], head = poses[0], hd = Math.atan2(head.fx, head.fy), c = G.camera; rig.yaw += angDiff(hd, rig.yaw) * (dt > 0 ? 1 - Math.exp(-dt * 3.2) : 1);
-  if (rig.view === 'cab') {
+  if (rig.view === 'yo') fovYo = miraYo(dt, pos, tgt, up, cam);
+  else if (rig.view === 'cab') {
     /* el ojo del conductor: sentado en el eje, detrás del parabrisas (gfx/cabina.js) */
     const x = CAB.eye[0], h = CAB.eye[2], ex = head.cx + head.fx * x + head.ux * h, ey = head.cy + head.fy * x + head.uy * h, ez = head.cz + head.fz * x + head.uz * h, yaw = hd + rig.az * RAD, pitch = Math.asin(clamp(head.fz, -1, 1)) + (rig.el - 4) * RAD;
     pos.set(ex, ez, -ey); tgt.set(ex + Math.sin(yaw) * Math.cos(pitch) * 50, ez + Math.sin(pitch) * 50, -(ey + Math.cos(yaw) * Math.cos(pitch) * 50)); up.set(head.ux, head.uz, -head.uy);
@@ -186,11 +191,12 @@ function camera(dt) {
     cam.x = pos.x; cam.y = -pos.z; cam.z = pos.y; cam.yaw = Math.atan2(tgt.x - pos.x, -(tgt.z - pos.z));
   }
   if (dbg.free) { const f = dbg.free; pos.set(f[0], f[2], -f[1]); tgt.set(f[3], f[5], -f[4]); up.set(0, 1, 0); cam.x = f[0]; cam.y = f[1]; cam.z = f[2]; }   /* cámara libre, para inspeccionar desde la consola: TGV.dbg.free = [x, y, z, hacia x, y, z] */
-  const fov = rig.view === 'seat' ? clamp(V.fov * Math.sqrt(rig.zoom), 28, 84) : V.fov;
+  const fov = fovYo || rig.view === 'seat' ? fovYo || clamp(V.fov * Math.sqrt(rig.zoom), 28, 84) : V.fov;
   c.position.copy(pos); c.up.copy(up); c.lookAt(tgt); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); }
 }
 function input(dt) {
   const k = keys, r = dt * 70;
+  if (YO.on) { if (rig.view !== 'yo') { if (k.has('ArrowLeft') || k.has('KeyA')) rig.az -= r; if (k.has('ArrowRight') || k.has('KeyD')) rig.az += r; if (k.has('ArrowUp') || k.has('KeyW')) rig.el += r * .6; if (k.has('ArrowDown') || k.has('KeyS')) rig.el -= r * .6; rig.el = clamp(rig.el, -40, 80); } return { thr: false, brk: false, emer: false }; }   /* Mundo Libre: el tren lo lleva el piloto automático */
   if (rig.view === 'free') { flyStep(dt); return { thr: false, brk: !S.auto && Math.abs(S.v) > .05, emer: false }; }   /* nadie a los mandos: el tren que llevabas tú se detiene */
   if (k.has('ArrowLeft') || k.has('KeyA')) rig.az -= r; if (k.has('ArrowRight') || k.has('KeyD')) rig.az += r;
   if (k.has('KeyQ')) rig.el += r * .6; if (k.has('KeyE')) rig.el -= r * .6;
@@ -206,9 +212,9 @@ function frame(now) {
   const inp = input(dt); for (let k = 0; k < warp; k++) step(dt, inp);
   updatePoses(); applyTime(dt); AGUA.uT.value = G.time; camera(dt); updateTrain(dt * warp, rig.view === 'cab'); const h = poses[0];
   if (TRK.nightMats) for (const m of TRK.nightMats) m.emissiveIntensity = m.userData.night * G.night;
-  updateTerrain(cam.x, cam.y); updateRios(G.time, cam.x, cam.y); updateProps(dt * warp); updateMegacable(G.time); updateLandmarks(G.night, dt * warp); if ((frames & 7) === 0) cullRun(); CITY.uni.uNight.value = G.night; NEAR.mFac.emissiveIntensity = G.night * 1.25;
-  if (dbg.focus) { updateNear(dbg.focus[0], dbg.focus[1], 6); updateVeg(dbg.focus[0], dbg.focus[1], 4); } else if (rig.view === 'place') { const pl = PLACES[placeI]; updateNear(pl.x, pl.y, 6); updateVeg(pl.x, pl.y, 4); } else if (rig.view === 'free') { updateNear(fly.fx, fly.fy, 6); updateVeg(fly.fx, fly.fy, 4); } else { const la = clamp(S.v * 1.6, 0, 170) * S.dir; updateNear(h.cx + h.fx * la, h.cy + h.fy * la, 5); updateVeg(h.cx + h.fx * la * 2, h.cy + h.fy * la * 2, 3); }
-  if (rig.view === 'place') { const pl = PLACES[placeI]; focus.set(pl.x, gz(pl.x, pl.y), -pl.y); } else if (rig.view === 'free' && !dbg.free) focus.set(fly.fx, gz(fly.fx, fly.fy), -fly.fy); else focus.set(h.cx, h.cz, -h.cy); follow(focus); updateOrtho(focus.x, -focus.z); updateArboles(G.camera); updateEstacion();
+  updateTerrain(cam.x, cam.y); updateRios(G.time, cam.x, cam.y); updateProps(dt * warp); updateMegacable(relojCable()); updateLandmarks(G.night, dt * warp); if ((frames & 7) === 0) cullRun(); CITY.uni.uNight.value = G.night; NEAR.mFac.emissiveIntensity = G.night * 1.25;
+  if (dbg.focus) { updateNear(dbg.focus[0], dbg.focus[1], 6); updateVeg(dbg.focus[0], dbg.focus[1], 4); } else if (rig.view === 'place') { const pl = PLACES[placeI]; updateNear(pl.x, pl.y, 6); updateVeg(pl.x, pl.y, 4); } else if (rig.view === 'yo') { updateNear(YO.foco.x, YO.foco.y, YO.espera ? 45 : 6); updateVeg(YO.foco.x, YO.foco.y, YO.espera ? 20 : 4); } else if (rig.view === 'free') { updateNear(fly.fx, fly.fy, 6); updateVeg(fly.fx, fly.fy, 4); } else { const la = clamp(S.v * 1.6, 0, 170) * S.dir; updateNear(h.cx + h.fx * la, h.cy + h.fy * la, 5); updateVeg(h.cx + h.fx * la * 2, h.cy + h.fy * la * 2, 3); }
+  if (rig.view === 'place') { const pl = PLACES[placeI]; focus.set(pl.x, gz(pl.x, pl.y), -pl.y); } else if (rig.view === 'yo') focus.set(YO.foco.x, YO.foco.z, -YO.foco.y); else if (rig.view === 'free' && !dbg.free) focus.set(fly.fx, gz(fly.fx, fly.fy), -fly.fy); else focus.set(h.cx, h.cz, -h.cy); follow(focus); updateOrtho(focus.x, -focus.z); updateArboles(G.camera); updateEstacion();
   for (const f of hooks) f(dt, cam, rig);
   /* el mapa de sombras se rehace un cuadro sí y otro no: es un tercio del coste de dibujar la escena dos veces y la sombra solo va un cuadro por detrás */
   G.renderer.shadowMap.autoUpdate = false; if ((sombraN = (sombraN + 1) & 1) === 0) G.renderer.shadowMap.needsUpdate = true;
@@ -229,8 +235,8 @@ function frame(now) {
   }
   if (cabina) { const r = G.renderer; r.clearDepth(); r.render(CAB.scene, CAB.cam); r.autoClear = true; }
   if (pp) postEnd(G.night, G.time);   /* resplandor y salida a pantalla (gfx/post.js) */
-  octx.clearRect(0, 0, Wd, Hd); if (labels && rig.view !== 'seat' && (rig.view === 'free' || !tunAt(S.s))) drawLabels(octx, G.camera, cam, Wd, Hd, rig.view === 'aerial' || cam.z - gz(cam.x, cam.y) > 9 || (W.LC[clamp((cam.y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((cam.x / CELL) | 0, 0, W.lx - 1)] !== 2));
-  Snd.tick(S.v, S.thr, rig.view === 'free' ? clamp(1.1 - Math.hypot(cam.x - h.cx, cam.y - h.cy, cam.z - h.cz) / 450, 0, 1) : 1);   /* suelto del tren, se le oye según lo lejos que quede */
+  octx.clearRect(0, 0, Wd, Hd); if (labels && rig.view !== 'seat' && (rig.view === 'free' || rig.view === 'yo' || !tunAt(S.s))) drawLabels(octx, G.camera, cam, Wd, Hd, rig.view === 'aerial' || cam.z - gz(cam.x, cam.y) > 9 || (W.LC[clamp((cam.y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((cam.x / CELL) | 0, 0, W.lx - 1)] !== 2), YO.on);
+  Snd.tick(S.v, S.thr, rig.view === 'free' || rig.view === 'yo' ? clamp(1.1 - Math.hypot(cam.x - h.cx, cam.y - h.cy, cam.z - h.cz) / 450, 0, 1) : 1);   /* suelto del tren, se le oye según lo lejos que quede */
   /* regulador: si el equipo va justo baja la resolución de dibujo; si va sobrado, la recupera */
   if (raw < 250) { acc += raw; nacc++; } frames++;
   /* Regulador de resolución: si va lento prueba a bajar la escala, pero solo la deja baja si el cuadro mejora al menos un 8 %.
@@ -243,7 +249,7 @@ function frame(now) {
     else if (iv < 18.5 && scale < 1) { scale = Math.min(1, scale + .05); size(); }
     acc = 0; nacc = 0; }
   if (now - fpsT > 1000) { $('#fps').textContent = Math.round(frames * 1000 / (now - fpsT)) + ' c/s'; fpsT = now; frames = 0; }
-  if (now - hudT > 90) { hudT = now; const libre = rig.view === 'free' ? fly : null; updateHud(warp, libre); drawMaps(cam, !!libre); if (rig.view === 'cab') cabScreens(S, S.atStation ? S.atStation.n : S.next ? short(S.next.st.n) : 'Manizales', G.tod); if (rig.view === 'seat') screenText(S.atStation ? S.atStation.n : S.next ? 'Próxima: ' + short(S.next.st.n) : 'Pereira – Manizales', Math.round(Math.abs(S.v) * 3.6) + ' km/h · ' + Math.round(S.z) + ' m s. n. m.'); }
+  if (now - hudT > 90) { hudT = now; const libre = rig.view === 'free' ? fly : null; updateHud(warp, libre); if (YO.on) { radarYo(cam); $('#banner').hidden = true; } else drawMaps(cam, !!libre); if (rig.view === 'cab') cabScreens(S, S.atStation ? S.atStation.n : S.next ? short(S.next.st.n) : 'Manizales', G.tod); if (rig.view === 'seat') screenText(S.atStation ? S.atStation.n : S.next ? 'Próxima: ' + short(S.next.st.n) : 'Pereira – Manizales', Math.round(Math.abs(S.v) * 3.6) + ' km/h · ' + Math.round(S.z) + ' m s. n. m.'); }
 }
 function goto(i, dir) { place(T.ST[i], dir || (i === T.ST.length - 1 ? -1 : 1)); S.auto = false; rig.yaw = at(S.s, P).yaw + (S.dir < 0 ? Math.PI : 0); }
 
@@ -279,7 +285,7 @@ export const use = (msg, p, init) => mods.push({ msg, p, init });
 
 let hint = () => {}, flash = () => {};
 function bind() {
-  const GAME = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyC', 'KeyR', 'KeyB', 'KeyN', 'KeyM', 'KeyP', 'KeyT', 'KeyH', 'KeyL', 'KeyF', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'KeyV', 'KeyG', 'ShiftLeft', 'ShiftRight', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract']);
+  const GAME = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyC', 'KeyR', 'KeyB', 'KeyN', 'KeyM', 'KeyP', 'KeyT', 'KeyH', 'KeyL', 'KeyF', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'KeyV', 'KeyG', 'KeyU', 'ShiftLeft', 'ShiftRight', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract']);
   let ft = 0; const seePlace = i => { const pl = PLACES[i]; placeI = i; if (rig.view === 'free') flyTo(pl.x, pl.y, pl.d * .75, pl.h + pl.d * .28); else setView('place'); flash(pl.n); }; flash = m => { const f = $('#flash'); f.textContent = m; f.hidden = false; clearTimeout(ft); ft = setTimeout(() => { f.hidden = true; }, m.length > 60 ? 6500 : 2600); };
   const doReverse = () => { if (reverse()) { S.auto = false; rig.yaw += Math.PI; } else flash('Detén el tren para invertir la marcha'); };
   const nextTod = () => { todI = (todI + 1) % TOD.length; G.target = TOD[todI][0]; $('#btnTod span').textContent = TOD[todI][1]; };
@@ -303,7 +309,8 @@ function bind() {
   cv.addEventListener('keydown', e => {
     if (e.code === 'Escape') { cv.blur(); return; }
     if (!GAME.has(e.code) || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (e.repeat) return; keys.add(e.code);
-    if (e.code === 'KeyC') { const o = Object.keys(VIEWS); setView(o[(o.indexOf(rig.view) + 1) % o.length]); }
+    if (YO.on ? teclaYo(e.code) : e.code === 'KeyU' && (setView('yo'), true)) return;
+    if (e.code === 'KeyC') { const o = Object.keys(VIEWS).filter(v => v !== 'yo'); setView(o[(o.indexOf(rig.view) + 1) % o.length]); }
     else if (e.code.startsWith('Digit')) setView(Object.keys(VIEWS)[+e.code.slice(5) - 1]);
     else if (e.code === 'KeyV') setView(rig.view === 'free' ? fly.antes : 'free');
     else if (e.code === 'KeyG') { if (rig.view === 'free') { fly.pie = !fly.pie; flash(fly.pie ? 'A pie' : 'Volando'); } }
@@ -314,13 +321,15 @@ function bind() {
   let drag = null; hint = () => { $('#focusHint').hidden = document.activeElement === cv && document.hasFocus(); };
   cv.addEventListener('blur', () => { keys.clear(); hint(); }); cv.addEventListener('focus', hint); window.addEventListener('blur', () => { keys.clear(); hint(); }); window.addEventListener('focus', hint);
   $('#focusHint').onclick = () => cv.focus({ preventScroll: true });
-  cv.addEventListener('pointerdown', e => { cv.focus({ preventScroll: true }); drag = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } });
-  cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
-    if (rig.view === 'free') { fly.yaw -= dx * .0038; fly.pitch = clamp(fly.pitch + dy * .0034, -1.5, 1.2); } else { rig.az -= dx * .32; rig.el = clamp(rig.el + dy * .25, -40, 80); } });
+  cv.addEventListener('pointerdown', e => { cv.focus({ preventScroll: true }); if (YO.on && rig.view === 'yo' && e.pointerType === 'mouse' && !document.pointerLockElement && cv.requestPointerLock) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* sin captura del ratón: se mira arrastrando */ } } drag = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } });
+  cv.addEventListener('pointermove', e => { if (document.pointerLockElement === cv) { if (rig.view === 'yo') giraYo(e.movementX, e.movementY); else { rig.az += e.movementX * .12; rig.el = clamp(rig.el - e.movementY * .1, -40, 80); } return; } if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    if (rig.view === 'yo') giraYo(dx * 1.6, dy * 1.4); else if (rig.view === 'free') { fly.yaw -= dx * .0038; fly.pitch = clamp(fly.pitch + dy * .0034, -1.5, 1.2); } else { rig.az -= dx * .32; rig.el = clamp(rig.el + dy * .25, -40, 80); } });
   cv.addEventListener('pointerup', () => { drag = null; }); cv.addEventListener('pointercancel', () => { drag = null; });
   cv.addEventListener('wheel', e => { e.preventDefault(); if (rig.view === 'free') fly.push = clamp(fly.push - e.deltaY * .012, -4, 4); else rig.zoom = clamp(rig.zoom * Math.exp(e.deltaY * .0012), .25, 6); }, { passive: false });   /* en modo libre la rueda empuja la cámara hacia donde mira */
-  $('#mini').addEventListener('click', e => { const q = miniClick(e); flyTo(q[0], q[1], 260, 210); flash('Modo libre'); cv.focus({ preventScroll: true }); });   /* un toque en el mapa: la cámara libre salta allí */
+  $('#mini').addEventListener('click', e => { if (YO.on) return; const q = miniClick(e); flyTo(q[0], q[1], 260, 210); flash('Modo libre'); cv.focus({ preventScroll: true }); });   /* un toque en el mapa: la cámara libre salta allí */
   $$('#views button').forEach(b => { b.onclick = () => { setView(b.dataset.v); cv.focus({ preventScroll: true }); }; });
+  $('#btnYo').onclick = () => { setView(YO.on ? 'chase' : 'yo'); cv.focus({ preventScroll: true }); };
+  preparaYo({ rig, keys, setWarp, warp: () => warp, flash: m => flash(m), vista: vistaYo, sale: () => setView('chase'), foco: () => cv.focus({ preventScroll: true }) });
   $$('#warp button').forEach(b => { b.onclick = () => { setWarp(+b.dataset.w); cv.focus({ preventScroll: true }); }; });
   $('#btnRev').onclick = doReverse; $('#btnHorn').onclick = () => Snd.horn(); $('#btnTod').onclick = nextTod; $('#btnAuto').onclick = toggleAuto; $('#btnNames').onclick = toggleNames; $('#btnHelp').onclick = toggleHelp; $('#btnBrillo').onclick = () => { setPost(!POST.on, true); try { localStorage.setItem('tgv.brillo', POST.on ? '1' : '0'); } catch (_) { /* sin almacenamiento */ } brilloUI(); flash(POST.on ? 'Brillo y resplandor encendidos' : 'Brillo y resplandor apagados'); }; brilloUI();
   $('#btnSnd').onclick = () => { const on = Snd.toggle(); $('#btnSnd').setAttribute('aria-pressed', on); $('#btnSnd span').textContent = on ? 'Sonido sí' : 'Sonido no'; };
@@ -343,6 +352,6 @@ function cullAdd(root, maxOf) { const walk = o => { if (o.userData.cull) { CULL.
 function cullRun() { const p = G.camera.position; for (const e of CULL) { const v = e.c.distanceTo(p) - e.r < e.max; if (e.o.visible !== v) e.o.visible = v; } }
 const dbg = { free: null };
 const brilloUI = () => { const b = $('#btnBrillo'); if (b) { b.setAttribute('aria-pressed', POST.on); b.disabled = !POST.ok; } };
-window.TGV = { POST, FERRO, dbg, fly, flyTo, PLACES, place: i => { placeI = i; setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, C19, C4, C10, CAMPUS, MIL, CCS, COO, AVM, SAL, MAK, VALH, LPRA, PSO, POSTO, GPOS, ARBO, CIRC, MOV, ENE, DIA, LUCY, SJUD, MOSQ, LIBE, NUDO, MAT, EST, ENT, CER, CAN, LAGO, PRAD, STAM, HOSM, ABB, CMZ, ARAU, C14, SJOR, PBOL, CAMD, MOLI, T21, SINT, JUAN, REBE, BOSQ, COLM, TERM, L14, JULI, setView, at, get ready() { return ready; }, time: t => { G.target = t; G.tod = t; }, warp: n => { warp = n; } };
+window.TGV = { YO, POST, FERRO, dbg, fly, flyTo, PLACES, place: i => { placeI = i; setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, C19, C4, C10, CAMPUS, MIL, CCS, COO, AVM, SAL, MAK, VALH, LPRA, PSO, POSTO, GPOS, ARBO, CIRC, MOV, ENE, DIA, LUCY, SJUD, MOSQ, LIBE, NUDO, MAT, EST, ENT, CER, CAN, LAGO, PRAD, STAM, HOSM, ABB, CMZ, ARAU, C14, SJOR, PBOL, CAMD, MOLI, T21, SINT, JUAN, REBE, BOSQ, COLM, TERM, L14, JULI, setView, at, get ready() { return ready; }, time: t => { G.target = t; G.tod = t; }, warp: n => { warp = n; } };
 requestAnimationFrame(frame);
 boot().catch(e => { fatal('No se pudo arrancar: ' + (e && e.message || e)); console.error(e); });
