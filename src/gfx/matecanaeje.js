@@ -50,8 +50,8 @@ export class Luces {
 /* polígono (con huecos) tendido sobre el suelo del anexo. Cada triángulo del polígono se recorta contra los triángulos de la
    malla del suelo (10 m, diagonal de suroeste a noreste), así que la pieza queda exactamente a dz del relieve: ni lo
    atraviesa ni flota, y con muchos menos triángulos que partiéndola a ciegas */
-export function tiende(buf, contorno, huecos, dz, uvf, suelo) {
-  const all = contorno.concat(...huecos), V = p => new THREE.Vector2(p[0], p[1]), tris = THREE.ShapeUtils.triangulateShape(contorno.map(V), huecos.map(h => h.map(V))), X0 = D.x0, Y0 = D.y0, PS = D.paso;
+export function tiende(buf, contorno, huecos, dz, uvf, suelo, paso) {   /* paso: el de la malla, si no es la de 10 m */
+  const all = contorno.concat(...huecos), V = p => new THREE.Vector2(p[0], p[1]), tris = THREE.ShapeUtils.triangulateShape(contorno.map(V), huecos.map(h => h.map(V))), X0 = D.x0, Y0 = D.y0, PS = paso || D.paso;
   const corta = (P, ax, ay, bx, by) => { const out = [], n = P.length; for (let k = 0; k < n; k++) { const p = P[k], q = P[(k + 1) % n], dp = (bx - ax) * (p[1] - ay) - (by - ay) * (p[0] - ax), dq = (bx - ax) * (q[1] - ay) - (by - ay) * (q[0] - ax);
     if (dp >= 0) out.push(p); if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) { const t = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } return out; };
   const vert = p => { const uv = uvf(p[0], p[1]); return buf.v([p[0], p[1], suelo(p[0], p[1]) + dz], uv[0], uv[1]); };
