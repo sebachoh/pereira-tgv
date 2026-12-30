@@ -13,7 +13,7 @@ import { G } from './scene.js';
 import { tex } from './landmarks.js';
 import { Buf } from './victoria.js';
 import { PROPS } from './props.js';
-import { ficha, vivo } from './carros.js';
+import { ficha, vivo, modelo, rueda as ruedaCarro } from './carros.js';
 import { rnd } from './bloques.js';
 import { dmP } from './matecana.js';
 import { CERR as D } from './cerritosdata.js';
@@ -190,17 +190,17 @@ function trafico(g) {
   const lp = new Float32Array(N * 6), lc = new Float32Array(N * 6), lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('color', new THREE.BufferAttribute(lc, 3)); const lm = new THREE.PointsMaterial({ map: PROPS.mHalo.map, vertexColors: true, size: 1.7, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), luz = new THREE.Points(lg, lm); luz.frustumCulled = false; luz.renderOrder = 10; luz.visible = false; luz.matrixAutoUpdate = false; g.add(luz);
   for (let k = 0; k < N; k++) { lc.set([1, .95, .8, 1, .08, .04], k * 6); }
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), sc = new THREE.Vector3(), cc = new THREE.Color(); let vacio = false, tn = -1;
-  const mueve = cam => { const t = performance.now() / 1000; if (t === tn) return; tn = t; const x = cam.position.x, y = -cam.position.z, noche = G.night > .04; for (const o of NOCHE) o.visible = noche;
+  const mueve = cam => { const t = performance.now() / 1000; if (t === tn) return; const dt = clamp(t - tn, 0, .1); tn = t; const x = cam.position.x, y = -cam.position.z, noche = G.night > .04; for (const o of NOCHE) o.visible = noche;
     const cerca = x > -11300 && x < -2100 && y > 1200 && y < 5500 && cam.position.y < 2900; if (!cerca) { if (!vacio) { for (const f of F) { f.im.count = 0; f.im.visible = false; } luz.visible = false; vacio = true; } return; } vacio = false; let nl = 0;
     for (const f of F) { let n = 0; for (const c of f.L) { const p = AVN.pistas[c.p], L = p.S[p.S.length - 1]; let s = (c.s + c.v * t) % L, k = Math.min(p.S.length - 2, Math.max(0, Math.floor(s / L * (p.S.length - 1)))); while (k > 0 && p.S[k] > s) k--; while (k < p.S.length - 2 && p.S[k + 1] < s) k++;
       const a = p.P[k], b = p.P[k + 1], w = (s - p.S[k]) / (p.S[k + 1] - p.S[k] || 1), T = p.T[k], T1 = p.T[k + 1], tx = lerp(T[0], T1[0], w), ty = lerp(T[1], T1[1], w), px = lerp(a[0], b[0], w) + ty * c.o, py = lerp(a[1], b[1], w) - tx * c.o; if (Math.abs(px - x) > 1600 || Math.hypot(px - x, py - y) > 1600) continue;
-      const z = lerp(a[2], b[2], w) + .03; q4.setFromAxisAngle(up, Math.atan2(ty, tx)); sc.setScalar(c.e); m4.compose(v3.set(px, z, -py), q4, sc); if (f === F[0]) { c.m.copy(m4); c.visto = tn; } else { f.im.setMatrixAt(n, m4); f.im.setColorAt(n, cc.setHex(c.col)); n++; }
+      const z = lerp(a[2], b[2], w) + .03; q4.setFromAxisAngle(up, Math.atan2(ty, tx)); sc.setScalar(c.e); m4.compose(v3.set(px, z, -py), q4, sc); if (f === F[0]) { c.m.copy(m4); ruedaCarro(c, Math.abs(c.v), modelo(c.k).r, dt); c.visto = tn; } else { f.im.setMatrixAt(n, m4); f.im.setColorAt(n, cc.setHex(c.col)); n++; }
       if (noche) { const h = f === F[2] || f === F[3] ? 4.9 : f === F[1] ? .8 : 2.2; lp[nl * 6] = px + tx * h; lp[nl * 6 + 1] = z + .75; lp[nl * 6 + 2] = -(py + ty * h); lp[nl * 6 + 3] = px - tx * h; lp[nl * 6 + 4] = z + .85; lp[nl * 6 + 5] = -(py - ty * h); nl++; } }
       f.im.count = n; f.im.visible = n > 0; f.im.instanceMatrix.needsUpdate = true; f.im.instanceColor.needsUpdate = true; }
     luz.visible = noche && nl > 0; if (noche) { lg.setDrawRange(0, nl * 2); lg.attributes.position.needsUpdate = true; lm.opacity = clamp(G.night * 1.1, 0, 1); } };
   /* un triángulo invisible que siempre se dibuja: desde él se mueve el tráfico una vez por fotograma */
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); const reloj = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); reloj.frustumCulled = false; reloj.renderOrder = -20; reloj.matrixAutoUpdate = false; reloj.onBeforeRender = (r, s, cam) => mueve(cam); g.add(reloj);
-  AVN.mueve = mueve; vivo(pon => { if (!vacio) for (const c of autos) if (c.visto === tn) pon(c.m, c.k, c.col, c.taxi, c.pla); });   /* los carros los dibuja carros.js */
+  AVN.mueve = mueve; vivo(pon => { if (!vacio) for (const c of autos) if (c.visto === tn) pon(c.m, c.k, c.col, c.taxi, c.pla, c); });   /* los carros los dibuja carros.js */
 }
 
 /* señales: el 30 frente al centro comercial y la 29 (la ruta nacional), que se leen en las fotos; y la caseta de mazamorra */

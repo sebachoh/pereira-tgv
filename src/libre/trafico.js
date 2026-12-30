@@ -14,7 +14,7 @@ import { suelo } from '../gfx/bloques.js';
 import { G } from '../gfx/scene.js';
 import { PROPS } from '../gfx/props.js';
 import { T as VIA } from '../track.js';
-import { ficha, vivo, modelo } from '../gfx/carros.js';
+import { ficha, vivo, modelo, rueda } from '../gfx/carros.js';
 import { pisoEn, listaEn } from './colision.js';
 import { MOTOS, fichaMoto, updateMotos } from '../gfx/motos.js';
 
@@ -189,6 +189,7 @@ function maneja(c, dt, cam) {
   const la = 3.4 + c.v * .42, t = ruta(c, c.s + la, c.o, qa), al = angDiff(Math.atan2(t.x - c.x, t.y - c.y), c.h), dist = Math.max(2.5, Math.hypot(t.x - c.x, t.y - c.y)), kap = clamp(2 * Math.sin(clamp(al, -1.5, 1.5)) / dist, -.25, .25);
   c.h += c.v * kap * dt; c.x += Math.sin(c.h) * c.v * dt + c.gx * dt; c.y += Math.cos(c.h) * c.v * dt + c.gy * dt; const am = Math.exp(-dt * 1.8); c.gx *= am; c.gy *= am;
   const p = ruta(c, c.s, c.o, qa); c.s = Math.max(0, c.s + clamp((c.x - p.x) * p.tx + (c.y - p.y) * p.ty, -.4, c.v * dt * 2.2 + .4)); if (Math.hypot(c.x - p.x, c.y - p.y) > 14) c.quieto = 99;
+  rueda(c, c.v, (c.moto ? MOTOS[c.k] : modelo(c.k)).r, dt); if (!c.moto) c.vira = (c.vira || 0) + (clamp(Math.atan(kap * c.L * .62), -.55, .55) - (c.vira || 0)) * (1 - Math.exp(-dt * 6));
   if (c.moto) { c.giro += (clamp(kap * 1.5, -.5, .5) - c.giro) * (1 - Math.exp(-dt * 6)); c.lado += (clamp(Math.atan(c.v * c.v * kap / 9.8), -.5, .5) - c.lado) * (1 - Math.exp(-dt * 4)); }
   asienta(c, dt, cam);
 }
@@ -217,7 +218,7 @@ export function golpea(c, vx, vy) {
   /* a la moto que le pegan fuerte se le cae el motorista */
   if (c.e && c.moto && Math.hypot(vx, vy) > 2.2) { quitaAuto(c); c.e = null; c.gx = vx; c.gy = vy; c.lado = 1.2; c.cae = 1; TRA.sueltos.push(c); if (TRA.cae) TRA.cae(c); return; }
   if (c.e) { c.gx += vx; c.gy += vy; c.golpe = 2.5; c.v *= .3; } else { c.gx = (c.gx || 0) + vx; c.gy = (c.gy || 0) + vy; } }
-vivo(pon => { for (const c of TRA.autos) if (!c.moto) pon(c.m, c.k, c.col, c.taxi, c.pla); for (const c of TRA.sueltos) if (!c.moto) pon(c.m, c.k, c.col, c.taxi, c.pla); if (TRA.mio && !TRA.mio.moto) pon(TRA.mio.m, TRA.mio.k, TRA.mio.col, TRA.mio.taxi, TRA.mio.pla); });
+vivo(pon => { const f = c => { if (!c.moto) pon(c.m, c.k, c.col, c.taxi, c.pla, c); }; TRA.autos.forEach(f); TRA.sueltos.forEach(f); if (TRA.mio) f(TRA.mio); });
 
 /* de noche: faros y pilotos de los que van en marcha, y el haz sobre la calzada del que conduce la persona */
 let luces = null; const NL = CUPO + 2;

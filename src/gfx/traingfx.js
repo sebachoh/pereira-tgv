@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { clamp, lerp } from '../util.js';
 import { cars, poses, bogies, bposes, S, LT, LP, GAPC, BOGF, BOGR, BOGE } from '../sim.js';
 import { tunAt } from '../track.js';
-import { G } from './scene.js';
+import { G, reflejo } from './scene.js';
 import { halfW, WIN } from './interior.js';
 
 const HALF = [[0, .30], [1.16, .30], [1.36, .46], [1.45, .86], [1.455, 1.6], [1.455, 2.5], [1.45, 3.08], [1.38, 3.56], [1.16, 4.02], [.72, 4.25], [0, 4.32]], TOP = 4.32, BOT = .30;
@@ -219,8 +219,8 @@ function entorno() {
   return sc;
 }
 function reflejos() {
-  if (TR.envDe === G.env) return; TR.envDe = G.env; const m = lerp(.05, 1, 1 - G.night); TR.mSuelo.color.setRGB(.19 * m, .19 * m, .165 * m); TR.mHor.color.setScalar(m);
-  if (TR.env) TR.env.dispose(); TR.env = G.pmrem.fromScene(TR.escena, 0, .1, 12); for (const mt of TR.refl) mt.envMap = TR.env.texture;
+  if (TR.envDe === G.envAt) { if (TR.envR) TR.envR.paso(); return; } if (TR.envR && TR.envR.k >= 0) { TR.envR.paso(); return; } TR.envDe = G.envAt; const m = lerp(.05, 1, 1 - G.night); TR.mSuelo.color.setRGB(.19 * m, .19 * m, .165 * m); TR.mHor.color.setScalar(m);
+  if (TR.envR) { TR.envR.pide(); TR.envR.paso(); return; } TR.envR = reflejo(TR.escena, .1, 12); for (const mt of TR.refl) mt.envMap = TR.envR.rt.texture;
 }
 
 export function buildTrain() {

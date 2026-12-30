@@ -11,7 +11,7 @@ import { G } from './scene.js';
 import { TRK } from './trackgfx.js';
 import { nearest } from '../track.js';
 import { mergeStatic } from './merge.js';
-import { ficha, vivo } from './carros.js';
+import { ficha, vivo, modelo, rueda } from './carros.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const HERO = { station: null, gob: [], cat: null, via: null };
@@ -243,7 +243,7 @@ function viaducto(g) {
   /* ── tráfico sobre el tablero: catorce carros que cruzan por sus carriles, a 50–60 km/h ── */
   { const len = (n - 1) * 10, N = 14, cars = [];
     for (let i = 0; i < N; i++) { const way = i % 2 ? -1 : 1, lane = (i >> 1) % 2, taxi = i % 5 === 2; cars.push(Object.assign({ s: 20 + ((i * 97) % (len - 40)), v: (13.5 + (i * 7 % 5) * .9 + lane * 1.2) * way, o: way * (lane ? 2.55 : 6.25), taxi, m: new THREE.Matrix4() }, ficha(i * 3.7, 11.3, taxi))); }
-    vivo(pon => { cars.forEach((c, i) => pon(c.m, c.k, c.col, c.taxi, i)); });
+    vivo(pon => { cars.forEach((c, i) => pon(c.m, c.k, c.col, c.taxi, i, c)); });
     /* resplandor de cada farola: un punto de luz que solo se enciende de noche */
     const tH = tex(64, 64, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,240,205,1)'); gr.addColorStop(.25, 'rgba(255,226,170,.55)'); gr.addColorStop(1, 'rgba(255,220,160,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
     const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(halo, 3)); const mHalo = new THREE.PointsMaterial({ map: tH, size: 7, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe8bc }), hp = new THREE.Points(hg, mHalo); hp.frustumCulled = false; hp.renderOrder = 10; g.add(hp);
@@ -253,7 +253,7 @@ function viaducto(g) {
 const vM = new THREE.Matrix4(), vF = new THREE.Vector3(), vR = new THREE.Vector3(), vU = new THREE.Vector3(0, 1, 0);
 export function updateLandmarks(night, dt) {
   const H = HERO.via; if (!H) return; H.mLamp.emissiveIntensity = night * 6; H.mPyl.emissiveIntensity = night * .32; H.mStay.emissiveIntensity = night * .22; H.mHalo.opacity = night * .95; H.mHalo.visible = night > .02; for (const mt of H.glow) mt.emissiveIntensity = night * .2;
-  for (let i = 0; i < H.cars.length; i++) { const c = H.cars[i]; c.s += c.v * dt; if (c.s > H.len - 12) c.s = 12; else if (c.s < 12) c.s = H.len - 12; const kf = c.s / 10, p = H.ptf(kf, c.o, -.1); vF.copy(H.AL(kf)).multiplyScalar(Math.sign(c.v)); vR.crossVectors(vF, vU); vM.makeBasis(vF, vU, vR); vM.setPosition(p); c.m.copy(vM); }
+  for (let i = 0; i < H.cars.length; i++) { const c = H.cars[i]; c.s += c.v * dt; rueda(c, Math.abs(c.v), modelo(c.k).r, dt); if (c.s > H.len - 12) c.s = 12; else if (c.s < 12) c.s = H.len - 12; const kf = c.s / 10, p = H.ptf(kf, c.o, -.1); vF.copy(H.AL(kf)).multiplyScalar(Math.sign(c.v)); vR.crossVectors(vF, vU); vM.makeBasis(vF, vU, vR); vM.setPosition(p); c.m.copy(vM); }
 }
 /* ───────── Catedral de Nuestra Señora de la Pobreza ───────── */
 function catedral(g) {
@@ -316,7 +316,7 @@ function bolivar(g) {
 function monuments(g) {
   const mBr = new THREE.MeshStandardMaterial({ color: 0x53412c, roughness: .4, metalness: .85, envMapIntensity: 1.1 }), mSt = new THREE.MeshStandardMaterial({ color: 0xb3aea2, roughness: .9 }), grp = new THREE.Group();
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, z, -y); m.castShadow = true; m.receiveShadow = true; grp.add(m); return m; };
-  for (const mo of M.mon || []) { if (/Bol[ií]var Desnudo|Rebeca/.test(mo[0])) continue; const x = mo[1], y = mo[2], z = gz(x, y), bai = /Bailarina/.test(mo[0]), ph = mo[0] ? 2.6 : 1.6, s = mo[0] ? 1.25 : .9;
+  for (const mo of M.mon || []) { if (/Bol[ií]var Desnudo|Rebeca|busca de la luz/.test(mo[0])) continue; const x = mo[1], y = mo[2], z = gz(x, y), bai = /Bailarina/.test(mo[0]), ph = mo[0] ? 2.6 : 1.6, s = mo[0] ? 1.25 : .9;
     add(new THREE.BoxGeometry(2.6 * s, .35, 2.6 * s), mSt, x, y, z + .18); add(new THREE.BoxGeometry(1.5 * s, ph, 1.5 * s), mSt, x, y, z + .35 + ph / 2); add(new THREE.BoxGeometry(1.75 * s, .18, 1.75 * s), mSt, x, y, z + .35 + ph + .09);
     const zb = z + .53 + ph; add(new THREE.CylinderGeometry(.2 * s, .16 * s, 1.5 * s, 10), mBr, x - .16 * s, y, zb + .75 * s); add(new THREE.CylinderGeometry(.2 * s, .16 * s, 1.5 * s, 10), mBr, x + .16 * s, y, zb + .75 * s);
     const torso = add(new THREE.SphereGeometry(1, 14, 10), mBr, x, y, zb + 2.0 * s); torso.scale.set(.36 * s, .62 * s, .26 * s); const head = add(new THREE.SphereGeometry(.21 * s, 12, 10), mBr, x, y, zb + 2.85 * s);
