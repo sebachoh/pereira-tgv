@@ -32,13 +32,15 @@ El juego tiene dos modos, con un botón cada uno: **Mundo Libre**, a pie por la 
 
 ### Mundo Libre
 
+El juego empieza en el aire, con Pereira y la cordillera delante, y en unos once segundos la cámara baja hasta la persona, que espera en el Parque Olaya Herrera. Cualquier tecla o toque acorta la entrada; con `?entrada=no` en la dirección, o si el equipo pide menos movimiento, se empieza directamente en el parque.
+
 El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Parque Olaya Herrera, vista desde atrás, que va adonde uno quiera. Si la cámara estaba suelta (**Libre**), la persona aparece en el piso, justo debajo de ella; y al pasar a Libre, la cámara queda suelta donde la persona iba.
 
 | Tecla | Qué hace en Mundo Libre |
 | --- | --- |
 | `W` `A` `S` `D` o las flechas | Caminar |
 | `Mayús` | Correr |
-| `Espacio` | Saltar (sentado en el tren parado: salir ya) |
+| `Espacio` | Saltar (sentado en el tren parado: salir ya). De frente a un muro, se agarra del borde: ver «Escalar» |
 | Ratón | Mirar (un clic en la vista lo captura; `Esc` lo suelta) |
 | `E` | Subir y bajar: del TGV, del ascensor y de las cabinas del MegaCable, del Megabús; y lo que pida cada sitio (una arepa en el Cardal, un helado en La Lucerna); o robar el carro o la moto que se tenga al lado |
 | `L` | Abrir o cerrar la lista de misiones |
@@ -46,6 +48,8 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 | `T` | Acelerar el viaje en la cabina y en el Megabús |
 | `R` | Volver al Parque Olaya |
 | `V` | Pasar a Libre |
+
+**Escalar.** Al saltar contra un muro, un andén alto o una terraza de hasta unos tres metros, la persona se agarra del borde. Si es bajo, lo pasa de una vez. Si es alto, queda colgada: `W` o `Espacio` sube, `A` y `D` la mueven de lado y `S` la suelta. Los bordes se buscan en la geometría que se ve, así que sirven en toda la ciudad; no se agarra si arriba no cabe o si hay una reja de por medio.
 
 Dentro del tren, y solo ahí, salen los botones de cámara (Detrás, Cabina, Aérea, Lateral y Pasajero), el autopiloto y el ritmo:
 
@@ -269,6 +273,8 @@ src/
   gfx/megapilona.js   Las pilonas: dado, fuste de tramos embridados, escalera de gato, cruceta, trenes de poleas y pasarelas
   gfx/estacionolaya.js Estación Parque Olaya Herrera: caja blanca sobre columnas, cubierta acanalada, polea roja, escalera y andén
   gfx/megaestaciones.js Las otras tres estaciones del MegaCable: Terminal, UTP (La Julita) y Las Brisas, con el terreno de Las Brisas
+  libre/entrada.js  El vuelo de entrada, desde lo alto hasta la persona en el Parque Olaya
+  libre/escalar.js  Busca los bordes a los que se puede subir y mueve brazos, piernas y espalda al colgarse y trepar
   libre/mundolibre.js Mundo Libre: andar, saltar, cámara, subir y bajar del TGV y del Megacable, radar y avisos
   libre/trafico.js    los carros que circulan: red de calles, carriles, cruces por turnos, paso a nivel, y frenar ante la persona
   libre/conducir.js   robar un carro y manejarlo: motor, dirección, llantas que ruedan y giran, ruedas sobre el piso, choques, cámara y el conductor que huye
