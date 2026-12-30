@@ -58,8 +58,9 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 
 - **TGV.** Espera en el andén mientras uno ande cerca; se sube por cualquier puerta (marcas amarillas). Si no está, desde el andén se le llama. En cada estación se puede bajar o seguir.
 - **MegaCable.** En Olaya Herrera, Terminal, UTP y Las Brisas (marcas verdes) un ascensor sube al andén. Las cabinas entran despacio, se aborda la que uno quiera y en cada estación se elige entre bajarse o seguir.
-- **Carros.** Unos cuarenta circulan por las calles de alrededor. Si uno se les para al frente, frenan (y pitan); entonces `E` baja al conductor y el carro es de uno. También se pueden robar los parqueados.
+- **Carros.** Medio centenar, entre carros y motos, circula por las calles de alrededor. Si uno se les para al frente, frenan (y pitan); entonces `E` baja al conductor y el carro es de uno. También se pueden robar los parqueados.
 - **La Lucerna.** En el centro de Pereira, sigue la calle 19 desde la Plaza de Bolívar hacia la carrera 6.ª. A mano derecha, a media cuadra, busca el letrero dorado. Sube los cuatro escalones y sigue derecho entre las vitrinas hasta la heladería del fondo. Pulsa `E` o toca «Pedir un helado». El personaje lleva el cucurucho de mora y coco en la mano derecha al salir a la calle. Con `C` puedes verlo en primera persona. Al salir de Mundo Libre se termina el pedido.
+- **Motos.** Más de un tercio del tráfico son motos (Boxer, NKD, Agility y XTZ), y hay filas parqueadas junto al andén. Se roban y se manejan con las mismas teclas; se inclinan en las curvas y, con un golpe fuerte, uno sale volando.
 - En el celular hay palanca y botones.
 
 | Tecla | Qué hace al volante |
@@ -234,6 +235,8 @@ src/
   libre/trafico.js    los carros que circulan: red de calles, carriles, cruces por turnos, paso a nivel, y frenar ante la persona
   libre/conducir.js   robar un carro y manejarlo: motor, dirección, ruedas sobre el piso, choques, cámara y el conductor que huye
   libre/helado.js     pedido en La Lucerna, cucurucho y postura de mano y brazo al llevarlo
+  libre/jinete.js     la postura de quien va en moto: manos a los puños y pies a los estribos
+  gfx/motos.js        las cuatro motos, sus motoristas y el casco
   libre/persona.js    el personaje (assets/yo.glb) y la mezcla de sus movimientos al compás de los pies
   libre/colision.js   choques y suelo a partir de la misma geometría que se dibuja, en baldosas de 64 m preparadas por ratos
   gfx/megadata.js     trazado del Megacable tomado de OpenStreetMap

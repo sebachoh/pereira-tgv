@@ -16,10 +16,11 @@ import { PROPS } from '../gfx/props.js';
 import { T as VIA } from '../track.js';
 import { ficha, vivo, modelo } from '../gfx/carros.js';
 import { pisoEn, listaEn } from './colision.js';
+import { MOTOS, fichaMoto, updateMotos } from '../gfx/motos.js';
 
-const movil = matchMedia('(pointer:coarse)').matches, PASO = 4, RMIN = 55, RMAX = 250, RFUERA = 330, CUPO = movil ? 18 : 40, VCLASE = [13.5, 10.5, 7.5], FRENO = 3.2;
+const movil = matchMedia('(pointer:coarse)').matches, PASO = 4, RMIN = 55, RMAX = 250, RFUERA = 330, CUPO = movil ? 26 : 56, VCLASE = [13.5, 10.5, 7.5], FRENO = 3.2;
 /* autos: los que circulan · sueltos: los que alguien dejó tirados · mio: el que conduce la persona (conducir.js) · peaton: la persona cuando va a pie */
-export const TRA = { on: true, autos: [], sueltos: [], mio: null, peaton: null, pito: null, aristas: 0, cupo: CUPO };
+export const TRA = { on: true, autos: [], sueltos: [], mio: null, peaton: null, pito: null, cae: null, aristas: 0, cupo: CUPO };
 const NUDO = new Map(), REJA = new Map(), CR = 120, claveR = (x, y) => Math.floor(x / CR) * 4096 + Math.floor(y / CR); let hecha = false, idc = 1;
 
 /* ───────── la red ───────── */
@@ -79,13 +80,15 @@ function siguiente(c, e, d) {
 /* calles donde no caben dos carros de frente con algo parqueado: se recorren en un sentido a la vez */
 const estrecha = e => !e.uno && e.hw < 2.8;
 
+/* las motos no van todas por el centro del carril */
+const carrilDe = (e, az, des) => { const o = elige(e, az); return des ? clamp(o + des, e.uno ? -e.hw + .7 : .6, Math.max(.6, e.hw - .7)) : o; };
 /* ───────── poner y quitar ───────── */
 function nuevo(e, d, s) {
-  const r = Math.random(), taxi = Math.random() < .2, f = ficha(e.L * 3.1 + s + r * 971, r * 613, taxi), m = modelo(f.k); muestrea(e); const az = Math.random(), o = elige(e, az), q = punto(e, d, s, o);
-  const c = { id: idc++, k: f.k, col: f.col, taxi: taxi ? 1 : 0, pla: (Math.random() * 16) | 0, L: m.L, W: m.W, H: m.H, e, d, s, o, o0: o, az, oSig: null, ruta: [], x: q.x, y: q.y, z: q.z, h: Math.atan2(q.tx, q.ty), v: 0, vq: 0, pend: 0, lado: 0, gen: .86 + Math.random() * .3, quieto: 0, gx: 0, gy: 0, susto: 0, mira: Math.random() * .3, est: null, m: new THREE.Matrix4(), pito: 0, nudo: null, vis: 0, traba: 0, freno: 0 };
+  const r = Math.random(), moto = Math.random() < .36, taxi = !moto && Math.random() < .28, f = moto ? fichaMoto() : ficha(e.L * 3.1 + s + r * 971, r * 613, taxi), m = moto ? MOTOS[f.k] : modelo(f.k); muestrea(e); const az = Math.random(), des = moto ? Math.random() * 1.1 - .4 : 0, o = carrilDe(e, az, des), q = punto(e, d, s, o);
+  const c = { id: idc++, moto, casco: f.casco, ropa: f.ropa, giro: 0, des, k: f.k, col: f.col, taxi: taxi ? 1 : 0, pla: (Math.random() * 16) | 0, L: m.L, W: m.W, H: m.H, e, d, s, o, o0: o, az, oSig: null, ruta: [], x: q.x, y: q.y, z: q.z, h: Math.atan2(q.tx, q.ty), v: 0, vq: 0, pend: 0, lado: 0, gen: .86 + Math.random() * .3, quieto: 0, gx: 0, gy: 0, susto: 0, mira: Math.random() * .3, est: null, m: new THREE.Matrix4(), pito: 0, nudo: null, vis: 0, traba: 0, freno: 0 };
   c.v = VCLASE[e.cls] * .6; e.van[d > 0 ? 0 : 1]++; alarga(c); return c;
 }
-function alarga(c) { let l = c.e.L - c.s; for (const r of c.ruta) l += r.e.L; while (l < 45 && c.ruta.length < 5) { const u = c.ruta[c.ruta.length - 1] || c, r = siguiente(c, u.e, u.d); if (!r) break; c.ruta.push(r); if (c.ruta.length === 1) c.oSig = elige(r.e, c.az); l += r.e.L; } c.fin = c.ruta.length < 5 && l < 45 ? l : 1e9; }
+function alarga(c) { let l = c.e.L - c.s; for (const r of c.ruta) l += r.e.L; while (l < 45 && c.ruta.length < 5) { const u = c.ruta[c.ruta.length - 1] || c, r = siguiente(c, u.e, u.d); if (!r) break; c.ruta.push(r); if (c.ruta.length === 1) c.oSig = carrilDe(r.e, c.az, c.des); l += r.e.L; } c.fin = c.ruta.length < 5 && l < 45 ? l : 1e9; }
 function suelta(c) { c.e.van[c.d > 0 ? 0 : 1]--; if (c.nudo && c.nudo.pasa === c) c.nudo.pasa = null; c.nudo = null; }
 export function quitaAuto(c) { const i = TRA.autos.indexOf(c); if (i >= 0) { TRA.autos.splice(i, 1); suelta(c); } const j = TRA.sueltos.indexOf(c); if (j >= 0) TRA.sueltos.splice(j, 1); }
 const seVe = (x, y, cam) => { const dx = x - cam.x, dy = y - cam.y, d = Math.hypot(dx, dy); return d < 45 || (d < 210 && (dx * Math.sin(cam.yaw) + dy * Math.cos(cam.yaw)) / d > .45); };
@@ -93,7 +96,9 @@ let pobla0 = true, ux = 1e9, uy = 1e9;
 function pobla(x, y, cam) {
   if (Math.hypot(x - ux, y - uy) > 400) pobla0 = true; ux = x; uy = y;
   for (let k = TRA.autos.length - 1; k >= 0; k--) { const c = TRA.autos[k], d = Math.hypot(c.x - x, c.y - y); if (d > RFUERA || (d > 60 && (c.quieto > 25 || c.fin < 6) && !seVe(c.x, c.y, cam)) || c.quieto > 90) quitaAuto(c); }
-  for (let k = TRA.sueltos.length - 1; k >= 0; k--) { const c = TRA.sueltos[k]; if (Math.hypot(c.x - x, c.y - y) > (TRA.sueltos.length > 8 ? 120 : 900)) TRA.sueltos.splice(k, 1); }
+  let np = 0; for (const c of TRA.sueltos) if (c.parq) np++;
+  for (let k = TRA.sueltos.length - 1; k >= 0; k--) { const c = TRA.sueltos[k]; if (Math.hypot(c.x - x, c.y - y) > (c.parq ? 210 : TRA.sueltos.length - np > 8 ? 120 : 900)) { TRA.sueltos.splice(k, 1); if (c.parq) c.parq.pq = false; } else if (c.parq && !c.fija && listaEn(c.x, c.y)) { c.fija = true; const g = pisoEn(c.x, c.y, c.z, 1); if (g !== null && Math.abs(g - c.z) < 1.2) { c.z = g; coloca(c); } } }
+  parquea(x, y, cam);
   const falta = TRA.cupo - TRA.autos.length; if (falta <= 0) { pobla0 = false; return; }
   for (let t = 0; t < (pobla0 ? 260 : 10) && TRA.autos.length < TRA.cupo; t++) {
     const a = Math.random() * 6.283, r = lerp(pobla0 ? 18 : RMIN, RMAX, Math.sqrt(Math.random())), C = REJA.get(claveR(x + Math.sin(a) * r, y + Math.cos(a) * r)); if (!C) continue; const e = C[(Math.random() * C.length) | 0]; if (e.L < 14 || Math.random() > (e.cls === 0 ? 1 : e.cls === 1 ? .8 : .45)) continue;
@@ -101,6 +106,14 @@ function pobla(x, y, cam) {
     if (dd > RMAX || dd < (pobla0 ? 16 : RMIN) || (!pobla0 && seVe(q.x, q.y, cam)) || VIA.X && cruza(q.x, q.y, 14)) continue; const { x: X, y: Y } = q; if (TRA.autos.some(c => Math.hypot(c.x - X, c.y - Y) < 13) || TRA.sueltos.some(c => Math.hypot(c.x - X, c.y - Y) < 9) || (TRA.mio && Math.hypot(TRA.mio.x - X, TRA.mio.y - Y) < 25) || (W.carrosCerca && W.carrosCerca(X, Y, 3.4).length)) continue;
     TRA.autos.push(nuevo(e, d, s)); }
   pobla0 = false;
+}
+/* filas de motos parqueadas junto al andén: cada tramo decide una vez si las tiene */
+function parquea(x, y, cam) {
+  let n = 0; for (const c of TRA.sueltos) if (c.parq) n++; for (let t = 0; t < (pobla0 ? 160 : 6) && n < (movil ? 14 : 34); t++) {
+    const a = Math.random() * 6.283, r = Math.random() * 170, C = REJA.get(claveR(x + Math.sin(a) * r, y + Math.cos(a) * r)); if (!C) continue; const e = C[(Math.random() * C.length) | 0]; if (e.pq || e.L < 34 || e.cls === 0 || e.hw < 2.9 || e.P.viad || (e.P.fl & 2)) continue;
+    const u = hash2(e.X ? e.L : e.L, e.P[0]); if (u > .4) { e.pq = true; continue; } const d = e.uno || u < .2 ? 1 : -1, s0 = 13 + hash2(e.P[1], e.L) * (e.L - 30), N = 1 + ((u * 37) % 3 | 0), F = []; let ve = false;
+    for (let k = 0; k < N; k++) { const q = punto(e, d, s0 + k * 2.15, e.hw - .42), X = q.x, Y = q.y, z = q.z, h = Math.atan2(q.tx, q.ty), za = punto(e, d, s0 + k * 2.15 + 1, 0).z, dd = Math.hypot(X - x, Y - y); if (dd > 190 || dd < 5 || (!pobla0 && seVe(X, Y, cam))) { ve = true; break; } if (cruza(X, Y, 12) || (W.carrosCerca && W.carrosCerca(X, Y, 3.6).length)) continue; const f = fichaMoto(), m = MOTOS[f.k], g = pisoEn(X, Y, z, .6); F.push({ moto: true, k: f.k, col: f.col, casco: f.casco, ropa: f.ropa, taxi: 0, pla: 0, L: m.L, W: m.W, H: m.H, x: X, y: Y, z: g !== null && Math.abs(g - z) < 1 ? g : z, h: h + Math.random() * .16 - .08, v: 0, pend: Math.atan(za - z), lado: -.15, giro: -.35, m: new THREE.Matrix4(), gx: 0, gy: 0, freno: 0, parq: e }); }
+    if (ve) continue; e.pq = true; for (const c of F) { coloca(c); TRA.sueltos.push(c); n++; } }
 }
 /* paso a nivel a menos de r metros; los devuelve con su barrera */
 let PN = null; function cruza(x, y, r) { if (!PN) PN = PROPS.gates.map(g => ({ g, x: VIA.X[Math.round(g.s / 10)], y: VIA.Y[Math.round(g.s / 10)], h: VIA.YAW[Math.round(g.s / 10)] })); for (const p of PN) if (Math.abs(p.x - x) < r && Math.abs(p.y - y) < r) return p; return null; }
@@ -116,9 +129,10 @@ function estorbos(x, y) {
 }
 
 /* luz que ve quien entra al nudo N con rumbo h. W.semaforos: [{ x, y, r, accesos: [{ h, estado }] }], h es el rumbo de quien entra; si no hay, se turnan */
-function semaforo(N, h) {
+function semaforo(N, h, c) {
   const S = W.semaforos; if (!S || !S.length) return null; if (N.semN !== S.length) { N.semN = S.length; N.sem = null; let b = 1e9; for (const s of S) { const d = Math.hypot(s.x - N.x, s.y - N.y); if (d < Math.max(8, (s.r || 0) + 2) && d < b) { b = d; N.sem = s; } } }
-  if (!N.sem) return null; let e = null, g = .8; for (const a of N.sem.accesos) { const q = Math.abs(angDiff(a.h, h)); if (q < g) { g = q; e = a.estado; } } return e;
+  if (!N.sem || Math.hypot(c.x - N.sem.x, c.y - N.sem.y) < (N.sem.r || 6)) return null;   /* el que ya está dentro, despeja */
+  let e = null, g = .8; for (const a of N.sem.accesos) { const q = Math.abs(angDiff(a.h, h)); if (q < g) { g = q; e = a.estado; } } return e;
 }
 
 /* ───────── conducir ───────── */
@@ -126,7 +140,7 @@ const qa = {}, qb = {};
 function maneja(c, dt, cam) {
   const Ld = c.L / 2; c.mira -= dt; if (c.pito > 0) c.pito -= dt;
   /* el que va por una arista que ya se acabó sigue por la próxima */
-  while (c.s > c.e.L && c.ruta.length) { c.e.van[c.d > 0 ? 0 : 1]--; c.s -= c.e.L; const r = c.ruta.shift(); c.e = r.e; c.d = r.d; c.e.van[c.d > 0 ? 0 : 1]++; c.o0 = c.oSig === null ? elige(r.e, c.az) : c.oSig; c.o = c.o0; c.oSig = c.ruta[0] ? elige(c.ruta[0].e, c.az) : null; } alarga(c);
+  while (c.s > c.e.L && c.ruta.length) { c.e.van[c.d > 0 ? 0 : 1]--; c.s -= c.e.L; const r = c.ruta.shift(); c.e = r.e; c.d = r.d; c.e.van[c.d > 0 ? 0 : 1]++; c.o0 = c.oSig === null ? carrilDe(r.e, c.az, c.des) : c.oSig; c.o = c.o0; c.oSig = c.ruta[0] ? carrilDe(c.ruta[0].e, c.az, c.des) : null; } alarga(c);
   let vm = VCLASE[c.e.cls] * c.gen; const hasta = 6 + c.v * c.v / (2 * FRENO) + c.v * .5, max = Math.min(34, hasta + 5);
   /* parqueados y abandonados: de vez en cuando se busca por dónde pasar */
   if (c.mira <= 0) { c.mira = .3 + Math.random() * .15; c.fijo = []; const q = punto(c.e, c.d, c.s, 0, qa), L = W.carrosCerca ? W.carrosCerca(c.x, c.y, 24) : []; for (const u of TRA.sueltos) if (Math.hypot(u.x - c.x, u.y - c.y) < 24) L.push({ x: u.x, y: u.y, z: u.z, fx: Math.sin(u.h), fy: Math.cos(u.h), largo: u.L, ancho: u.W }); if (TRA.mio && Math.abs(TRA.mio.v) < .4 && TRA.mio.parado > 3) { const u = TRA.mio; L.push({ x: u.x, y: u.y, z: u.z, fx: Math.sin(u.h), fy: Math.cos(u.h), largo: u.L, ancho: u.W }); }
@@ -137,7 +151,7 @@ function maneja(c, dt, cam) {
   /* curvas y cruces: cuánto gira la ruta más adelante */
   let dl = c.e.L - c.s, u = c; punto(c.e, c.d, c.e.L, 0, qa);
   for (let k = 0; k < c.ruta.length && dl < max; k++) { const r = c.ruta[k], N = finDe(u.e, u.d); punto(u.e, u.d, u.e.L, 0, qa); punto(r.e, r.d, 0, 0, qb); const g = Math.abs(angDiff(Math.atan2(qb.tx, qb.ty), Math.atan2(qa.tx, qa.ty))), vt = g > 1.1 ? 3.4 : g > .6 ? 4.6 : g > .28 ? 7 : 99; vm = Math.min(vm, Math.sqrt(vt * vt + 2 * 2.2 * Math.max(0, dl - 3)));
-    if (N.L.length > 2) { const raya = dl - N.hw - 1.6 - Ld, luz = raya > -1.5 && raya < hasta + 6 ? semaforo(N, Math.atan2(qa.tx, qa.ty)) : null;
+    if (N.L.length > 2) { const raya = dl - N.hw - 1.6 - Ld, luz = raya > -1.5 && raya < hasta + 6 ? semaforo(N, Math.atan2(qa.tx, qa.ty), c) : null;
       if (luz === 'rojo' || (luz === 'ambar' && raya > c.v * c.v / (2 * FRENO))) { vm = Math.min(vm, Math.sqrt(2 * FRENO * Math.max(0, raya))); c.luz = .3; if (c.nudo === N && raya > .5) { if (N.pasa === c) N.pasa = null; c.nudo = null; } break; }   /* un cruce: pasa uno a la vez; los demás esperan antes de la bocacalle */
       if (c.nudo !== N && raya < hasta) { const p = N.pasa; if (!p || (p !== c && (TRA.autos.indexOf(p) < 0 || (p.e === u.e && p.d === u.d) || p.quieto > 5)) || p === c) { if (raya > -2 || !p) { if (!c.nudo || k === 0) { if (c.nudo && c.nudo !== N && c.nudo.pasa === c) c.nudo.pasa = null; N.pasa = c; c.nudo = N; } } } if (c.nudo !== N && raya > -3) vm = Math.min(vm, Math.sqrt(2 * FRENO * Math.max(0, raya))); } }
     dl += r.e.L; u = r; }
@@ -160,13 +174,14 @@ function maneja(c, dt, cam) {
   const la = 3.4 + c.v * .42, t = ruta(c, c.s + la, c.o, qa), al = angDiff(Math.atan2(t.x - c.x, t.y - c.y), c.h), dist = Math.max(2.5, Math.hypot(t.x - c.x, t.y - c.y)), kap = clamp(2 * Math.sin(clamp(al, -1.5, 1.5)) / dist, -.25, .25);
   c.h += c.v * kap * dt; c.x += Math.sin(c.h) * c.v * dt + c.gx * dt; c.y += Math.cos(c.h) * c.v * dt + c.gy * dt; const am = Math.exp(-dt * 1.8); c.gx *= am; c.gy *= am;
   const p = ruta(c, c.s, c.o, qa); c.s = Math.max(0, c.s + clamp((c.x - p.x) * p.tx + (c.y - p.y) * p.ty, -.4, c.v * dt * 2.2 + .4)); if (Math.hypot(c.x - p.x, c.y - p.y) > 14) c.quieto = 99;
+  if (c.moto) { c.giro += (clamp(kap * 1.5, -.5, .5) - c.giro) * (1 - Math.exp(-dt * 6)); c.lado += (clamp(Math.atan(c.v * c.v * kap / 9.8), -.5, .5) - c.lado) * (1 - Math.exp(-dt * 4)); }
   asienta(c, dt, cam);
 }
 /* cota y cabeceo: de cerca, midiendo bajo cada eje; de lejos, la de la arista */
 function asienta(c, dt, cam) {
   const hx = Math.sin(c.h), hy = Math.cos(c.h), b = c.L * .3, dc = Math.hypot(c.x - cam.x, c.y - cam.y); let za, zb; const p = ruta(c, c.s, 0, qa), i = p.i, zc = p.z;
   for (let k = 0; k < 3; k++) mide(c.e, clamp(i + c.d * k, 0, c.e.n - 1)); if (c.ruta[0] && c.e.L - c.s < 12) { const r = muestrea(c.ruta[0].e); for (let k = 0; k < 3; k++) mide(r, c.ruta[0].d > 0 ? Math.min(k, r.n - 1) : Math.max(0, r.n - 1 - k)); }
-  if (dc < 75) { za = pisoEn(c.x + hx * b, c.y + hy * b, zc, 1); zb = pisoEn(c.x - hx * b, c.y - hy * b, zc, 1); if (za !== null && Math.abs(za - zc) > 1.3) za = null; if (zb !== null && Math.abs(zb - zc) > 1.3) zb = null; if (dc < 40 && za !== null) { const r = pisoEn(c.x + hy * c.W * .4, c.y - hx * c.W * .4, zc, 1), l = pisoEn(c.x - hy * c.W * .4, c.y + hx * c.W * .4, zc, 1); if (r !== null && l !== null && Math.abs(r - l) < .6) c.lado += (Math.atan2(l - r, c.W * .8) - c.lado) * (1 - Math.exp(-dt * 7)); } }
+  if (dc < 75) { za = pisoEn(c.x + hx * b, c.y + hy * b, zc, 1); zb = pisoEn(c.x - hx * b, c.y - hy * b, zc, 1); if (za !== null && Math.abs(za - zc) > 1.3) za = null; if (zb !== null && Math.abs(zb - zc) > 1.3) zb = null; if (dc < 40 && za !== null && !c.moto) { const r = pisoEn(c.x + hy * c.W * .4, c.y - hx * c.W * .4, zc, 1), l = pisoEn(c.x - hy * c.W * .4, c.y + hx * c.W * .4, zc, 1); if (r !== null && l !== null && Math.abs(r - l) < .6) c.lado += (Math.atan2(l - r, c.W * .8) - c.lado) * (1 - Math.exp(-dt * 7)); } }
   if (za == null) za = ruta(c, c.s + b, 0, qa).z; if (zb == null) zb = c.s > b ? ruta(c, c.s - b, 0, qa).z : zc; const z = (za + zb) / 2, pe = Math.atan2(za - zb, 2 * b), k = c.nace ? 1 - Math.exp(-dt * 10) : 1; c.nace = 1; c.z += (z - c.z) * k; c.pend += (clamp(pe, -.3, .3) - c.pend) * k; coloca(c);
 }
 const qY = new THREE.Quaternion(), qP = new THREE.Quaternion(), qR = new THREE.Quaternion(), eX = new THREE.Vector3(1, 0, 0), eY = new THREE.Vector3(0, 1, 0), eZ = new THREE.Vector3(0, 0, 1), vP = new THREE.Vector3(), v1 = new THREE.Vector3(1, 1, 1);
@@ -174,16 +189,19 @@ const qY = new THREE.Quaternion(), qP = new THREE.Quaternion(), qR = new THREE.Q
 export function coloca(c) { qY.setFromAxisAngle(eY, Math.PI / 2 - c.h); qP.setFromAxisAngle(eZ, c.pend || 0); qR.setFromAxisAngle(eX, c.lado || 0); c.m.compose(vP.set(c.x, c.z, -c.y), qY.multiply(qP).multiply(qR), v1); }
 
 /* ───────── cada cuadro ───────── */
-let tp = 0;
+let tp = 0; const LM = [];
 export function pasoTrafico(dt, x, y, cam) {
   if (!TRA.on || dt <= 0) return; if (!hecha) red(); if (!luces) haceLuces(); tp -= dt; if (tp <= 0) { tp = .25; pobla(x, y, cam); }
-  estorbos(x, y); for (const c of TRA.autos) maneja(c, dt, cam); alumbra(cam);
+  estorbos(x, y); for (const c of TRA.autos) maneja(c, dt, cam); LM.push(...TRA.autos); alumbra(cam); TRA.sueltos.forEach(s => LM.push(s)); updateMotos(G.camera, LM, TRA.mio); LM.length = 0;
 }
 /* los de cerca, con la misma forma que W.carrosCerca y además `c`, el carro */
 export function autosCerca(x, y, r) { const L = [], f = c => { if (Math.hypot(c.x - x, c.y - y) < r) L.push({ c, x: c.x, y: c.y, z: c.z, fx: Math.sin(c.h), fy: Math.cos(c.h), largo: c.L, ancho: c.W, alto: c.H }); }; TRA.autos.forEach(f); TRA.sueltos.forEach(f); return L; }
 /* un golpe: velocidad que se le suma, en m/s */
-export function golpea(c, vx, vy) { if (c.e) { c.gx += vx; c.gy += vy; c.golpe = 2.5; c.v *= .3; } else { c.gx = (c.gx || 0) + vx; c.gy = (c.gy || 0) + vy; } }
-vivo(pon => { for (const c of TRA.autos) pon(c.m, c.k, c.col, c.taxi, c.pla); for (const c of TRA.sueltos) pon(c.m, c.k, c.col, c.taxi, c.pla); if (TRA.mio) pon(TRA.mio.m, TRA.mio.k, TRA.mio.col, TRA.mio.taxi, TRA.mio.pla); });
+export function golpea(c, vx, vy) {
+  /* a la moto que le pegan fuerte se le cae el motorista */
+  if (c.e && c.moto && Math.hypot(vx, vy) > 2.2) { quitaAuto(c); c.e = null; c.gx = vx; c.gy = vy; c.lado = 1.2; c.cae = 1; TRA.sueltos.push(c); if (TRA.cae) TRA.cae(c); return; }
+  if (c.e) { c.gx += vx; c.gy += vy; c.golpe = 2.5; c.v *= .3; } else { c.gx = (c.gx || 0) + vx; c.gy = (c.gy || 0) + vy; } }
+vivo(pon => { for (const c of TRA.autos) if (!c.moto) pon(c.m, c.k, c.col, c.taxi, c.pla); for (const c of TRA.sueltos) if (!c.moto) pon(c.m, c.k, c.col, c.taxi, c.pla); if (TRA.mio && !TRA.mio.moto) pon(TRA.mio.m, TRA.mio.k, TRA.mio.col, TRA.mio.taxi, TRA.mio.pla); });
 
 /* de noche: faros y pilotos de los que van en marcha, y el haz sobre la calzada del que conduce la persona */
 let luces = null; const NL = CUPO + 2;
@@ -195,7 +213,7 @@ function haceLuces() {
 const mh = new THREE.Matrix4();
 function alumbra() {
   const n = G.night, on = n > .05; luces.visible = on; luces.haz.visible = on && !!TRA.mio; if (!on) return; const P = luces.geometry.attributes.position.array, C = luces.geometry.attributes.color.array; let k = 0;
-  const uno = c => { if (k >= NL * 4) return; const E = c.m.elements, l = c.L / 2 + .06, w = c.W * .36, r = .35 + .65 * (c.freno || 0); for (const [a, b, h, R, V, B] of [...(c.capo ? [] : [[l, w, .68, 1, .93, .78], [l, -w, .68, 1, .93, .78]]), [-l, w, .86, r, .05, .03], [-l, -w, .86, r, .05, .03]]) { P[k * 3] = E[0] * a + E[4] * h + E[8] * b + E[12]; P[k * 3 + 1] = E[1] * a + E[5] * h + E[9] * b + E[13]; P[k * 3 + 2] = E[2] * a + E[6] * h + E[10] * b + E[14]; C[k * 3] = R; C[k * 3 + 1] = V; C[k * 3 + 2] = B; k++; } };
+  const uno = c => { if (k >= NL * 4) return; const E = c.m.elements, l = c.L / 2 + .06, w = c.moto ? .03 : c.W * .36, hf = c.moto ? .88 : .68, ht = c.moto ? .8 : .86, r = .35 + .65 * (c.freno || 0); for (const [a, b, h, R, V, B] of [...(c.capo ? [] : [[c.moto ? .56 : l, w, hf, 1, .93, .78], [c.moto ? .56 : l, -w, hf, 1, .93, .78]]), [c.moto ? -.88 : -l, w, ht, r, .05, .03], [c.moto ? -.88 : -l, -w, ht, r, .05, .03]]) { P[k * 3] = E[0] * a + E[4] * h + E[8] * b + E[12]; P[k * 3 + 1] = E[1] * a + E[5] * h + E[9] * b + E[13]; P[k * 3 + 2] = E[2] * a + E[6] * h + E[10] * b + E[14]; C[k * 3] = R; C[k * 3 + 1] = V; C[k * 3 + 2] = B; k++; } };
   if (TRA.mio) uno(TRA.mio); for (const c of TRA.autos) uno(c); luces.geometry.setDrawRange(0, k); luces.geometry.attributes.position.needsUpdate = luces.geometry.attributes.color.needsUpdate = true; luces.material.opacity = Math.min(1, n * 1.05);
   if (TRA.mio) { mh.makeScale(19, 1, 9); mh.elements[12] = TRA.mio.L / 2 + 7.5; mh.elements[13] = .16; luces.haz.matrix.multiplyMatrices(TRA.mio.m, mh); luces.haz.material.opacity = n * .32; }
 }

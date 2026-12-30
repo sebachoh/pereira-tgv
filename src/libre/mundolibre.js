@@ -207,9 +207,9 @@ function marca() {
 
 /* ───────── lo que se ve en pantalla: aviso de acción, sitio, ayuda, radar y mandos táctiles ───────── */
 let el = {}, ultimo = '', ut = '';
-const TECLAS = [['W A S D', 'caminar'], ['Mayús', 'correr'], ['Espacio', 'saltar'], ['Ratón', 'mirar'], ['E', 'subir o robar carro'], ['C', 'cámara'], ['V', 'salir']], TCARRO = [['W', 'acelerar'], ['S', 'frenar y reversa'], ['A D', 'girar'], ['Espacio', 'freno de mano'], ['B', 'pito'], ['C', 'cámara'], ['R', 'volver a la calle'], ['E', 'bajarte del carro']];
+const TECLAS = [['W A S D', 'caminar'], ['Mayús', 'correr'], ['Espacio', 'saltar'], ['Ratón', 'mirar'], ['E', 'subir o robar carro o moto'], ['C', 'cámara'], ['V', 'salir']], TCARRO = [['W', 'acelerar'], ['S', 'frenar y reversa'], ['A D', 'girar'], ['Espacio', 'freno de mano'], ['B', 'pito'], ['C', 'cámara'], ['R', 'volver a la calle'], ['E', 'bajarte del carro']];
 /* la ayuda y los botones táctiles dicen lo que hacen a pie o al volante */
-function rotulos(carro, t = 0) { $('#yoAyuda').innerHTML = (carro ? TCARRO : TECLAS).map(([k, x]) => '<span>' + k.split(' ').map(q => '<kbd>' + q + '</kbd>').join('') + ' ' + x + '</span>').join(''); $('#yoBot [data-k=Space]').textContent = carro ? 'Freno' : 'Saltar'; $('#yoBot [data-k=KeyT]').textContent = carro ? 'Pito' : '×4'; if (t) { ayudaT = t; $('#yoAyuda').classList.add('on'); } else if (!carro && ayudaT > 0) ayudaT = .01; }
+function rotulos(carro, t = 0) { $('#yoAyuda').innerHTML = (carro === 'moto' ? TCARRO.map(q => [q[0], q[0] === 'Espacio' ? 'freno a fondo' : q[1] === 'bajarte del carro' ? 'bajarte de la moto' : q[1]]) : carro ? TCARRO : TECLAS).map(([k, x]) => '<span>' + k.split(' ').map(q => '<kbd>' + q + '</kbd>').join('') + ' ' + x + '</span>').join(''); $('#yoBot [data-k=Space]').textContent = carro ? 'Freno' : 'Saltar'; $('#yoBot [data-k=KeyT]').textContent = carro ? 'Pito' : '×4'; if (t) { ayudaT = t; $('#yoAyuda').classList.add('on'); } else if (!carro && ayudaT > 0) ayudaT = .01; }
 function interfaz() {
   const d = document.createElement('div'); d.id = 'yo'; d.innerHTML = '<div id="yoFundido"></div><div id="yoSitio"><b></b><span></span></div><button type="button" id="yoAcc" hidden><kbd>E</kbd><span><b></b><small></small></span></button><div id="yoInfo" hidden></div>'
     + '<div id="yoAyuda" class="glass"></div>'

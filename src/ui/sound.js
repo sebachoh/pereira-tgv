@@ -16,10 +16,10 @@ export const Snd = {
   /* una pisada: un golpe corto de ruido grave, más fuerte cuanto más deprisa se va */
   paso(v) { if (!on || !ac) return; const t = ac.currentTime, n = ac.sampleRate * .07 | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 6); const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 700 + Math.random() * 500; g.gain.value = Math.min(.5, .12 + v * .05); s.connect(f); f.connect(g); g.connect(master); s.start(t); },
   /* carros: el motor del que se maneja (v en m/s, gas 0–1), el pito, la puerta y los golpes */
-  motor(v, gas, en) {
+  motor(v, gas, en, f = 1) {
     if (!ac || (!mot && (!on || !en))) return; const t = ac.currentTime;
     if (!mot) { const f = ac.createBiquadFilter(), g = ac.createGain(), a = ac.createOscillator(), b = ac.createOscillator(); a.type = 'sawtooth'; b.type = 'square'; f.type = 'lowpass'; g.gain.value = 0; a.connect(f); b.connect(f); f.connect(g); g.connect(master); a.start(); b.start(); mot = { a, b, f, g }; }
-    const c = v < 4 ? 0 : v < 9 ? 1 : v < 16 ? 2 : v < 24 ? 3 : 4, r = en ? 26 + (v - [0, 2.4, 6, 11, 17][c]) * [15, 9, 6.4, 5, 4.2][c] + gas * 9 : 24; mot.a.frequency.setTargetAtTime(r * 2, t, .07); mot.b.frequency.setTargetAtTime(r, t, .07); mot.f.frequency.setTargetAtTime(260 + r * 5 + gas * 700, t, .08); mot.g.gain.setTargetAtTime(en ? .05 + gas * .08 : 0, t, .1);
+    const c = v < 4 ? 0 : v < 9 ? 1 : v < 16 ? 2 : v < 24 ? 3 : 4, r = en ? f * 26 + f * (v - [0, 2.4, 6, 11, 17][c]) * [15, 9, 6.4, 5, 4.2][c] + gas * 9 : 24; mot.a.frequency.setTargetAtTime(r * 2, t, .07); mot.b.frequency.setTargetAtTime(r, t, .07); mot.f.frequency.setTargetAtTime(260 + r * 5 + gas * 700, t, .08); mot.g.gain.setTargetAtTime(en ? (.05 + gas * .08) / Math.sqrt(f) : 0, t, .1);
   },
   pito(vol, k = 0) { if (!on || !ac || vol < .03) return; const t = ac.currentTime, g = ac.createGain(), f0 = 380 + (k * 37 % 5) * 28; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.16 * vol, t + .02); g.gain.setValueAtTime(.16 * vol, t + .3); g.gain.linearRampToValueAtTime(.0001, t + .36); g.connect(master); for (const f of [f0, f0 * 1.26]) { const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + .4); } },
   puerta() { ruido(.12, 420, .5); },
