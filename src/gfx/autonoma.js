@@ -11,7 +11,7 @@
    Aproximado: el dibujo del escudo (en las fotos no se lee), las fachadas que no dan a la calle, el uso de cada pabellón y el arbolado del
    interior. Ningún edificio se recorre por dentro. */
 import * as THREE from 'three';
-import { clamp, lerp } from '../util.js';
+import { lerp } from '../util.js';
 import { W } from '../world.js';
 import { G } from './scene.js';
 import { TRK } from './trackgfx.js';
@@ -21,6 +21,7 @@ import { Obra, dentro, dlinea, bbox, rnd, suelo, corrido, caja as rect, areaP } 
 import { kit } from './plazasol.js';
 import { arbol } from './arboles.js';
 import { poner } from './carros.js';
+import { ACCESO } from './unilibreplan.js';
 
 export const AUT = { ready: false, listo: false, group: null, tri: 0, carros: 0, pad: null };
 
@@ -34,10 +35,9 @@ const LU = 43.6, LV = 16.5;
 
 /* el lote (antihorario) y lo que se allana */
 const LOTE = [[-4611, 2643.5], [-4600.5, 2650.5], [-4583.5, 2674], [-4571.5, 2692], [-4569.5, 2700], [-4577, 2712], [-4575, 2738], [-4577, 2751], [-4590, 2763], [-4633, 2790], [-4650, 2788], [-4671, 2784], [-4688, 2768], [-4702, 2746], [-4714, 2722], [-4700, 2707.5], [-4662, 2681], [-4634, 2661.5]];
-const BB = bbox(LOTE, 16), sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-const top = (x, y, z) => { if (x < BB[0] || x > BB[2] || y < BB[1] || y > BB[3]) return z; if (dentro(x, y, LOTE)) return Z0; const d = dlinea(x, y, LOTE, true); return d > 15 ? z : lerp(Z0, z, sm(d / 15)); };
-/* la malla que se dibuja se queda un poco por debajo del lote: lo pisan los pavimentos de este módulo */
-const cut = (x, y, z) => { const t = top(x, y, z), d = dentro(x, y, LOTE) ? 0 : dlinea(x, y, LOTE, true); return d > 15 ? t : t - .35 * (1 - sm(d / 12)); };
+const BB = bbox(LOTE, 16);
+/* el suelo de alrededor es el de unilibre.js, que deja el lote 0,4 m por debajo de estos pisos */
+const top = (x, y, z) => (x > BB[0] && x < BB[2] && y > BB[1] && y < BB[3] && dentro(x, y, LOTE) ? Z0 : z), cut = (x, y, z) => z;
 export function padAutonoma() { AUT.pad = { x0: BB[0], y0: BB[1], x1: BB[2], y1: BB[3], calles: true, top, cut }; (W.pads = W.pads || []).push(AUT.pad); }
 export const enAutonoma = (x, y, m) => x > BB[0] && x < BB[2] && y > BB[1] && y < BB[3] && (dentro(x, y, LOTE) || (m > 0 && dlinea(x, y, LOTE, true) < m));
 
@@ -194,7 +194,7 @@ export function buildAutonoma() {
   { /* filas del parqueadero, a lo largo de EU: centro del arranque, largo y si es doble */
     for (const [x, y, l, dob] of [[-4646.6, 2764.8, 17, 0], [-4637.8, 2757.6, 18, 1], [-4625.4, 2751.6, 19, 1], [-4612.6, 2744.2, 19, 1], [-4599.6, 2737.2, 18, 1], [-4590, 2727.6, 13, 0]]) for (const s of dob ? [-1, 1] : [0]) for (let i = 0; i * 2.55 < l; i++) { const p = [x + EU[0] * (i * 2.55 + 1.3) + EV[0] * s * 2.55, y + EU[1] * (i * 2.55 + 1.3) + EV[1] * s * 2.55], q = [p[0] - EU[0] * 1.27, p[1] - EU[1] * 1.27]; O.cinta([[q[0] - EV[0] * 2.3, q[1] - EV[1] * 2.3], [q[0] + EV[0] * 2.3, q[1] + EV[1] * 2.3]], .05, .1, mPin, 4); if (!dentro(p[0], p[1], PARQ) || R() < .16) continue; const d = s || (R() < .5 ? 1 : -1); poner(p, [EV[0] * -d, EV[1] * -d], Z0 + .08); AUT.carros++; }
     /* carros parados en la calle 98 */
-    for (const t of [.14, .3, .47, .62, .78]) { const p = mix([-4594, 2651], [-4569, 2687], t); poner(p, R() < .7 ? EU : [-EU[0], -EU[1]]); AUT.carros++; } }
+    for (const t of [.12, .27, .42, .57, .7]) { const q = mix(ACCESO[6], ACCESO[4], t), p = [q[0] - 2.6 * .87, q[1] + 2.6 * .49]; poner(p, [R() < .7 ? 1 : -1, 0].map((k, i, o) => o[0] * (i ? .87 : .49))); AUT.carros++; } }
   for (const [x, y] of [[-4591, 2702], [-4596.6, 2703.4], [-4588, 2696.6]]) { box(O.parts, [x, y], Z0 + .08, 2.2, .5, .44, EV, mCon); }
   for (const p of [[-4584, 2708], [-4600, 2714.8], [-4606, 2698.8], [-4650, 2694], [-4660, 2714]]) { O.farola(p, 4.2); LUCES.push([p[0], p[1], Z0, 8]); }
   for (const [p, d] of [[[-4631, 2784], [.3, -.95]], [[-4608, 2770.8], [-.5, -.86]], [[-4584, 2753.6], [-.7, -.7]], [[-4611, 2737.6], [.4, .9]]]) { K.luminaria(p, Z0, d, 7.5, 1.8, O.M.poste); LUCES.push([p[0] + d[0] * 2, p[1] + d[1] * 2, Z0, 12]); }
