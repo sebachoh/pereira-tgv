@@ -76,7 +76,7 @@ function rasante() {
 /* en el anexo del aeropuerto no hay explanadas del mapa: el suelo del anexo (matecana.js) toma la cota de la avenida y su malla baja bajo el pavimento */
 function despeja(lejos) {   /* calles del anexo que se cortan en el sardinel, y casas y monte que sobran */
   const antes = MAT.ajeno, cajas = VOLUMEN.filter(v => typeof v[0] !== 'string').map(v => [(v[0] + v[2]) / 2, (v[1] + v[3]) / 2, Math.hypot(v[2] - v[0], v[3] - v[1]) / 2 + 3]), sobra = (x, y) => FUERA.some(f => Math.hypot(f[0] - x, f[1] - y) < 5) || cajas.some(c => Math.hypot(c[0] - x, c[1] - y) < c[2]);
-  MAT.ajeno = (x, y, m) => (antes && antes(x, y, m)) || (!lejos(x, y) && (m === 6 ? en(x, y, 1) > 0 : m === undefined && (en(x, y, 7) > 0 || sobra(x, y))));
+  MAT.ajeno = (x, y, m) => (antes && antes(x, y, m)) || (!lejos(x, y) && (m === 6 ? (!ANEXO || (x > XW + 10 && (XE === 0 || x < XE - 10))) && en(x, y, 1) > 0 : m === undefined && (en(x, y, 7) > 0 || sobra(x, y))));
   const otro = ENT.omite; ENT.omite = (x, y) => (otro && otro(x, y)) || (!lejos(x, y) && sobra(x, y));
 }
 function sueloAnexo() {

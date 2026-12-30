@@ -19,7 +19,7 @@ export const MIS = [
   { id: 'tren', t: 'Montar en el tren', d: 'El TGV sale de la estación del Parque Olaya', sitio: () => { const m = API.anden(); return [m.x, m.y, m.h, m.z]; } },
   { id: 'partido', t: 'Ver un partido del Pereira', d: 'En el estadio Hernán Ramírez Villegas', sitio: () => [FUERA[0], FUERA[1], Math.PI / 2, FUERA[2]] },
   { id: 'tambo', t: 'Ir al mirador del Tambo', d: 'Tambo El Privilegio, en la vía a Santa Rosa', sitio: () => SIT.tambo && SIT.tambo.llega },
-  { id: 'cardal', t: 'Comer arepa del Cardal', d: 'Calle 86 n.º 38-227, en Cuba', sitio: () => SIT.cardal && SIT.cardal.llega },
+  { id: 'cardal', t: 'Comer arepa del Cardal', d: 'Calle 86 n.º 38a-227, en El Cardal', sitio: () => SIT.cardal && SIT.cardal.llega },
   { id: 'vitrinas', t: 'Ir a vitrinear al centro', d: 'Mira ' + NV + ' vitrinas de la calle 19', sitio: () => { const v = VIT.find(q => !vistas.has(q[0])) || VIT[0]; return [v[1] - Math.sin(v[3]) * .4, v[2] - 5, 0]; } },
   { id: 'lucerna', t: 'Ir a comer en La Lucerna', d: 'Calle 19 n.º 6-43, en el centro', sitio: () => W.sitioLucerna && W.sitioLucerna.llega },
 ];
