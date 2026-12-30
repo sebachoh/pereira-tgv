@@ -22,19 +22,19 @@ const HW = 3.35, ANDEN = 5.8, S0 = 2.2, S1 = 764.2, FIN = 1031, C19B = 519.5, OE
 const sst = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 /* ───────── el relieve ─────────
-   Entre las calles 21 y 19 el relieve de 30 m sube de 1.401 a 1.415 m y vuelve a bajar: es la altura de los edificios, no del suelo. El IGAC da unos
-   1.400 m en la calle 20. Aquí se recorta a una rampa seguida que llega a la cota que ya tienen el pórtico del Diario del Otún y la calle 19
-   (medida por ese módulo sobre el mismo relieve): la calle queda sin la loma, aunque entre 3 y 8 m más alta que en la realidad. */
-const TOPE = [[2700, 1401.4], [2716, 1401.9], [2848, 1409.2], [2862, 1409.6]];
+   Entre las calles 21 y 19 el relieve de 30 m sube de 1.401 a 1.415 m y vuelve a bajar: es la altura de los edificios, no del suelo. En la calle
+   (Street View) y en el IGAC la carrera sube seguido de la calle 20 (unos 1.401 m) a la 19. Aquí el suelo se recorta a esa rampa, que en la calle 19
+   empalma con la cota que ya tiene el cruce; hacia la carrera 9 el tope sube con la pendiente de las calles 19 y 20 hasta dar con el relieve. */
+const TOPE = [[2690, 1401.2], [2716, 1400.9], [2803, 1400.8], [2845, 1402.4], [2868.5, 1404], [2893, 1405.3], [2900, 1405.6]];
 const tope = x => { let k = 1; while (k < TOPE.length - 1 && TOPE[k][0] < x) k++; const a = TOPE[k - 1], b = TOPE[k]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); };
 const ejeY = x => { let k = 1; while (k < EJE.length - 1 && EJE[k][0] < x) k++; const a = EJE[k - 1], b = EJE[k]; return lerp(a[1], b[1], (x - a[0]) / (b[0] - a[0])); };
 export function padCarrera10() {
-  const X0 = 2690, X1 = 2866, obra = (x, y, z) => { if (x <= X0 || x >= X1) return z; const o = y - ejeY(x), d = z - tope(x); if (d <= 0) return z;
-    const lado = o > 0 ? 1 - sst((o - 10) / 34) : 1 - sst((-o - 14) / 34), largo = sst((x - X0) / 14) * sst((X1 - x) / 10); return z - d * lado * largo; };
+  const X0 = 2690, X1 = 2898, obra = (x, y, z) => { if (x <= X0 || x >= X1) return z; const o = y - ejeY(x), d = z - tope(x) - .17 * Math.max(0, o - 18); if (d <= 0) return z;
+    const lado = o > 0 ? 1 - sst((o - 66) / 30) : 1 - sst((-o - 66) / 24), largo = sst((x - X0) / 14) * sst((X1 - x) / 10); return z - d * lado * largo; };
   /* se calcula en los nudos de la malla de 6 m y se reparte con sus mismos dos triángulos: el suelo que se pisa es el que se dibuja */
   const M = new Map(), nudo = (i, j) => { const k = i * 16384 + j; let v = M.get(k); if (v === undefined) { const z = gzRaw(i * 6, j * 6); v = obra(i * 6, j * 6, z) - z; M.set(k, v); } return v; };
   const top = (x, y, z) => { const i = Math.floor(x / 6), j = Math.floor(y / 6), u = x / 6 - i, v = y / 6 - j, a = nudo(i, j), d = nudo(i + 1, j + 1); if (u >= v) { const b = nudo(i + 1, j); return z + a + (b - a) * u + (d - b) * v; } const e = nudo(i, j + 1); return z + a + (d - e) * u + (e - a) * v; };
-  (W.pads = W.pads || []).push({ x0: X0 - 6, y0: 3235, x1: X1 + 6, y1: 3355, top, cut: top, calles: true });
+  (W.pads = W.pads || []).push({ x0: X0 - 6, y0: 3180, x1: X1 + 6, y1: 3406, top, cut: top, calles: true });
 }
 
 /* el eje, y las vías del mapa que lo siguen */
