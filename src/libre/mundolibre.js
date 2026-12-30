@@ -201,7 +201,7 @@ export function giraYo(dx, dy) { const C = YO.cam; C.yaw += dx * .0027; C.pitch 
 
 /* ───────── teclas ───────── devuelve true si la tecla era suya */
 export function teclaYo(c) {
-  if (c === 'KeyN' || c === 'KeyM' || c === 'KeyH' || c === 'KeyF') return false;
+  if (c === 'KeyM' || c === 'KeyH' || c === 'KeyF') return false;
   if (c === 'KeyV') { D.sale(); return true; } if (fundido) return true;
   if (YO.modo === 'carro' && c !== 'KeyL') { teclaCarro(c); return true; }
   if (YO.otro && YO.otro.tecla(c)) return true;
