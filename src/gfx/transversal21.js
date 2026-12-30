@@ -89,7 +89,7 @@ let BOCAS = { 1: [], [-1]: [] };
 const boca = (y, g) => BOCAS[g].find(b => y > b[0] && y < b[1]);
 
 /* ───────── suma edificios al mapa: el detalle de cerca y el volumen de lejos los pone el juego, como a los demás ───────── */
-function sumar(L) {
+export function sumar(L) {
   const n0 = W.nb, n = n0 + L.length, m0 = W.bOff[n0], tot = m0 + L.reduce((a, q) => a + q.P.length, 0);
   const crece = (A, k) => { const N = new A.constructor(k); N.set(A); return N; };
   for (const k of ['bN', 'bKind', 'bSeed', 'bH', 'bCx', 'bCy', 'bZ0', 'bZ1', 'bR', 'bAttr', 'bRect', 'bRoofT', 'bHide', 'bAna', 'bFront', 'bParty', 'bFcls'].concat(W.bReal && W.bReal.length === n0 ? ['bReal'] : [])) W[k] = crece(W[k], n);
