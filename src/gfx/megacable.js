@@ -9,11 +9,12 @@ import { TRK } from './trackgfx.js';
 import { MEGA } from './megadata.js';
 import { Geo, tex, findBld } from './landmarks.js';
 import { mergeStatic } from './merge.js';
-import { cabinaLejos, cabinaCerca } from './megacabina.js';
+import { cabinaLejos, cabinaCerca, xh, zh, YM } from './megacabina.js';
+import { AVES, mallaAves } from './megaaves.js';
 import { pilona } from './megapilona.js';
 import { estacionOlaya, LOSA, ALZA, EJE_A, uv } from './estacionolaya.js';
 
-export const CABLE = { cabins: null, n: 0, len: 0, SX: null, SY: null, SZ: null, step: 8, gauge: 2.9, speed: 5, gap: 112, lento: .9, est: [], TX: null, tot: 0, dt: .5, M: 0, fina: null, vidrio: null };
+export const CABLE = { cabins: null, n: 0, len: 0, SX: null, SY: null, SZ: null, step: 8, gauge: 2.9, speed: 5, gap: 112, lento: .9, est: [], TX: null, tot: 0, dt: .5, M: 0, fina: null, vidrio: null, aves: null };
 const HC = 9.4;   /* altura del cable en las estaciones: deja el piso de la cabina a ras del andén */
 /* Olaya Herrera va más alta que las otras y tiene su propio modelo (gfx/estacionolaya.js) */
 const esOlaya = s => /Olaya/.test(s.n), alza = s => (esOlaya(s) ? ALZA : 0), losa = s => (esOlaya(s) ? LOSA : s.P), ST0 = MEGA.stations[0].k;
@@ -88,7 +89,7 @@ export function buildMegacable() {
   /* cabinas */
   const N = Math.floor(CABLE.tot / (CABLE.gap / CABLE.speed)), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .25, envMapIntensity: .8 }), im = CABLE.cabins = new THREE.InstancedMesh(cabinaLejos(), mat, N); im.frustumCulled = false; im.castShadow = true; g.add(im);
   /* las que quedan cerca de la cámara se cambian por otras acristaladas de verdad, con sus bancas, para verse por dentro */
-  { const [a, b] = cabinaCerca(), fi = CABLE.fina = new THREE.InstancedMesh(a, mat, NF), vi = CABLE.vidrio = new THREE.InstancedMesh(b, new THREE.MeshStandardMaterial({ color: 0x4a5a61, roughness: .05, metalness: .5, transparent: true, opacity: .38, side: THREE.DoubleSide, depthWrite: false }), NF); for (const m of [fi, vi]) { m.frustumCulled = false; m.count = 0; g.add(m); } fi.castShadow = fi.receiveShadow = true; vi.renderOrder = 5; }
+  { const [a, b] = cabinaCerca(), fi = CABLE.fina = new THREE.InstancedMesh(a, mat, NF), vi = CABLE.vidrio = new THREE.InstancedMesh(b, new THREE.MeshStandardMaterial({ color: 0x4a5a61, roughness: .05, metalness: .5, transparent: true, opacity: .38, side: THREE.DoubleSide, depthWrite: false }), NF); for (const m of [fi, vi]) { m.frustumCulled = false; m.count = 0; g.add(m); } fi.castShadow = fi.receiveShadow = true; vi.renderOrder = 5; CABLE.aves = mallaAves(NF, xh, zh, YM); g.add(CABLE.aves.im); TRK.nightMats = (TRK.nightMats || []).concat([CABLE.aves.im.material]); }
   G.scene.add(g); updateMegacable(0);
 }
 
@@ -126,6 +127,8 @@ export function cabinaEn(c, t, o) {
   const { TX, M, tot, dt, cabins } = CABLE, u = (((c * tot / cabins.count + t) % tot) + tot) % tot / dt, i = Math.min(M - 1, u | 0), j = (i + 1) % M, f = u - i, a = i * 5, b = j * 5;
   o.x = lerp(TX[a], TX[b], f); o.y = lerp(TX[a + 1], TX[b + 1], f); o.z = lerp(TX[a + 2], TX[b + 2], f); o.yaw = TX[a + 3] + angDiff(TX[b + 3], TX[a + 3]) * f; o.st = TX[a + 4]; o.i = i; return o;
 }
+/* el ave que lleva pintada la cabina c */
+export const aveDe = c => AVES[c % AVES.length];
 /* la siguiente estación después de la muestra i del recorrido, y los segundos que faltan */
 export function siguienteEst(i, st) { const { TX, M, dt } = CABLE; let fuera = st < 0; for (let q = 1; q < M; q++) { const s = TX[((i + q) % M) * 5 + 4]; if (s < 0) fuera = true; else if (fuera || s !== st) return { st: s, t: q * dt }; } return { st: 0, t: 0 }; }
 
@@ -186,7 +189,7 @@ export function updateMegacable(time) {
   const im = CABLE.cabins; if (!im) return; const N = im.count, cp = G.camera.position; let nf = 0; CABLE.t = time;
   for (let c = 0; c < N; c++) {
     cabinaEn(c, time, oc); q4.setFromAxisAngle(ax, oc.yaw); ps.set(oc.x, oc.z, -oc.y); mt.compose(ps, q4, one);
-    if (nf < NF && ps.distanceToSquared(cp) < 130 * 130) { CABLE.fina.setMatrixAt(nf, mt); CABLE.vidrio.setMatrixAt(nf++, mt); im.setMatrixAt(c, nada); } else im.setMatrixAt(c, mt);
+    if (nf < NF && ps.distanceToSquared(cp) < 130 * 130) { CABLE.fina.setMatrixAt(nf, mt); CABLE.vidrio.setMatrixAt(nf, mt); CABLE.aves.im.setMatrixAt(nf, mt); CABLE.aves.num.array[nf] = c + 1; CABLE.aves.ave.array[nf++] = c % AVES.length; im.setMatrixAt(c, nada); } else im.setMatrixAt(c, mt);
   }
-  im.instanceMatrix.needsUpdate = true; CABLE.fina.count = CABLE.vidrio.count = nf; CABLE.fina.instanceMatrix.needsUpdate = CABLE.vidrio.instanceMatrix.needsUpdate = true;
+  im.instanceMatrix.needsUpdate = true; CABLE.fina.count = CABLE.vidrio.count = CABLE.aves.im.count = nf; CABLE.aves.im.instanceMatrix.needsUpdate = CABLE.aves.ave.needsUpdate = CABLE.aves.num.needsUpdate = true; CABLE.fina.instanceMatrix.needsUpdate = CABLE.vidrio.instanceMatrix.needsUpdate = true;
 }

@@ -10,7 +10,7 @@ import { G } from '../gfx/scene.js';
 import { NEAR } from '../gfx/near.js';
 import { EST } from '../gfx/estacion.js';
 import { INT } from '../gfx/interior.js';
-import { CABLE, cabinaEn, siguienteEst, enPlanta } from '../gfx/megacable.js';
+import { CABLE, cabinaEn, siguienteEst, enPlanta, aveDe } from '../gfx/megacable.js';
 import { short, whereAt } from '../ui/hud.js';
 import { Snd } from '../ui/sound.js';
 import { COL, preparaCol, recoge, piso, empuja, empujaCaja, techo, rayo, rayoCaja } from './colision.js';
@@ -129,7 +129,7 @@ function abordo(dt) {
    el ritmo elegido; si se vuelve a pulsar dentro de la estación, también esa parada pasa deprisa */
 const prisa = () => (YO.calma >= 0 ? 1 : YO.ritmo);
 function ponRitmo(n) { if (YO.modo !== 'cabina') return; YO.ritmo = n; YO.calma = -1; }
-function sube(c) { YO.ritmo = 1; YO.calma = -1; YO.parada = null; desde = { x: YO.x, y: YO.y, z: YO.zv, t: 0 }; YO.c = c; YO.modo = 'cabina'; YO.vx = YO.vy = YO.v = 0; YO.aire = false; YO.cam.n = 0; YO.cy = null; Snd.paso(2); }
+function sube(c) { YO.ritmo = 1; YO.calma = -1; YO.parada = null; desde = { x: YO.x, y: YO.y, z: YO.zv, t: 0 }; YO.c = c; YO.modo = 'cabina'; YO.vx = YO.vy = YO.v = 0; YO.aire = false; YO.cam.n = 0; YO.cy = null; Snd.paso(2); { const a = aveDe(c); D.flash('Cabina d' + (a.art === 'el' ? 'el ' : 'e la ') + a.n[0].toLowerCase() + a.n.slice(1)); } }
 function enCabina(dt) {
   prep = preparaCol(YO.x, YO.y, oc.st >= 0 ? 6 : 2); recoge(YO.x, YO.y); cabinaEn(YO.c, reloj(), oc); const tx = Math.cos(oc.yaw), ty = Math.sin(oc.yaw), h = Math.atan2(tx, ty);
   if (YO.cy != null) YO.cam.yaw += angDiff(h, YO.cy); YO.cy = h; YO.h = h; YO.lado = 0;   /* la cámara gira con la cabina */
@@ -143,7 +143,8 @@ const tiempo = t => (t >= 60 ? Math.floor(t / 60) + ' min ' : '') + Math.floor(t
 /* al bajar se busca, a los lados de la cabina, un sitio dentro del andén y lejos de las paredes y de las demás cabinas */
 function baja(e) {
   const tx = Math.cos(oc.yaw), ty = Math.sin(oc.yaw); let b = null, bp = -1e9;
-  for (const o of [2, 2.4, -2, -2.4]) for (const a of [0, 1.2, -1.2, 2.5, -2.5]) { const x = oc.x + tx * a - ty * o, y = oc.y + ty * a + tx * o; if (![[.7, 0], [-.7, 0], [0, .7], [0, -.7]].every(d => enPlanta(e.P, x + d[0], y + d[1]))) continue; let dc = 9; const u = {}; for (let q = 0; q < CABLE.cabins.count; q++) if (q !== YO.c) { cabinaEn(q, reloj(), u); dc = Math.min(dc, Math.hypot(u.x - x, u.y - y)); } const pu = Math.min(dc, 4) - Math.abs(a) * .3 - Math.hypot(x - e.arriba.x, y - e.arriba.y) * .06; if (pu > bp) { bp = pu; b = [x, y]; } }
+  /* las puertas quedan a la derecha de la marcha (o negativo); por el otro lado, el del ave, solo si ahí no hay andén */
+  for (const o of [-2, -2.4, 2, 2.4]) for (const a of [0, 1.2, -1.2, 2.5, -2.5]) { const x = oc.x + tx * a - ty * o, y = oc.y + ty * a + tx * o; if (![[.7, 0], [-.7, 0], [0, .7], [0, -.7]].every(d => enPlanta(e.P, x + d[0], y + d[1]))) continue; let dc = 9; const u = {}; for (let q = 0; q < CABLE.cabins.count; q++) if (q !== YO.c) { cabinaEn(q, reloj(), u); dc = Math.min(dc, Math.hypot(u.x - x, u.y - y)); } const pu = Math.min(dc, 4) - Math.abs(a) * .3 - Math.hypot(x - e.arriba.x, y - e.arriba.y) * .06 - (o > 0 ? 4 : 0); if (pu > bp) { bp = pu; b = [x, y]; } }
   if (!b) { D.flash('Aquí no hay andén: espera a que la cabina entre del todo'); return; }
   const q = { x: YO.x, y: YO.y, z: YO.zv, t: 0 }, h = Math.atan2(b[0] - oc.x, b[1] - oc.y); YO.modo = 'pie'; YO.cam.n = 0; pon(b[0], b[1], e.zp + .02, h); desde = q; Snd.paso(2);
 }

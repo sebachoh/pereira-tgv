@@ -1,6 +1,6 @@
 /* La cabina del Megacable: una Diamond de diez puestos, verde entera, vista de cerca en Street View (carrera 14, febrero de 2026).
-   De perfil es un hexágono: techo angosto, lo más ancho a media altura y otra vez angosta en el piso. Puerta de dos hojas a cada costado, con rejilla negra
-   arriba, vidrio ahumado y panel verde abajo; topes negros en la parte más ancha, parachoques metálico bajo la puerta y brazo curvo por fuera del cable.
+   De perfil es un hexágono: techo angosto, lo más ancho a media altura y otra vez angosta en el piso. Las puertas, de dos hojas, van solo
+   en el costado del andén (z positiva), con rejilla negra arriba, vidrio ahumado y panel verde abajo; el otro costado es un solo vidrio, el del ave (gfx/megaaves.js); topes negros en la parte más ancha, parachoques metálico bajo la puerta y brazo curvo por fuera del cable.
    Ejes: x, la marcha; y, arriba, con el cable en y = 0; z, hacia afuera de la línea. */
 import * as THREE from 'three';
 
@@ -20,8 +20,10 @@ export class Pz {
 }
 
 /* las tres secciones: techo, cintura y piso, con su medio largo y su medio ancho */
-const YT = -2.52, YM = -3.4, YP = -4.8, SEC = [[YT, .74, .82], [YM, 1.15, .97], [YP, .84, .86]];
-const mitad = (y, i) => { const [a, b] = y > YM ? [SEC[0], SEC[1]] : [SEC[1], SEC[2]], f = (y - a[0]) / (b[0] - a[0]); return a[i] + (b[i] - a[i]) * f; }, xh = y => mitad(y, 1), zh = y => mitad(y, 2);
+export const YM = -3.4;
+const YT = -2.52, YP = -4.8, SEC = [[YT, .74, .82], [YM, 1.15, .97], [YP, .84, .86]];
+const mitad = (y, i) => { const [a, b] = y > YM ? [SEC[0], SEC[1]] : [SEC[1], SEC[2]], f = (y - a[0]) / (b[0] - a[0]); return a[i] + (b[i] - a[i]) * f; };
+export const xh = y => mitad(y, 1), zh = y => mitad(y, 2);
 
 function arma(fina) {
   const O = new Pz(), V = fina ? new Pz() : O, cv = VI;
@@ -29,7 +31,10 @@ function arma(fina) {
   const banda = (Z, cara, lado, y0, y1, a, b, k, sal = 0, dos = false) => { const cortes = y0 < YM && y1 > YM ? [[y0, YM], [YM, y1]] : [[y0, y1]]; for (const [p, q] of cortes) { const pt = (t, y) => { const v = typeof t === 'function' ? t(y) : t; return cara === 'z' ? [v, y, lado * (zh(y) + sal)] : [lado * (xh(y) + sal), y, v]; }, A = pt(a, p), B = pt(b, p), C = pt(b, q), D = pt(a, q); if ((cara === 'z') === (lado > 0)) Z.quad(A, B, C, D, k, dos); else Z.quad(B, A, D, C, k, dos); } };
   const canto = y => xh(y) - .03, menos = y => -canto(y), fz = y => zh(y) - .03, mz = y => -fz(y);
   for (const s of [-1, 1]) {
+    /* costado del ave: un solo vidrio de marco a marco. De lejos no lleva el vinilo y se pinta de verde follaje */
+    if (s < 0) { banda(O, 'z', s, YP + .02, -4.62, menos, canto, VE, 0, true); banda(O, 'z', s, YT - .1, YT, menos, canto, VE, 0, true); banda(V, 'z', s, -4.62, YT - .1, menos, canto, [.07, .13, .045]); const w = s * (zh(YP) + .05); if (fina) O.tubo([[-.9, YP + .06, w - s * .1], [-.84, YP - .03, w], [.84, YP - .03, w], [.9, YP + .06, w - s * .1]], .017, GR, 5); }
     /* costado de la puerta */
+    if (s > 0) {
     banda(O, 'z', s, YP + .02, -4.3, menos, canto, VE, 0, true); banda(O, 'z', s, YT - .1, YT, menos, canto, VE, 0, true);
     for (const h of [-1, 1]) { const a = h < 0 ? menos : .5, b = h < 0 ? -.5 : canto; banda(V, 'z', s, -4.3, YT - .1, a, b, cv); }   /* vidrios de los lados, que siguen el hexágono */
     for (const h of [-1, 1]) { const a = h < 0 ? -.47 : .015, b = h < 0 ? -.015 : .47; banda(O, 'z', s, -4.66, -4.0, a, b, VE, .022, true); banda(V, 'z', s, -4.0, -2.86, a + .05, b - .05, cv, .012); banda(O, 'z', s, -2.86, -2.62, a, b, VE, .022, true);
@@ -39,6 +44,7 @@ function arma(fina) {
     for (const h of [-1, 1]) banda(O, 'z', s, -4.7, YT - .06, h * .5 - .03, h * .5 + .03, VE, .012, true);
     /* parachoques bajo la puerta y barra fina en el borde del piso */
     { const z = s * (zh(-4.45) + .07); O.barra([-.78, -4.47, z], [.78, -4.47, z], .1, .075, CL); if (fina) { for (const h of [-1, 1]) O.barra([h * .78, -4.47, z], [h * .86, -4.47, z - s * .1], .09, .07, CL); const w = s * (zh(YP) + .05); O.tubo([[-.9, YP + .06, w - s * .1], [-.84, YP - .03, w], [.84, YP - .03, w], [.9, YP + .06, w - s * .1]], .017, GR, 5); } }
+    }
     /* frente y cola: vidrio arriba, panel verde abajo */
     banda(O, 'x', s, YP + .02, -4.08, mz, fz, VE, 0, true); banda(V, 'x', s, -4.08, YT - .1, mz, fz, cv); banda(O, 'x', s, YT - .1, YT, mz, fz, VE, 0, true); if (fina) banda(O, 'x', s, YM - .025, YM + .025, mz, fz, VE, .008, true);
     /* aristas del armazón, y los topes negros en la cintura */
