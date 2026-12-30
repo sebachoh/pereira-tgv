@@ -6,7 +6,7 @@ import { gz, gzDraw } from '../world.js';
 import { G } from '../gfx/scene.js';
 import { ARB } from '../gfx/arboles.js';
 
-const RG = 64, NB = 16, BN = RG / NB, FUERA = new Set(['terreno', 'cordillera', 'combia', 'vegetacion', 'arboles-3d', 'tren', 'rios', 'persona', 'marcas-libre', 'megabus-movil', 'megabus-quietos', 'partido']), CAP = 9000;
+const RG = 64, NB = 16, BN = RG / NB, FUERA = new Set(['terreno', 'cordillera', 'combia', 'vegetacion', 'arboles-3d', 'tren', 'rios', 'persona', 'marcas-libre', 'megabuses', 'partido']), CAP = 9000;
 export const COL = { pasos: [], reg: new Map(), ver: 0, cand: [], candT: -1e9, obra: null };
 const info = new WeakMap(), v = new THREE.Vector3(), mm = new THREE.Matrix4();
 

@@ -17,6 +17,8 @@ import { initNear, updateNear, NEAR } from './gfx/near.js';
 import { initVeg, updateVeg, VEG } from './gfx/veg.js';
 import { initProps, updateProps, PROPS } from './gfx/props.js';
 import { CARROS, initCarros, updateCarros } from './gfx/carros.js';
+import { MBUS, updateMegabuses } from './gfx/megabusmodelo.js';
+import { MB } from './libre/megabus.js';
 import { buildLandmarks, prepLandmarks, updateLandmarks } from './gfx/landmarks.js';
 import { prepOlaya, buildOlaya } from './gfx/olaya.js';
 import { prepAvenida, buildAvenida } from './gfx/avenida.js';
@@ -241,7 +243,7 @@ function frame(now) {
   for (const f of hooks) f(dt, cam, rig);
   /* el mapa de sombras se rehace un cuadro sí y otro no: es un tercio del coste de dibujar la escena dos veces y la sombra solo va un cuadro por detrás */
   G.renderer.shadowMap.autoUpdate = false; if ((sombraN = (sombraN + 1) & 1) === 0) G.renderer.shadowMap.needsUpdate = true;
-  pasoTrafico(dt, focus.x, -focus.z, cam); updateCarros(G.camera); updateSemaforos();
+  pasoTrafico(dt, focus.x, -focus.z, cam); updateCarros(G.camera); updateMegabuses(G.camera, dt); updateSemaforos();
   const sala = rig.view === 'seat', cabina = rig.view === 'cab' && !dbg.free && CAB.on, pp = postBegin();
   if (cabina) {   /* lo mismo en la cabina: primero su cáscara en profundidad, luego el paisaje y encima el puesto de conducción */
     const r = G.renderer; updateCabina(poses[0], G.camera, G.night, TR.tun || 0, S, dt); r.autoClear = false; r.clear(); r.render(CAB.mask, CAB.cam);
@@ -378,6 +380,6 @@ function cullAdd(root, maxOf) { const walk = o => { if (o.userData.cull) { CULL.
 function cullRun() { const p = G.camera.position; for (const e of CULL) { const v = e.c.distanceTo(p) - e.r < e.max; if (e.o.visible !== v) e.o.visible = v; } }
 const dbg = { free: null };
 const brilloUI = () => { const b = $('#btnBrillo'); if (b) { b.setAttribute('aria-pressed', POST.on); b.disabled = !POST.ok; } };
-window.TGV = { TRA, SEM, COMB, A30, CARROS, YO, POST, FERRO, LOBO, dbg, fly, flyTo, PLACES, place: i => { placeI = i; if (PLACES[i].ya) PLACES[i].ya(); setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, C19, C4, C9L, C10, CAMPUS, MIL, CCS, COO, AVM, SAL, MAK, HIPER, VALH, LPRA, PSO, POSTO, GPOS, ARBO, CIRC, MOV, ENE, DIA, LUCY, SJUD, MOSQ, LIBE, NUDO, MAT, EST, ENT, CER, CAN, LAGO, PRAD, STAM, HOSM, ABB, CMZ, ARAU, C14, SJOR, PBOL, CAMD, MOLI, T21, SBO, SINT, JUAN, PINA, LJU, REBE, BOSQ, COLM, TERM, L14, JULI, ALPES, setView, at, get ready() { return ready; }, time: t => { G.reloj = t === undefined; if (!G.reloj) G.tod = t; }, warp: n => { warp = n; } };
+window.TGV = { MB, MBUS, TRA, SEM, COMB, A30, CARROS, YO, POST, FERRO, LOBO, dbg, fly, flyTo, PLACES, place: i => { placeI = i; if (PLACES[i].ya) PLACES[i].ya(); setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, C19, C4, C9L, C10, CAMPUS, MIL, CCS, COO, AVM, SAL, MAK, HIPER, VALH, LPRA, PSO, POSTO, GPOS, ARBO, CIRC, MOV, ENE, DIA, LUCY, SJUD, MOSQ, LIBE, NUDO, MAT, EST, ENT, CER, CAN, LAGO, PRAD, STAM, HOSM, ABB, CMZ, ARAU, C14, SJOR, PBOL, CAMD, MOLI, T21, SBO, SINT, JUAN, PINA, LJU, REBE, BOSQ, COLM, TERM, L14, JULI, ALPES, setView, at, get ready() { return ready; }, time: t => { G.reloj = t === undefined; if (!G.reloj) G.tod = t; }, warp: n => { warp = n; } };
 requestAnimationFrame(frame);
 boot().catch(e => { fatal('No se pudo arrancar: ' + (e && e.message || e)); console.error(e); });
