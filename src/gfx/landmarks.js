@@ -316,7 +316,7 @@ function bolivar(g) {
 function monuments(g) {
   const mBr = new THREE.MeshStandardMaterial({ color: 0x53412c, roughness: .4, metalness: .85, envMapIntensity: 1.1 }), mSt = new THREE.MeshStandardMaterial({ color: 0xb3aea2, roughness: .9 }), grp = new THREE.Group();
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, z, -y); m.castShadow = true; m.receiveShadow = true; grp.add(m); return m; };
-  for (const mo of M.mon || []) { if (/Bol[ií]var Desnudo|Rebeca/.test(mo[0])) continue; const x = mo[1], y = mo[2], z = gz(x, y), bai = /Bailarina/.test(mo[0]), ph = mo[0] ? 2.6 : 1.6, s = mo[0] ? 1.25 : .9;
+  for (const mo of M.mon || []) { if (/Bol[ií]var Desnudo|Rebeca|busca de la luz/.test(mo[0])) continue; const x = mo[1], y = mo[2], z = gz(x, y), bai = /Bailarina/.test(mo[0]), ph = mo[0] ? 2.6 : 1.6, s = mo[0] ? 1.25 : .9;
     add(new THREE.BoxGeometry(2.6 * s, .35, 2.6 * s), mSt, x, y, z + .18); add(new THREE.BoxGeometry(1.5 * s, ph, 1.5 * s), mSt, x, y, z + .35 + ph / 2); add(new THREE.BoxGeometry(1.75 * s, .18, 1.75 * s), mSt, x, y, z + .35 + ph + .09);
     const zb = z + .53 + ph; add(new THREE.CylinderGeometry(.2 * s, .16 * s, 1.5 * s, 10), mBr, x - .16 * s, y, zb + .75 * s); add(new THREE.CylinderGeometry(.2 * s, .16 * s, 1.5 * s, 10), mBr, x + .16 * s, y, zb + .75 * s);
     const torso = add(new THREE.SphereGeometry(1, 14, 10), mBr, x, y, zb + 2.0 * s); torso.scale.set(.36 * s, .62 * s, .26 * s); const head = add(new THREE.SphereGeometry(.21 * s, 12, 10), mBr, x, y, zb + 2.85 * s);
