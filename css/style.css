@@ -118,3 +118,13 @@ body:not(.tren) :is(#views,#warp,#btnAuto,#btnRev,#btnHorn,.bars){display:none}
 @media (pointer:coarse) and (max-height:520px){.yo.tren #yoSitio{top:100px}}
 @media (pointer:coarse) and (max-width:700px) and (min-height:521px){.yo.tren #yoSitio{top:168px}}
 @media (max-width:700px){#views button{padding:0 5px;font-size:11.5px;letter-spacing:0}}
+/* la tuerca y el panel de Configuraciones (libre/ropa.js). Con el panel abierto se retiran las misiones y la ayuda para que se vea a la persona */
+#btnConf{display:grid;place-items:center;width:36px;padding:0}
+#conf{position:absolute;left:12px;top:58px;z-index:8;width:min(312px,calc(100% - 24px));max-height:calc(100% - 70px);overflow:auto;padding:12px 14px 14px}#conf[hidden]{display:none}
+#conf header{display:flex;align-items:center;justify-content:space-between;gap:10px}#conf h2{font:800 24px/1 var(--f-display)}#conf h3{margin:10px 0 8px;font:700 15px/1 var(--f-cond);letter-spacing:.04em;color:var(--ink2)}
+#conf .cierra{width:36px;height:36px;margin:-4px -6px -4px 0;border:0;border-radius:8px;background:none;color:inherit;font:400 26px/1 var(--f-body);cursor:pointer}#conf .cierra:hover{background:rgba(255,255,255,.09)}
+.prendas{display:grid;grid-template-columns:1fr 1fr;gap:10px}.prendas button{display:block;padding:0 0 9px;border:1.5px solid var(--hud-line);border-radius:10px;background:rgba(255,255,255,.05);color:inherit;text-align:center;cursor:pointer;overflow:hidden}.prendas button:hover{background:rgba(255,255,255,.1)}.prendas button[aria-checked=true]{border-color:var(--accent2);box-shadow:inset 0 0 0 1.5px var(--accent2)}
+.prendas img{display:block;width:100%;height:auto;margin-bottom:8px;background:linear-gradient(#5d7076,#2b383a)}.prendas b{display:block;font:700 15px/1.15 var(--f-cond)}.prendas small{display:block;margin-top:2px;font:500 12.5px/1.2 var(--f-cond);color:var(--ink2)}
+body.ropa :is(#misiones,#yoAyuda,#focusHint){display:none!important}
+@media (max-width:700px) and (min-height:521px){#conf{top:auto;bottom:12px;width:calc(100% - 24px);max-height:46%}.prendas button{display:grid;grid-template-columns:72px 1fr;grid-template-rows:1fr auto auto 1fr;padding:0;text-align:left;column-gap:10px}.prendas img{grid-row:1/5;margin:0}.prendas b{grid-row:2}.prendas small{grid-row:3}body.ropa :is(#yoTactil,#yoAcc,#yoInfo){display:none!important}}
+@media (max-height:520px){#conf{top:52px;max-height:calc(100% - 60px)}.prendas img{height:112px;object-fit:cover;object-position:50% 20%}body.ropa :is(#yoSitio,#yoPal){display:none!important}}
