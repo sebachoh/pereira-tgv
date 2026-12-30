@@ -103,6 +103,9 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:24px;padding:0 
 #yoRitmo button{min-width:52px;height:42px;border-radius:9px;border:1px solid var(--hud-line);background:var(--hud);font:800 20px/1 var(--f-display);color:inherit;cursor:pointer}#yoRitmo button[aria-pressed=true]{background:var(--accent2);border-color:var(--accent2);color:#14120a}#yoRitmo.calma button[aria-pressed=true]:not([data-n="1"]){background:none;color:var(--accent2)}
 #yoAyuda{position:absolute;left:12px;bottom:24px;display:grid;gap:6px;padding:11px 14px;font:600 14px/1 var(--f-cond);opacity:0;transition:opacity .5s}#yoAyuda.on{opacity:1}#yoAyuda span{display:flex;align-items:center;gap:4px}#yoAyuda kbd:last-of-type{margin-right:5px}
 #yoTactil{display:none}
+/* el vuelo de entrada: sin tablero, que entra al llegar */
+#loading{transition:opacity .85s}#loading.sale{opacity:0;pointer-events:none}.hud,#yo>*:not(#yoFundido),#overlay,#focusHint{transition:opacity .7s}body.entrada .hud,body.entrada #yo>*:not(#yoFundido),body.entrada #overlay,body.entrada #focusHint,body.entrada #flash{opacity:0!important;pointer-events:none!important}
+#entSalta{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);z-index:6;font:600 15px/1.2 var(--f-cond);letter-spacing:.04em;color:#fff;text-shadow:0 1px 8px #000,0 0 2px #000;pointer-events:none;white-space:nowrap}
 /* las misiones: lista plegable bajo los botones, y el aviso de misión cumplida */
 #misiones{position:absolute;left:12px;top:58px;width:296px;pointer-events:auto;overflow:hidden}#misiones button{background:none;border:0;cursor:pointer;color:inherit}
 #misTit{display:flex;align-items:center;gap:8px;width:100%;padding:9px 11px;font:700 15px/1 var(--f-cond);letter-spacing:.04em}#misTit span{color:#ffd98a;font-variant-numeric:tabular-nums}#misTit kbd{margin-left:auto}

@@ -19,6 +19,7 @@ import { preparaCarro, buscaCarro, pasoCarro, miraCarro, teclaCarro, movimientoS
 import { accionHiper } from '../gfx/carrefour.js';
 import { ofreceHelado, sueltaPostura, llevaHelado, manoEnPrimeraPersona } from './helado.js';
 import { PER, cargaPersona, animaPersona, ponPersona } from './persona.js';
+import { ESC, intenta, pasoEscala, posaEscala, limpiaEscala, mezclaEscala } from './escalar.js';
 import { preparaBus, pasoBus, accionBus, chocaBus, dejaBus, paradas } from './megabus.js';
 import { preparaMisiones, pasoMisiones, accionMision, sitioDe, hecha, recoge as recogeMesa, destino as destinoMision, puntos, abre, MISION } from './misiones.js';
 
@@ -54,7 +55,7 @@ export function saleYo() {
 }
 function nace() { YO.modo = 'pie'; pon(NACE.x, NACE.y, null, NACE.h); YO.cam.yaw = NACE.h; YO.cam.pitch = -.1; D.vista('yo'); }
 /* deja a la persona de pie en un punto; z sin dar = el suelo que haya */
-function pon(x, y, z, h) { YO.x = x; YO.y = y; YO.z = z == null ? Math.max(gz(x, y), gzDraw(x, y)) + .3 : z; YO.zv = YO.z; YO.vx = YO.vy = YO.vz = YO.v = 0; if (h != null) YO.h = h; YO.aire = false; YO.salto = -1; YO.tierra = 9; YO.ocio = 0; desde = null; PER.group.visible = true; YO.asienta = z == null; }
+function pon(x, y, z, h) { YO.x = x; YO.y = y; YO.z = z == null ? Math.max(gz(x, y), gzDraw(x, y)) + .3 : z; YO.zv = YO.z; YO.vx = YO.vy = YO.vz = YO.v = 0; if (h != null) YO.h = h; YO.aire = false; YO.salto = -1; YO.tierra = 9; YO.ocio = 0; desde = null; ESC.b = null; PER.group.visible = true; YO.asienta = z == null; }
 /* de varios sitios posibles se queda con el primero en que se cabe de pie, sin nada encima ni dentro */
 function acomoda() { const L = YO.sitios; YO.sitios = null; recoge(YO.x, YO.y); let b = null, bp = 1e9; for (const q of L) { recoge(q[0], q[1]); pt.x = q[0]; pt.y = q[1]; const g = piso(q[0], q[1], q[2], .7), bajo = q[4] != null && techo(q[0], q[1], g + 1.9, 60); pt.z = g; empuja(pt, R + .05, ALTO, SUBE); const e = Math.hypot(pt.x - q[0], pt.y - q[1]) * 4 + Math.max(0, Math.abs(g - q[2]) - .15) * 2 + (bajo ? 6 : 0);   /* dentro de un edificio, no: al que cae del cielo se le busca la calle */ if (e < bp) { bp = e; b = [q[0], q[1], g, q[3]]; } if (e < .02) break; } if (b) { pon(...b); YO.cam.yaw = b[3]; } }
 /* fundido a negro: se cambia de sitio a oscuras y se vuelve cuando la ciudad de alrededor está lista */
@@ -79,8 +80,11 @@ const mando = () => { const k = D.keys, a = YO.palanca; let x = (k.has('KeyD') |
 
 function aPie(dt) {
   prep = preparaCol(YO.x, YO.y, YO.espera ? 40 : 3, 34, 95); recoge(YO.x, YO.y);
-  const quieto = !!fundido, m = quieto ? { x: 0, y: 0, l: 0 } : mando(), cy = Math.cos(YO.cam.yaw), sy = Math.sin(YO.cam.yaw), dx = m.x * cy + m.y * sy, dy = -m.x * sy + m.y * cy, vm = m.l > .05 ? (m.corre ? CORRE : ANDA * (m.l < .6 ? .7 : 1)) : 0, l = Math.hypot(dx, dy) || 1;
+  const quieto = !!fundido || document.body.classList.contains('entrada'), m = quieto ? { x: 0, y: 0, l: 0 } : mando(), cy = Math.cos(YO.cam.yaw), sy = Math.sin(YO.cam.yaw), dx = m.x * cy + m.y * sy, dy = -m.x * sy + m.y * cy, vm = m.l > .05 ? (m.corre ? CORRE : ANDA * (m.l < .6 ? .7 : 1)) : 0, l = Math.hypot(dx, dy) || 1;
   if (quieto && !YO.aire) { anima(dt, 0); return; }
+  /* escalando (escalar.js): manda el borde hasta que se llega arriba o se suelta */
+  if (ESC.b) { const r = pasoEscala(YO, dt, { x: dx, y: dy }, pideSalto >= 0); pideSalto = -1; YO.zv = YO.z; if (r === 'arriba') { YO.tierra = .1; YO.golpe = .85; Snd.paso(3); } else if (r === 'suelta') { YO.aire = true; YO.vz = 0; YO.caida = 0; YO.salto = -1; } anima(dt, 0); return; }
+  ESC.descanso -= dt; { const h = m.l > .05 ? Math.atan2(dx, dy) : YO.h; if (pideSalto >= 0 && !YO.aire ? intenta(YO, h, true) : YO.aire && (m.l > .05 || YO.salto >= 0) && YO.vz < 3.9 && intenta(YO, h, false)) { pideSalto = -1; YO.zv = YO.z; Snd.paso(2); anima(dt, 0); return; } }
   /* andar: la velocidad va detrás de lo que se pide; en el aire apenas se corrige */
   const e = 1 - Math.exp(-dt * (YO.aire ? 1.4 : vm ? 7.5 : 10)); YO.vx += (dx / l * vm - YO.vx) * e; YO.vy += (dy / l * vm - YO.vy) * e;
   if (m.l > .05) { const g = angDiff(Math.atan2(dx, dy), YO.h), q = g * (1 - Math.exp(-dt * (YO.aire ? 3 : 9.5))); YO.h += q; YO.lado += (clamp(q / Math.max(dt, .001) * YO.v * .009, -.16, .16) - YO.lado) * (1 - Math.exp(-dt * 8)); } else YO.lado *= Math.exp(-dt * 8);
@@ -103,9 +107,10 @@ function aPie(dt) {
 }
 function anima(dt, v) {
   let x = YO.x, y = YO.y, z = YO.zv; if (desde) { desde.t += dt / .45; if (desde.t >= 1) desde = null; else { const f = desde.t * desde.t * (3 - 2 * desde.t); x = lerp(desde.x, x, f); y = lerp(desde.y, y, f); z = lerp(desde.z, z, f); } }
-  ponPersona(x, y, z, YO.h, YO.lado); PER.mancha.visible = !YO.aire && YO.modo === 'pie'; YO.dx = x; YO.dy = y; YO.dz = z;
-  sueltaPostura();
-  animaPersona(dt, { v, aire: YO.aire || pideSalto >= 0, salto: pideSalto >= 0 ? pideSalto + .04 : YO.aire && YO.salto >= 0 ? YO.salto + .04 : -1, caida: YO.caida, tierra: YO.tierra, golpe: YO.golpe, ocio: YO.ocio, sentado: SENTADO.has(YO.modo) });
+  ponPersona(x, y, z, YO.h, YO.lado); PER.mancha.visible = !YO.aire && YO.modo === 'pie' && !ESC.b; YO.dx = x; YO.dy = y; YO.dz = z;
+  sueltaPostura(); limpiaEscala();
+  animaPersona(dt, { v, aire: YO.aire || pideSalto >= 0, salto: pideSalto >= 0 ? pideSalto + .04 : YO.aire && YO.salto >= 0 ? YO.salto + .04 : -1, caida: YO.caida, tierra: YO.tierra, golpe: YO.golpe, ocio: YO.ocio, sentado: SENTADO.has(YO.modo), mezcla: ESC.b && YO.modo === 'pie' ? mezclaEscala() : null });
+  if (ESC.b && YO.modo === 'pie') posaEscala(dt);
   llevaHelado(YO, PER);
 }
 /* lo que se mueve también estorba: los coches del tren y las cabinas dentro de la estación */

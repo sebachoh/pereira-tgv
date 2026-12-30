@@ -27,7 +27,8 @@ export async function cargaPersona(url) {
 /* est: { v velocidad en planta, aire, salto (s desde que saltó, o −1), caida, tierra (s desde que aterrizó con golpe, o 9), sentado, ocio (s quieto) } */
 export function animaPersona(dt, est) {
   if (!PER.ready) return; const { A, w } = PER, M = {}; for (const n in A) M[n] = 0; let rap = 11;
-  if (est.sentado) { M.sentado = 1; rap = 9; }
+  if (est.mezcla) { M.quieto = est.mezcla.quieto; M.aterriza = est.mezcla.aterriza; A.aterriza.time = est.mezcla.t; rap = 14; }   /* escalando: la postura se remata en escalar.js */
+  else if (est.sentado) { M.sentado = 1; rap = 9; }
   else if (est.aire) { M.salta = 1; A.salta.time = est.salto >= 0 ? Math.min(A.salta.getClip().duration, est.salto) : Math.max(.55, Math.min(A.salta.getClip().duration, .55 + est.caida)); rap = est.salto >= 0 ? 24 : 9; }
   else {
     const v = est.v; let k = 0; while (k < MARCHA.length - 2 && v > MARCHA[k + 1][1]) k++; const f = clamp((v - MARCHA[k][1]) / (MARCHA[k + 1][1] - MARCHA[k][1]), 0, 1), p = k === 0 ? Math.min(1, f * 1.6) : f; M[MARCHA[k][0]] = 1 - p; M[MARCHA[k + 1][0]] = p;
