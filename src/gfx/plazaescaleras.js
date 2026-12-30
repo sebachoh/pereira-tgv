@@ -59,7 +59,7 @@ export function padPlazaBolivar() {
   { const i = 96, j = 116, k = j * META.nx + i; W.H[k] = Math.max(W.H[k], (W.H[k - 1] + W.H[k + 1]) / 2); PESC.nudo = W.H[k]; }
   const X = PLAZA.map(p => p[0]), Y = PLAZA.map(p => p[1]);
   (W.pads = W.pads || []).push({ x0: Math.min(...X) - 9.5, y0: Math.min(...Y) - 9.5, x1: Math.max(...X) + 9.5, y1: Math.max(...Y) + 9.5, top, cut, calles: true });
-  const b = P(48.2, 24.4); W.bolivar = { x: b[0], y: b[1], z: ZE + DZ, giro: Math.PI + AN }; PESC.listo = true; PESC.P = P;
+  const b = P(49.4, 24.4); W.bolivar = { x: b[0], y: b[1], z: ZE + DZ, giro: Math.PI + AN }; PESC.listo = true; PESC.P = P;
 }
 
 /* ───────── árboles: los 21 mangos del mapa, en su sitio, y las palmas reales de la explanada ───────── */
@@ -147,8 +147,13 @@ export function buildPlazaEscaleras() {
     for (const s of [-1, 1]) { const e = [p[0] + d[0] * s * .9, p[1] + d[1] * s * .9]; beam(A, [p[0], p[1], z + 6.6], [e[0], e[1], z + 7.15], .05, .05, mNeg, false); box(A, e, z + 7.02, .5, .3, .1, d, mNeg, false); box(A, e, z + 6.97, .42, .24, .05, d, O.M.luz, false); } luz.push([p[0], p[1], z - .1, 12]); }
   for (const [u, v] of [[-2.4, 6.2], [-2.4, 48.6], [28, LV + 2.4], [28.2, -2.4], [58.5, 12]]) { const p = P(u, v), z = zS(p[0], p[1]); cyl(A, p, z, .2, .26, .85, mCa, 10); }
 
-  /* pedestal largo y bajo del Bolívar Desnudo (la escultura, en landmarks.js) */
-  { const p = P(49.8, 24.4); box(A, p, ZE, 11.4, 5, .95, EU, mBan); box(A, p, ZE, 12, 5.6, .14, EU, mCon); }
+  /* pedestal del Bolívar Desnudo (la escultura, en bolivardesnudo.js): forrado en losas de piedra gris, con cuatro focos enrejados encima */
+  { const L = 11.4, D = 5.4, H = 1.1, Bl = O.buf(new THREE.MeshStandardMaterial({ map: rep(tex(512, 256, (c, w, h) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const q = 116 + R() * 22; c.fillStyle = `rgb(${q + 14},${q + 11},${q + 4})`; c.fillRect(i * 128, j * 128, 128, 128); } for (let k = 0; k < 7000; k++) { c.fillStyle = R() < .5 ? 'rgba(40,44,48,.09)' : 'rgba(225,230,232,.08)'; c.fillRect(R() * w, R() * h, 1 + R() * 9, 1 + R() * 3); } c.fillStyle = 'rgba(28,30,32,.75)'; for (let i = 0; i < 4; i++) c.fillRect(i * 128, 0, 2, h); for (let j = 0; j < 2; j++) c.fillRect(0, j * 128, w, 2); })), roughness: .62 }));
+    const w = (a, b, z) => p3([49.8 + a, 24.4 + b], ZE + z), Q = [[-L / 2, -D / 2], [L / 2, -D / 2], [L / 2, D / 2], [-L / 2, D / 2]], mPl = new THREE.MeshStandardMaterial({ color: 0x6b4a34, roughness: .5, metalness: .6 });
+    for (let k = 0; k < 4; k++) { const a = Q[k], b = Q[(k + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]) / 3.2; Bl.quad(w(...a, -.1), w(...b, -.1), w(...b, H), w(...a, H), [0, 0, l, 0, l, .5, 0, .5]); }
+    Bl.quad(w(...Q[0], H), w(...Q[1], H), w(...Q[2], H), w(...Q[3], H), [0, 0, L / 3.2, 0, L / 3.2, D / 1.6, 0, D / 1.6]);
+    box(A, w(-L / 2 - .015, 1.6, 0), ZE + .42, .04, .62, .42, EU, mPl, false); box(A, w(-4.6, D / 2 + .015, 0), ZE + .42, .62, .04, .42, EU, mPl, false);
+    for (const a of [-4.2, 4.4]) for (const b of [-2.05, 2.05]) { box(A, w(a, b, 0), ZE + H, 1.1, .42, .03, EU, mNeg); box(A, w(a, b, 0), ZE + H + .03, .8, .2, .05, EU, O.M.luz, false); for (let q = 0; q < 7; q++) { let ant = null; for (let t = 0; t <= 6; t++) { const an = Math.PI * t / 6, e = w(a - .48 + q * .16, b + Math.cos(an) * .2, H + .02 + Math.sin(an) * .17); if (ant) beam(A, ant, e, .022, .022, mNeg, false); ant = e; } } } }
   luz.push([...P(49.8, 24.4), ZE + .8, 9]); kit(O).charcos(luz);
   const g = O.fin(); PESC.tri = O.tri; G.scene.add(g);
 }
