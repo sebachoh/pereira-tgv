@@ -42,7 +42,7 @@ y luego `http://localhost:8765/`. Hace falta un navegador con WebGL 2 (Chrome, E
 
 ### Mundo Libre
 
-El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Parque Olaya Herrera, vista desde atrás, que va adonde uno quiera.
+El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Parque Olaya Herrera, vista desde atrás, que va adonde uno quiera. Si la cámara estaba suelta (**Libre**), la persona aparece en el piso, justo debajo de ella; y al salir, la cámara queda suelta donde la persona iba.
 
 | Tecla | Qué hace en Mundo Libre |
 | --- | --- |
@@ -50,18 +50,21 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 | `Mayús` | Correr |
 | `Espacio` | Saltar (sentado en el tren parado: salir ya) |
 | Ratón | Mirar (un clic en la vista lo captura; `Esc` lo suelta) |
-| `E` | Subir o bajar del TGV, del ascensor y de las cabinas del MegaCable, pedir un helado en La Lucerna o robar el carro que se tenga al lado |
+| `E` | Subir y bajar: del TGV, del ascensor y de las cabinas del MegaCable, del Megabús; y lo que pida cada sitio (una arepa en el Cardal, un helado en La Lucerna); o robar el carro o la moto que se tenga al lado |
+| `L` | Abrir o cerrar la lista de misiones |
 | `C` | Cámara: cerca, lejos, en primera persona; en el tren, por dentro o por fuera |
-| `T` | Acelerar el viaje ×4, en el tren y en la cabina |
+| `T` | Acelerar el viaje ×4, en el tren, en la cabina y en el Megabús |
 | `R` | Volver al Parque Olaya |
 | `V` | Salir |
 
 - **TGV.** Espera en el andén mientras uno ande cerca; se sube por cualquier puerta (marcas amarillas). Si no está, desde el andén se le llama. En cada estación se puede bajar o seguir.
 - **MegaCable.** En Olaya Herrera, Terminal, UTP y Las Brisas (marcas verdes) un ascensor sube al andén. Las cabinas entran despacio, se aborda la que uno quiera y en cada estación se elige entre bajarse o seguir.
-- **Carros.** Medio centenar, entre carros y motos, circula por las calles de alrededor. Si uno se les para al frente, frenan (y pitan); entonces `E` baja al conductor y el carro es de uno. También se pueden robar los parqueados.
+- **Megabús.** Cinco articulados hacen la ida y la vuelta por la avenida 30 de Agosto, entre el Parque Olaya y El Jardín, con siete paradas por sentido (letra B en el radar). En la parada se espera con `E` y en cada una se elige entre bajarse o seguir. Es solo ese tramo de la Troncal 1: más al oriente el carril lo ocupa la vía del tren.
+- **Misiones.** Ocho cosas por hacer: montar en el MegaCable, en el Megabús y en el tren (cuentan al bajarse en otra estación), ver un partido del Pereira, mirar el paisaje desde el mirador del Tambo, comer arepa del Cardal, vitrinear por la calle 19 y comer en La Lucerna. Al tocar una, su sitio sale en el radar y se puede ir en taxi. Lo cumplido se guarda en el navegador. En La Lucerna vale sentarse a la mesa o pedir un helado.
 - **La Lucerna.** En el centro de Pereira, sigue la calle 19 desde la Plaza de Bolívar hacia la carrera 6.ª. A mano derecha, a media cuadra, busca el letrero dorado. Sube los cuatro escalones y sigue derecho entre las vitrinas hasta la heladería del fondo. Pulsa `E` o toca «Pedir un helado». El personaje lleva el cucurucho de mora y coco en la mano derecha al salir a la calle. Con `C` puedes verlo en primera persona. Al salir de Mundo Libre se termina el pedido.
+- **Carros.** Medio centenar, entre carros y motos, circula por las calles de alrededor. Si uno se les para al frente, frenan (y pitan); entonces `E` baja al conductor y el carro es de uno. También se pueden robar los parqueados.
 - **Motos.** Más de un tercio del tráfico son motos (Boxer, NKD, Agility y XTZ), y hay filas parqueadas junto al andén. Se roban y se manejan con las mismas teclas; se inclinan en las curvas y, con un golpe fuerte, uno sale volando.
-- En el celular hay palanca y botones.
+- En el celular hay palanca y botones; la lista empieza cerrada.
 
 | Tecla | Qué hace al volante |
 | --- | --- |
@@ -237,6 +240,11 @@ src/
   libre/mundolibre.js Mundo Libre: andar, saltar, cámara, subir y bajar del TGV y del Megacable, radar y avisos
   libre/trafico.js    los carros que circulan: red de calles, carriles, cruces por turnos, paso a nivel, y frenar ante la persona
   libre/conducir.js   robar un carro y manejarlo: motor, dirección, ruedas sobre el piso, choques, cámara y el conductor que huye
+  libre/misiones.js   la lista de misiones, el taxi, lo que se hace sentado (comer, ver el partido) y las vitrinas
+  libre/megabus.js    los articulados en marcha por la 30 de Agosto (en el carril izquierdo de la calzada) y el viaje en ellos
+  libre/rutabus.js    recorrido y paradas de la Troncal 1 (OpenStreetMap); lo escribe tools/megabusruta.py
+  libre/partido.js    el partido del estadio: jugadores, árbitro, balón, público y marcador
+  libre/sitios.js     el mirador Tambo El Privilegio y las Arepas del Cardal
   libre/helado.js     pedido en La Lucerna, cucurucho y postura de mano y brazo al llevarlo
   libre/jinete.js     la postura de quien va en moto: manos a los puños y pies a los estribos
   gfx/motos.js        las cuatro motos, sus motoristas y el casco
@@ -850,6 +858,8 @@ No existe una malla 3D fotorrealista de Pereira como la de Apple Maps en París 
 - Catedral Basílica de Manizales, Plaza de Bolívar y sus vecinos: plantas, partes del templo, calles y nombres de OpenStreetMap; cifras publicadas (altura, fechas, torres) de Wikipedia y de la prensa; vistas de calle de Google Maps y foto aérea de Esri World Imagery solo como referencia visual y para medir alturas (no se copia ninguna imagen).
 - Bosque Popular El Prado: lindero, vías, pistas y construcciones de OpenStreetMap; foto aérea de Esri World Imagery para medir y vistas de calle de Google Maps solo como referencia visual (no se copia ninguna imagen).
 - Personaje de Mundo Libre (`assets/yo.glb`): avatar y movimientos de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), © 2020 Microsoft, licencia MIT (`assets/yo-LICENCIA.md`); horneado con `tools/persona/`. El salto y el aterrizaje son propios.
+- Megabús de Mundo Libre: recorrido y paradas de OpenStreetMap (relaciones 9525051 y 9586609). La frecuencia y los tiempos son del juego.
+- Mirador Tambo El Privilegio: sitio y dirección de la vista de OpenStreetMap; construcción aproximada, sin planos ni medidas. Arepas del Cardal: dirección pública (calle 86 n.º 38-227, Cuba); el local y su tramo de calle son aproximados y el barrio de alrededor no está modelado. El partido y su marcador son inventados.
 - Motor gráfico: [three.js](https://threejs.org/), licencia MIT.
 - Señalética de la estación de salida: ficha de la Fédération des Aveugles de France sobre señalética en transporte ferroviario, la página `railway=platform_marker` del wiki de OpenStreetMap (letras de sector) y la página de los paneles de sector de los SBB. Solo para tomar el vocabulario (letras de sector, franjas, contraste); el diseño es propio.
 - Referencias visuales de los hitos: fotografías de Wikimedia Commons (antigua estación del Parque Olaya Herrera, Gobernación de Risaralda, viaducto César Gaviria Trujillo, Catedral de Nuestra Señora de la Pobreza, Bolívar Desnudo, estaciones y torres del Megacable). Solo se usaron para tomar formas, proporciones y colores.

@@ -70,7 +70,15 @@ function punto(e, d, s, o, q = pp) {
 }
 /* lo mismo siguiendo la ruta del carro más allá de su arista */
 function ruta(c, s, o, q) { let e = c.e, d = c.d, k = 0; while (s > e.L && k < c.ruta.length) { s -= e.L; e = c.ruta[k].e; d = c.ruta[k].d; o = k === 0 && c.oSig !== null ? c.oSig : o; k++; } return punto(e, d, Math.min(s, e.L), o, q); }
-const elige = (e, s) => { muestrea(e); return e.carril[Math.floor(s * e.carril.length) % e.carril.length]; };
+const elige = (e, s) => { muestrea(e); const L = e.cls === 0 && W.carrilBus ? sinBus(e) : e.carril; return L[Math.floor(s * L.length) % L.length]; };
+/* carriles de una avenida por los que no pasa el Megabús; si pasa por todos, lo más a la derecha que quepa */
+function sinBus(e) {
+  if (e.libres) return e.libres; const cerca = []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < e.n; i++) { x0 = Math.min(x0, e.X[i]); x1 = Math.max(x1, e.X[i]); y0 = Math.min(y0, e.Y[i]); y1 = Math.max(y1, e.Y[i]); }
+  for (const P of W.carrilBus) for (let k = 1; k < P.length; k++) { const [a, b] = P[k - 1], [c, d] = P[k]; if (Math.max(a, c) > x0 - 12 && Math.min(a, c) < x1 + 12 && Math.max(b, d) > y0 - 12 && Math.min(b, d) < y1 + 12) cerca.push([a, b, c - a, d - b, (c - a) ** 2 + (d - b) ** 2 || 1]); }
+  const toca = o => { for (let i = 0; i < e.n; i++) { const x = e.X[i] + e.TY[i] * o, y = e.Y[i] - e.TX[i] * o; for (const [a, b, u, v, l] of cerca) { const f = clamp(((x - a) * u + (y - b) * v) / l, 0, 1); if (Math.hypot(a + u * f - x, b + v * f - y) < 2.35) return true; } } return false; };
+  const L = cerca.length ? e.carril.filter(o => !toca(o)) : e.carril; return e.libres = L.length ? L : [Math.max(...e.carril, e.hw - 1)];
+}
+let conBus = false;
 const finDe = (e, d) => NUDO.get(d > 0 ? e.nb : e.na);
 function siguiente(c, e, d) {
   const N = finDe(e, d); muestrea(e); const i = d > 0 ? e.n - 1 : 0, tx = e.TX[i] * d, ty = e.TY[i] * d; let tot = 0; const O = [];
@@ -81,7 +89,7 @@ function siguiente(c, e, d) {
 const estrecha = e => !e.uno && e.hw < 2.8;
 
 /* las motos no van todas por el centro del carril */
-const carrilDe = (e, az, des) => { const o = elige(e, az); return des ? clamp(o + des, e.uno ? -e.hw + .7 : .6, Math.max(.6, e.hw - .7)) : o; };
+const carrilDe = (e, az, des) => { const o = elige(e, az); return des && !(e.cls === 0 && W.carrilBus) ? clamp(o + des, e.uno ? -e.hw + .7 : .6, Math.max(.6, e.hw - .7)) : o; };
 /* ───────── poner y quitar ───────── */
 function nuevo(e, d, s) {
   const r = Math.random(), moto = Math.random() < .36, taxi = !moto && Math.random() < .28, f = moto ? fichaMoto() : ficha(e.L * 3.1 + s + r * 971, r * 613, taxi), m = moto ? MOTOS[f.k] : modelo(f.k); muestrea(e); const az = Math.random(), des = moto ? Math.random() * 1.1 - .4 : 0, o = carrilDe(e, az, des), q = punto(e, d, s, o);
@@ -124,7 +132,7 @@ function estorbos(x, y) {
   OB.length = 0; const caja = (c, v) => ({ c, x: c.x, y: c.y, z: c.z, fx: Math.sin(c.h), fy: Math.cos(c.h), ml: c.L / 2, ma: c.W / 2, v });
   for (const c of TRA.autos) OB.push(c.ob = caja(c, c.v)); for (const c of TRA.sueltos) OB.push(caja(c, 0)); if (TRA.mio) { const b = caja(TRA.mio, TRA.mio.v); b.mio = true; OB.push(b); }
   if (TRA.peaton) { const p = TRA.peaton; OB.push({ c: p, x: p.x, y: p.y, z: p.z, fx: 0, fy: 1, ml: .55, ma: .55, v: 0, gente: true }); }
-  if (W.busesCerca) for (const b of W.busesCerca(x, y, 300)) OB.push({ c: b, x: b.x, y: b.y, z: b.z, fx: b.fx, fy: b.fy, ml: b.largo / 2, ma: b.ancho / 2, v: 0 });
+  if (W.busesCerca) for (const b of W.busesCerca(x, y, 300)) OB.push({ c: b, x: b.x, y: b.y, z: b.z, fx: b.fx, fy: b.fy, ml: b.largo / 2, ma: b.ancho / 2, v: b.v || 0 });
   cruza(0, 0, 0); for (const p of PN) if (p.g.a < .8 && Math.abs(p.x - x) < 400 && Math.abs(p.y - y) < 400) OB.push({ c: p, x: p.x, y: p.y, z: suelo(p.x, p.y), fx: Math.sin(p.h), fy: Math.cos(p.h), ml: 12, ma: 3.4, v: 0, tren: true });
 }
 
@@ -199,6 +207,7 @@ export function coloca(c) { qY.setFromAxisAngle(eY, Math.PI / 2 - c.h); qP.setFr
 let tp = 0; const LM = [];
 export function pasoTrafico(dt, x, y, cam) {
   if (!TRA.on || dt <= 0) return; if (!hecha) red(); if (!luces) haceLuces(); tp -= dt; if (tp <= 0) { tp = .25; pobla(x, y, cam); }
+  if (!conBus && W.carrilBus) { conBus = true; for (const c of TRA.autos) if (c.e.cls === 0) c.o0 = carrilDe(c.e, c.az, c.des); }
   estorbos(x, y); for (const c of TRA.autos) maneja(c, dt, cam); LM.push(...TRA.autos); alumbra(cam); TRA.sueltos.forEach(s => LM.push(s)); updateMotos(G.camera, LM, TRA.mio); LM.length = 0;
 }
 /* los de cerca, con la misma forma que W.carrosCerca y además `c`, el carro */
