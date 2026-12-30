@@ -42,7 +42,7 @@ const pol = (t, r, h) => [C[0] + r * Math.cos(t), C[1] + r * Math.sin(t), Z0 + h
 
 /* ── el óvalo de las graderías: cuatro arcos tangentes (costados de 200 m de radio, cabeceras de 56 m) ── */
 const OA = 61, OB = 92.5, ORS = 200, OCS = ORS - OA, OCE = (OCS * OCS - (ORS - OB) * (ORS - OB)) / (2 * (ORS - OB)), ORE = OB - OCE, PHI0 = Math.atan2(OCE, OCS);
-function oval(f, d, h) {
+export function oval(f, d, h) {
   let a = Math.atan2(Math.sin(f), Math.cos(f)), x, y;
   if (Math.abs(a) <= PHI0 + 1e-9) { x = -OCS + (ORS + d) * Math.cos(a); y = (ORS + d) * Math.sin(a); }
   else if (Math.abs(a) >= PI - PHI0 - 1e-9) { x = OCS + (ORS + d) * Math.cos(a); y = (ORS + d) * Math.sin(a); }
@@ -52,7 +52,8 @@ function oval(f, d, h) {
 const radioOval = f => { const a = Math.atan2(Math.sin(f), Math.cos(f)); return Math.abs(a) <= PHI0 || Math.abs(a) >= PI - PHI0 ? ORS : ORE; };
 const rC = p => Math.hypot(p[0] - C[0], p[1] - C[1]);
 /* graderías: filas, huellas y contrahuellas */
-const T1 = .82, R1 = .38, N1 = 13, H0 = 1.8, D1 = N1 * T1, H1 = H0 + N1 * R1, PAS = 2.6, D2 = D1 + PAS, H2 = H1 + 2.5, T2 = .81, R2 = .30, N2 = 22, RB = 95.5;
+export const T1 = .82, R1 = .38, N1 = 13, H0 = 1.8;
+const D1 = N1 * T1, H1 = H0 + N1 * R1, PAS = 2.6, D2 = D1 + PAS, H2 = H1 + 2.5, T2 = .81, R2 = .30, N2 = 22, RB = 95.5;
 
 /* ── alero de las cubiertas grandes: a = ángulo desde el centro de la tribuna ── */
 const AL = 67.5 * RAD, rAlero = a => -91.4 * Math.cos(a) + Math.sqrt(154 * 154 - 91.4 * 91.4 * Math.sin(a) * Math.sin(a)), hAlero = a => 30.5 - 4.8 * Math.pow(Math.abs(a) / (64 * RAD), 1.6);
