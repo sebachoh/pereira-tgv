@@ -28,7 +28,7 @@ import { enEstacion } from './megabus.js';
 import { FAC } from './avenida30fac.js';
 import { fachada } from './avenida30oestefac.js';
 import { caraSem } from './semaforos.js';
-import { SUR, BUSS, NOR, BUSN, HS, HN, CEBRAS, SEMAF, ABIERTO, EDIF, FUERA, LOTE } from './avenida30data.js';
+import { SUR, BUSS, NOR, BUSN, HS, HN, CEBRAS, SEMAF, ABIERTO, EDIF, FUERA, DOBLES, LOTE } from './avenida30data.js';
 
 export const A30 = { ready: false, listo: false, group: null, bocas: [], tri: 0 };
 export const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -109,6 +109,7 @@ export function prepAvenida30() {
   const talla = (b, z1, c) => { W.bH[b] = Math.max(2.4, z1 - W.bZ0[b]); W.bZ1[b] = W.bZ0[b] + W.bH[b]; W.bRect[b] = 0; if (c) { const q = parseInt(c.slice(1), 16); W.bAttr[b] |= 16; W.bRGB[b * 3] = q >> 16; W.bRGB[b * 3 + 1] = q >> 8 & 255; W.bRGB[b * 3 + 2] = q & 255; } };
   A30.torres = 0; for (let b = 0; b < W.nb; b++) { const x = W.bCx[b], y = W.bCy[b]; if (x < 2110 || x > 2945 || y < 2820 || y > 3150 || W.bHide[b]) continue; for (const L of LOTE) if (x > L[0] && x < L[2] && y > L[1] && y < L[3]) talla(b, piso(b) + 3, '#b9bcbd'); if (W.bH[b] > 20 && !(W.bReal && W.bReal[b]) && dAv(x, y) < 95) { talla(b, piso(b) + 6 + (b % 4) * 1.6); if (W.bKind[b] === 4) W.bKind[b] = 0; A30.torres++; } }
   for (const [x, y] of FUERA) { const b = bDe(x, y); if (b >= 0) W.bHide[b] = 1; }
+  for (const [x, y] of DOBLES) for (let b = 0; b < W.nb; b++) if (Math.abs(W.bCx[b] - x) < .6 && Math.abs(W.bCy[b] - y) < .6) W.bHide[b] = 1;
   A30.fac = []; EDIF.forEach((e, i) => { const b = quien[i]; if (b < 0) return; const c = centro(ringOf(b).P), q = AS.st(c[0], c[1], 80) || AN.st(c[0], c[1], 80), e0 = AS.st(e[0], e[1], 60), n0 = AN.st(e[0], e[1], 60), E = e0 && (!n0 || Math.abs(e0[1]) < Math.abs(n0[1])) ? AS : AN, s = (E === AS ? e0 : n0 || q)[0], p = E.pt(s, K(E, s) - E.sg * 3), z = gz(p[0], p[1]) + ZA; if (e[2]) talla(b, z + e[2], e[3] || null); W.bKind[b] = 0; if (e[4]) A30.fac.push({ b, z, E, f: e[4], o: e[5], c: e[3], y: e[1] }); });
   muros();
   /* árboles del mapa y de otros módulos que caen en la calzada o los andenes: los de la avenida se siembran aquí */
