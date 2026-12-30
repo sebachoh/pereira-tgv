@@ -1,5 +1,6 @@
 /* El mundo: relieve, usos del suelo, calles, edificios, zonas y puntos, descomprimidos del paquete de datos.
    Metros: x al este, y al norte, z sobre el nivel del mar. El origen es la esquina suroeste del relieve fino. */
+import { ARBOLES, ESPECIE } from './gfx/arbolesdata.js';
 import { clamp, hash2, vnoise, lerp } from './util.js';
 import { BRIDGE_INFO, BRIDGE_NAMES, ROAD_TUNNELS } from './gfx/bridgedata.js';
 import { MEGABUS } from './gfx/megabusdata.js';
@@ -236,9 +237,10 @@ export async function loadWorld(say, mid, cauces) {
   /* puntos del mapa: 0 semáforo · 1 pare · 2 cebra · 3 paradero · 4 ceda · 5 fuente · 6 banca · 8 árbol · 9 reloj */
   W.cellPT = new Array(NC).fill(null); W.chunkPts = new Map();
   for (const p of M.pts || []) {
-    if (p[0] === 8) { const ci = cellAt(p[1], p[2]); (W.cellPT[ci] || (W.cellPT[ci] = [])).push(p[1], p[2]); continue; }
+    if (p[0] === 8) continue;   /* los árboles vienen aparte, con su especie: arbolesdata.js */
     const key = clamp((p[2] / CHUNK) | 0, 0, W.gy - 1) * W.gx + clamp((p[1] / CHUNK) | 0, 0, W.gx - 1); (W.chunkPts.get(key) || W.chunkPts.set(key, []).get(key)).push(p);
   }
+  W.arbolMapa = new Map(); for (let k = 0; k < ARBOLES.length; k += 5) { const x = ARBOLES[k] / 2, y = ARBOLES[k + 1] / 2, ci = cellAt(x, y); (W.cellPT[ci] || (W.cellPT[ci] = [])).push(x, y); W.arbolMapa.set(ARBOLES[k] + '_' + ARBOLES[k + 1], [ESPECIE[ARBOLES[k + 2]], ARBOLES[k + 3] / 10, ARBOLES[k + 4] / 10]); }
   W.ready = true;
 }
 
