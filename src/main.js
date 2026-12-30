@@ -137,7 +137,6 @@ const PLACES = [{ n: 'Antigua Estación del Ferrocarril', x: 2805, y: 2898, h: 7
   { n: 'Santa Rosa de Cabal · Parque de las Araucarias', x: 11029, y: 9124, h: 34, d: 135 }, { n: 'Santa Rosa de Cabal · Basílica de las Victorias', x: 11032, y: 9096, h: 12, d: 62 }];
 let placeI = 0;
 const rig = { view: 'chase', az: 0, el: 0, zoom: 1, yaw: 0 }, cam = { x: 0, y: 0, z: 0, yaw: 0 }, keys = new Set(), touch = { thr: false, brk: false }, P = {}, Pc = {};
-const TOD = [[9.6, 'Mañana'], [17.55, 'Atardecer'], [20, 'Noche'], [6.15, 'Amanecer']]; let todI = 0;
 const gov = { probando: false, antes: 1, iv: 0, hasta: 0 };
 let sombraN = 0, Wd = 1, Hd = 1, last = 0, labels = true, ready = false, warp = 1, hudT = 0, scale = 1, acc = 0, nacc = 0, fpsT = 0, frames = 0;
 const say = (m, p) => { $('#loadMsg').textContent = m; if (p != null) $('#loadBar').style.width = Math.round(p * 100) + '%'; return new Promise(r => setTimeout(r, 30)); };
@@ -231,7 +230,7 @@ function frame(now) {
   requestAnimationFrame(frame); if (!ready) return;
   const raw = now - last, dt = Math.min(.1, Math.max(0, raw / 1000)); last = now;
   const inp = input(dt); for (let k = 0; k < warp; k++) step(dt, inp);
-  updatePoses(); applyTime(dt); AGUA.uT.value = G.time; camera(dt); updateTrain(dt * warp, rig.view === 'cab'); const h = poses[0];
+  updatePoses(); applyTime(dt, Math.min(1, Math.max(0, raw / 1000))); AGUA.uT.value = G.time; camera(dt); updateTrain(dt * warp, rig.view === 'cab'); const h = poses[0];
   if (TRK.nightMats) for (const m of TRK.nightMats) m.emissiveIntensity = m.userData.night * G.night;
   updateTerrain(cam.x, cam.y); updateRios(G.time, cam.x, cam.y); updateProps(dt * warp); updateMegacable(relojCable()); updateLandmarks(G.night, dt * warp); if ((frames & 7) === 0) cullRun(); CITY.uni.uNight.value = G.night; NEAR.mFac.emissiveIntensity = G.night * 1.25;
   if (dbg.focus) { updateNear(dbg.focus[0], dbg.focus[1], 6); updateVeg(dbg.focus[0], dbg.focus[1], 4); } else if (rig.view === 'place') { const pl = PLACES[placeI]; updateNear(pl.x, pl.y, 6); updateVeg(pl.x, pl.y, 4); } else if (rig.view === 'yo') { updateNear(YO.foco.x + YO.vx, YO.foco.y + YO.vy, YO.espera ? 45 : 6); updateVeg(YO.foco.x + YO.vx, YO.foco.y + YO.vy, YO.espera ? 20 : 4); } else if (rig.view === 'free') { updateNear(fly.fx, fly.fy, 6); updateVeg(fly.fx, fly.fy, 4); } else { const la = clamp(S.v * 1.6, 0, 170) * S.dir; updateNear(h.cx + h.fx * la, h.cy + h.fy * la, 5); updateVeg(h.cx + h.fx * la * 2, h.cy + h.fy * la * 2, 3); }
@@ -308,10 +307,9 @@ export const use = (msg, p, init) => mods.push({ msg, p, init });
 
 let hint = () => {}, flash = () => {};
 function bind() {
-  const GAME = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyC', 'KeyR', 'KeyB', 'KeyN', 'KeyM', 'KeyP', 'KeyT', 'KeyH', 'KeyL', 'KeyF', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'KeyV', 'KeyG', 'KeyU', 'ShiftLeft', 'ShiftRight', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract']);
+  const GAME = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyC', 'KeyR', 'KeyB', 'KeyM', 'KeyP', 'KeyT', 'KeyH', 'KeyL', 'KeyF', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'KeyV', 'KeyG', 'KeyU', 'ShiftLeft', 'ShiftRight', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract']);
   let ft = 0; const seePlace = i => { const pl = PLACES[i]; placeI = i; if (rig.view === 'free') flyTo(pl.x, pl.y, pl.d * .75, pl.h + pl.d * .28); else setView('place'); flash(pl.n); }; flash = m => { const f = $('#flash'); f.textContent = m; f.hidden = false; clearTimeout(ft); ft = setTimeout(() => { f.hidden = true; }, m.length > 60 ? 6500 : 2600); };
   const doReverse = () => { if (reverse()) { S.auto = false; rig.yaw += Math.PI; } else flash('Detén el tren para invertir la marcha'); };
-  const nextTod = () => { todI = (todI + 1) % TOD.length; G.target = TOD[todI][0]; $('#btnTod span').textContent = TOD[todI][1]; };
   const toggleAuto = () => { S.auto = !S.auto; S.wait = 0; };
   const setWarp = n => { warp = n; $$('#warp button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === n)); };
   const toggleHelp = () => { const h = $('#help'); h.hidden = !h.hidden; $('#btnHelp').setAttribute('aria-expanded', !h.hidden); };
@@ -338,7 +336,7 @@ function bind() {
     else if (e.code === 'KeyV') setView(rig.view === 'free' ? fly.antes : 'free');
     else if (e.code === 'KeyG') { if (rig.view === 'free') { fly.pie = !fly.pie; flash(fly.pie ? 'A pie' : 'Volando'); } }
     else if (e.code === 'KeyL') seePlace((rig.view === 'place' ? placeI + 1 : placeI) % PLACES.length);
-    else if (e.code === 'KeyR') doReverse(); else if (e.code === 'KeyB') Snd.horn(); else if (e.code === 'KeyN') nextTod(); else if (e.code === 'KeyM') toggleNames(); else if (e.code === 'KeyP') toggleAuto(); else if (e.code === 'KeyT') setWarp(warp % 4 + 1); else if (e.code === 'KeyH') toggleHelp(); else if (e.code === 'KeyF') toggleFoto();
+    else if (e.code === 'KeyR') doReverse(); else if (e.code === 'KeyB') Snd.horn(); else if (e.code === 'KeyM') toggleNames(); else if (e.code === 'KeyP') toggleAuto(); else if (e.code === 'KeyT') setWarp(warp % 4 + 1); else if (e.code === 'KeyH') toggleHelp(); else if (e.code === 'KeyF') toggleFoto();
   });
   cv.addEventListener('keyup', e => keys.delete(e.code));
   let drag = null; hint = () => { $('#focusHint').hidden = document.activeElement === cv && document.hasFocus(); };
@@ -356,7 +354,7 @@ function bind() {
   const saleLibre = () => { if (YO.libre) { setView('free'); fly.z += 2; fly.antes = 'chase'; } else setView('chase'); };
   preparaYo({ rig, keys, setWarp, warp: () => warp, flash: m => flash(m), vista: vistaYo, sale: saleLibre, camara: () => (rig.view === 'free' || rig.view === 'place' ? { x: cam.x, y: cam.y, h: cam.yaw } : null), foco: () => cv.focus({ preventScroll: true }) });
   $$('#warp button').forEach(b => { b.onclick = () => { setWarp(+b.dataset.w); cv.focus({ preventScroll: true }); }; });
-  $('#btnRev').onclick = doReverse; $('#btnHorn').onclick = () => Snd.horn(); $('#btnTod').onclick = nextTod; $('#btnAuto').onclick = toggleAuto; $('#btnNames').onclick = toggleNames; $('#btnHelp').onclick = toggleHelp; $('#btnBrillo').onclick = () => { setPost(!POST.on, true); try { localStorage.setItem('tgv.brillo', POST.on ? '1' : '0'); } catch (_) { /* sin almacenamiento */ } brilloUI(); flash(POST.on ? 'Brillo y resplandor encendidos' : 'Brillo y resplandor apagados'); }; brilloUI();
+  $('#btnRev').onclick = doReverse; $('#btnHorn').onclick = () => Snd.horn(); $('#btnAuto').onclick = toggleAuto; $('#btnNames').onclick = toggleNames; $('#btnHelp').onclick = toggleHelp; $('#btnBrillo').onclick = () => { setPost(!POST.on, true); try { localStorage.setItem('tgv.brillo', POST.on ? '1' : '0'); } catch (_) { /* sin almacenamiento */ } brilloUI(); flash(POST.on ? 'Brillo y resplandor encendidos' : 'Brillo y resplandor apagados'); }; brilloUI();
   $('#btnSnd').onclick = () => { const on = Snd.toggle(); $('#btnSnd').setAttribute('aria-pressed', on); $('#btnSnd span').textContent = on ? 'Sonido sí' : 'Sonido no'; };
   T.ST.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = short(s.n); b.onclick = () => { if (rig.view === 'free') { flyTo(T.X[s.i], T.Y[s.i], 110, 38); flash(s.n); } else goto(i); cv.focus({ preventScroll: true }); }; $('#jump').appendChild(b); });
   /* fila «Ver»: los lugares */
@@ -368,7 +366,7 @@ function bind() {
   hold('#tThr', 'thr'); hold('#tBrk', 'brk');
   $('#prof').addEventListener('pointerdown', e => { const f = profClick(e); S.s = clamp(f * T.len, S.dir > 0 ? LEN + 1 : 1, S.dir > 0 ? T.len - 1 : T.len - LEN - 1); S.v = 0; S.wait = 0; rig.yaw = at(S.s, P).yaw + (S.dir < 0 ? Math.PI : 0); });
 }
-/* para pruebas y depuración desde la consola */
+/* para pruebas y depuración desde la consola. TGV.time(20) para el reloj del día a las 20:00; TGV.time() lo echa a andar otra vez */
 /* lo pequeño no se dibuja de lejos: calles a más de 4,5 km, vía a más de 6, señales a más de 1,8… */
 const CULL = [];
 function cullAdd(root, maxOf) { const walk = o => { if (o.userData.cull) { CULL.push({ o, c: new THREE.Vector3(o.userData.cull.x, o.userData.cull.y, o.userData.cull.z), r: 30, max: o.userData.cull.max }); return; }
@@ -377,6 +375,6 @@ function cullAdd(root, maxOf) { const walk = o => { if (o.userData.cull) { CULL.
 function cullRun() { const p = G.camera.position; for (const e of CULL) { const v = e.c.distanceTo(p) - e.r < e.max; if (e.o.visible !== v) e.o.visible = v; } }
 const dbg = { free: null };
 const brilloUI = () => { const b = $('#btnBrillo'); if (b) { b.setAttribute('aria-pressed', POST.on); b.disabled = !POST.ok; } };
-window.TGV = { TRA, SEM, COMB, A30, CARROS, YO, POST, FERRO, dbg, fly, flyTo, PLACES, place: i => { placeI = i; setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, C19, C4, C9L, C10, CAMPUS, MIL, CCS, COO, AVM, SAL, MAK, VALH, LPRA, PSO, POSTO, GPOS, ARBO, CIRC, MOV, ENE, DIA, LUCY, SJUD, MOSQ, LIBE, NUDO, MAT, EST, ENT, CER, CAN, LAGO, PRAD, STAM, HOSM, ABB, CMZ, ARAU, C14, SJOR, PBOL, CAMD, MOLI, T21, SBO, SINT, JUAN, PINA, LJU, REBE, BOSQ, COLM, TERM, L14, JULI, ALPES, setView, at, get ready() { return ready; }, time: t => { G.target = t; G.tod = t; }, warp: n => { warp = n; } };
+window.TGV = { TRA, SEM, COMB, A30, CARROS, YO, POST, FERRO, dbg, fly, flyTo, PLACES, place: i => { placeI = i; setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, C19, C4, C9L, C10, CAMPUS, MIL, CCS, COO, AVM, SAL, MAK, VALH, LPRA, PSO, POSTO, GPOS, ARBO, CIRC, MOV, ENE, DIA, LUCY, SJUD, MOSQ, LIBE, NUDO, MAT, EST, ENT, CER, CAN, LAGO, PRAD, STAM, HOSM, ABB, CMZ, ARAU, C14, SJOR, PBOL, CAMD, MOLI, T21, SBO, SINT, JUAN, PINA, LJU, REBE, BOSQ, COLM, TERM, L14, JULI, ALPES, setView, at, get ready() { return ready; }, time: t => { G.reloj = t === undefined; if (!G.reloj) G.tod = t; }, warp: n => { warp = n; } };
 requestAnimationFrame(frame);
 boot().catch(e => { fatal('No se pudo arrancar: ' + (e && e.message || e)); console.error(e); });
