@@ -50,7 +50,7 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 | `Mayús` | Correr |
 | `Espacio` | Saltar (sentado en el tren parado: salir ya) |
 | Ratón | Mirar (un clic en la vista lo captura; `Esc` lo suelta) |
-| `E` | Subir y bajar: del TGV, del ascensor y de las cabinas del MegaCable |
+| `E` | Subir y bajar: del TGV, del ascensor y de las cabinas del MegaCable · robar el carro que se tenga al lado |
 | `C` | Cámara: cerca, lejos, en primera persona; en el tren, por dentro o por fuera |
 | `T` | Acelerar el viaje ×4, en el tren y en la cabina |
 | `R` | Volver al Parque Olaya |
@@ -58,7 +58,18 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 
 - **TGV.** Espera en el andén mientras uno ande cerca; se sube por cualquier puerta (marcas amarillas). Si no está, desde el andén se le llama. En cada estación se puede bajar o seguir.
 - **MegaCable.** En Olaya Herrera, Terminal, UTP y Las Brisas (marcas verdes) un ascensor sube al andén. Las cabinas entran despacio, se aborda la que uno quiera y en cada estación se elige entre bajarse o seguir.
+- **Carros.** Unos cuarenta circulan por las calles de alrededor. Si uno se les para al frente, frenan (y pitan); entonces `E` baja al conductor y el carro es de uno. También se pueden robar los parqueados.
 - En el celular hay palanca y botones.
+
+| Tecla | Qué hace al volante |
+| --- | --- |
+| `W` `S` | Acelerar · frenar y, detenido, reversa |
+| `A` `D` | Girar |
+| `Espacio` | Freno de mano (derrapa) |
+| `B` | Pito |
+| `C` | Cámara: cerca, lejos, desde el capó |
+| `R` | Volver a la calle si uno quedó atascado |
+| `E` | Bajarse, casi detenido; el carro queda ahí |
 
 Un clic en el perfil de la línea (abajo) lleva el tren a ese punto; los botones «Ir a» lo dejan en cada estación.
 
@@ -218,6 +229,8 @@ src/
   gfx/pintadas.js     El pincel de las fachadas pintadas a mano (en metros) y el lienzo que las reúne; lo usan avenida.js, encuentro.js, ccvictoria.js, exito.js y egoya.js
   gfx/megacable.js    Megacable: estaciones por fuera y por dentro (andén, ascensor), torres, cable y cabinas con su horario: despacio en las estaciones, media vuelta en los extremos
   libre/mundolibre.js Mundo Libre: andar, saltar, cámara, subir y bajar del TGV y del Megacable, radar y avisos
+  libre/trafico.js    los carros que circulan: red de calles, carriles, cruces por turnos, paso a nivel, y frenar ante la persona
+  libre/conducir.js   robar un carro y manejarlo: motor, dirección, ruedas sobre el piso, choques, cámara y el conductor que huye
   libre/persona.js    el personaje (assets/yo.glb) y la mezcla de sus movimientos al compás de los pies
   libre/colision.js   choques y suelo a partir de la misma geometría que se dibuja, en baldosas de 64 m preparadas por ratos
   gfx/megadata.js     trazado del Megacable tomado de OpenStreetMap

@@ -151,7 +151,7 @@ function maneja(c, dt, cam) {
   if (c.paso > 0) c.paso -= dt; else if (c.quieto > 11 && quien && quien.c.e && !quien.mio && c.id < quien.c.id) c.paso = 3.5; if (c.tapado && c.quieto > 9) { c.tapado = false; c.oq = c.o0; c.mira = 5; }
   /* dirección: persigue un punto del carril */
   const la = 3.4 + c.v * .42, t = ruta(c, c.s + la, c.o, qa), al = angDiff(Math.atan2(t.x - c.x, t.y - c.y), c.h), dist = Math.max(2.5, Math.hypot(t.x - c.x, t.y - c.y)), kap = clamp(2 * Math.sin(clamp(al, -1.5, 1.5)) / dist, -.25, .25);
-  c.h += c.v * kap * dt; c.x += Math.sin(c.h) * c.v * dt + c.gx * dt; c.y += Math.cos(c.h) * c.v * dt + c.gy * dt; const am = Math.exp(-dt * 3.5); c.gx *= am; c.gy *= am;
+  c.h += c.v * kap * dt; c.x += Math.sin(c.h) * c.v * dt + c.gx * dt; c.y += Math.cos(c.h) * c.v * dt + c.gy * dt; const am = Math.exp(-dt * 1.8); c.gx *= am; c.gy *= am;
   const p = ruta(c, c.s, c.o, qa); c.s = Math.max(0, c.s + clamp((c.x - p.x) * p.tx + (c.y - p.y) * p.ty, -.4, c.v * dt * 2.2 + .4)); if (Math.hypot(c.x - p.x, c.y - p.y) > 14) c.quieto = 99;
   asienta(c, dt, cam);
 }

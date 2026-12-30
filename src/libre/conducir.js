@@ -23,7 +23,7 @@ export function preparaCarro(d) { D = d; YO = d.YO; TRA.pito = c => Snd.pito(cla
 const nombre = c => { const m = modelo(c.k); return c.taxi ? 'taxi ' + m.marca + ' ' + m.n : m.marca + ' ' + m.n; };
 /* el carro más a mano, si está parado o casi: de los que circulan, de los abandonados o de los parqueados */
 export function buscaCarro() {
-  if (YO.aire) return false; let b = null, bd = 1.35; for (const q of autosCerca(YO.x, YO.y, 6)) { if (Math.abs(q.z - YO.z) > 1.2 || q.c.v > 2) continue; const dx = YO.x - q.x, dy = YO.y - q.y, d = Math.hypot(Math.max(0, Math.abs(dx * q.fx + dy * q.fy) - q.largo / 2), Math.max(0, Math.abs(-dx * q.fy + dy * q.fx) - q.ancho / 2)); if (d < bd) { bd = d; b = q.c; } }
+  if (YO.aire) return false; let b = null, bd = 2.9; for (const q of autosCerca(YO.x, YO.y, 7)) { if (Math.abs(q.z - YO.z) > 1.2 || q.c.v > 2) continue; const dx = YO.x - q.x, dy = YO.y - q.y, d = Math.hypot(Math.max(0, Math.abs(dx * q.fx + dy * q.fy) - q.largo / 2), Math.max(0, Math.abs(-dx * q.fy + dy * q.fx) - q.ancho / 2)); if (d < bd) { bd = d; b = q.c; } }
   const p = carroEn(YO.x, YO.y, Math.min(bd, 1.1)); if (p && Math.abs(p.z - YO.z) < 1.2) { D.accion('Robar el carro', nombre(p) + ' · parqueado', () => sube(p, 'quieto')); return true; }
   if (!b) return false; const gente = !!b.e; D.accion(gente ? 'Robar el carro' : 'Subir al carro', nombre(b) + (gente ? ' · el conductor se baja' : ''), () => sube(b, gente ? 'trafico' : 'suelto')); return true;
 }
@@ -31,7 +31,7 @@ function sube(c, de) {
   const m = modelo(c.k), h = de === 'quieto' ? Math.atan2(c.dx, c.dy) : c.h;
   A = { k: c.k, col: c.col, taxi: c.taxi, pla: c.pla, L: m.L, W: m.W, H: m.H, eje: m.wf - m.wr, x: c.x, y: c.y, z: c.z, h, v: 0, vl: 0, giro: 0, vz: 0, aire: 0, pend: c.pend || 0, lado: c.lado || 0, m: new THREE.Matrix4(), parado: 0, freno: 1, gas: 0, n: nombre(c), id: c.id || 0 };
   if (de === 'quieto') quitar([c]); else quitaAuto(c); TRA.mio = A; coloca(A);
-  if (de === 'trafico') echa(A); entra = .42; YO.modo = 'carro'; YO.v = YO.vx = YO.vy = YO.vz = 0; YO.aire = false; YO.lado = 0; YO.cam.n = 0; YO.cam.quieta = 9; Snd.puerta(); if (!sube.dicho) { sube.dicho = 1; D.flash('W acelera, S frena y da reversa, A y D giran, Espacio es el freno de mano, B el pito y E para bajarte'); }
+  if (de === 'trafico') echa(A); entra = .42; YO.modo = 'carro'; YO.v = YO.vx = YO.vy = YO.vz = 0; YO.aire = false; YO.lado = 0; YO.cam.n = 0; YO.cam.quieta = 9; Snd.puerta(); D.rotulos(true, sube.dicho ? 0 : 14); sube.dicho = 1;
   YO.ax = YO.x; YO.ay = YO.y;
 }
 /* punto junto a la puerta: lado 1 izquierda, −1 derecha; av metros hacia delante del centro */
@@ -39,7 +39,7 @@ const junto = (c, lado, sep, av = .15) => [c.x + Math.sin(c.h) * av - Math.cos(c
 export function bajaCarro(fuerza) {
   if (!A) return true; if (Math.abs(A.v) > 3 && !fuerza) { D.flash('Frena para bajarte'); return false; }
   recoge(A.x, A.y, 9); let b = null, bp = 1e9; for (const [l, av] of [[1, .15], [-1, .15], [1, -1.4], [-1, -1.4], [1, 1.6], [-1, 1.6]]) for (const s of [.42, .7]) { const q = junto(A, l, s, av), z = piso(q[0], q[1], A.z, .6); pt.x = q[0]; pt.y = q[1]; pt.z = z; empuja(pt, .3, 1.8, .48); for (const o of autosCerca(q[0], q[1], 6)) empujaCaja(pt, .3, o.x, o.y, o.fx, o.fy, o.largo / 2, o.ancho / 2); const e = Math.hypot(pt.x - q[0], pt.y - q[1]) * 5 + Math.abs(z - A.z) * 1.5 + (l < 0 ? .2 : 0) + Math.abs(av) * .1; if (e < bp) { bp = e; b = [q[0], q[1], z]; } }
-  A.v = A.vl = 0; A.freno = 0; TRA.sueltos.push(A); TRA.mio = null; const h = A.h; A = null; YO.modo = 'pie'; YO.cam.n = 0; D.pon(b[0], b[1], b[2] + .02, h); Snd.motor(0, 0, false); Snd.puerta(); return true;
+  A.v = A.vl = 0; A.freno = 0; TRA.sueltos.push(A); TRA.mio = null; const h = A.h; A = null; YO.modo = 'pie'; YO.cam.n = 0; D.pon(b[0], b[1], b[2] + .02, h); D.rotulos(false); Snd.motor(0, 0, false); Snd.puerta(); return true;
 }
 export function teclaCarro(c) {
   if (c === 'KeyE') bajaCarro(); else if (c === 'KeyC') YO.cam.n = (YO.cam.n + 1) % 3; else if (c === 'KeyB') Snd.pito(1, A ? A.k : 0);
@@ -47,10 +47,14 @@ export function teclaCarro(c) {
 }
 
 /* ───────── manejar ───────── */
+/* un golpe fuerte a uno parqueado lo saca de su sitio: deja de ser de la ciudad y queda suelto */
+function arranca(o) { const c = carroEn(o.x, o.y, .5); if (!c) return null; quitar([c]); const m = modelo(c.k), n = { k: c.k, col: c.col, taxi: c.taxi, pla: c.pla, L: m.L, W: m.W, H: m.H, x: c.x, y: c.y, z: c.z, h: Math.atan2(c.dx, c.dy), v: 0, pend: 0, lado: 0, m: new THREE.Matrix4(), gx: 0, gy: 0, freno: 0 }; TRA.sueltos.push(n); coloca(n); return n; }
 const ruedas = [[1, 1], [1, -1], [-1, 1], [-1, -1]], Z4 = [0, 0, 0, 0];
+/* al volante, acelerar y girar no se reparten la fuerza como al caminar */
+const volante = () => { const m = D.mando(), a = YO.palanca; return Math.abs(a.x) + Math.abs(a.y) > .01 ? { x: Math.sign(m.x) * Math.max(0, Math.abs(m.x) - .12) / .88, y: Math.abs(m.y) < .2 ? 0 : m.y } : { x: Math.sign(m.x), y: Math.sign(m.y) }; };
 export function pasoCarro(dt) {
   if (!A) { YO.modo = 'pie'; return; } const hx0 = Math.sin(A.h), hy0 = Math.cos(A.h); prep = preparaCol(A.x + hx0 * A.v * .75, A.y + hy0 * A.v * .75, 6, 42, 0); recoge(A.x, A.y, 9);
-  if (entra > 0) entra -= dt; const m = entra > 0 ? { x: 0, y: 0 } : D.mando(), mano = entra <= 0 && D.keys.has('Space') || A.manoT > 0; if (A.manoT > 0) A.manoT -= dt;
+  if (entra > 0) entra -= dt; const m = entra > 0 ? { x: 0, y: 0 } : volante(), mano = entra <= 0 && D.keys.has('Space') || A.manoT > 0; if (A.manoT > 0) A.manoT -= dt;
   /* motor y frenos */
   let v = A.v; A.gas += ((m.y > .05 && v > -.3 ? m.y : 0) - A.gas) * (1 - Math.exp(-dt * 6)); const tope = VMAX * (.9 + .1 * modelo(A.k).L / 4.2); let fren = 0;
   if (m.y > .05) { if (v < -.3) { v = Math.min(0, v + 9 * dt); fren = 1; } else v += 5.4 * m.y * Math.max(0, 1 - Math.pow(Math.max(0, v) / tope, 1.6)) * dt; } else if (m.y < -.05) { if (v > .3) { v = Math.max(0, v + 10 * m.y * dt); fren = 1; } else v = Math.max(-ATRAS, v + 4 * m.y * dt); }
@@ -65,10 +69,10 @@ export function pasoCarro(dt) {
   for (let i = 0; i < n; i++) {
     A.x = clamp(A.x + vx * h, -9600, W.lx * CELL - 30); A.y = clamp(A.y + vy * h, 30, W.ly * CELL - 30);
     if (listo) for (const a of [A.L / 2 - A.W / 2, -(A.L / 2 - A.W / 2), 0]) {
-      const cx = pt.x = A.x + Math.sin(A.h) * a, cy = pt.y = A.y + Math.cos(A.h) * a, r = A.W / 2 - .02; pt.z = A.z + Math.sin(A.pend) * a; empuja(pt, r, 1.9 * r + .5, .4); let ex = pt.x - cx, ey = pt.y - cy; const topa = (e, f, otro) => { const l = Math.hypot(e, f); if (l < 1e-4) return; const nx = e / l, ny = f / l; A.x += e; A.y += f; A.h += clamp((Math.cos(A.h) * e - Math.sin(A.h) * f) * a / (a * a + 1.6) * .8, -.06, .06); const vn = vx * nx + vy * ny; if (vn < 0) { const k = otro ? .62 : 1.12; vx -= nx * vn * k; vy -= ny * vn * k; const ro = otro ? 1 : .985; vx *= ro; vy *= ro; if (-vn > choque) choque = -vn; if (otro && otro !== true) golpea(otro, nx * vn * .62, ny * vn * .62); } };
+      const cx = pt.x = A.x + Math.sin(A.h) * a, cy = pt.y = A.y + Math.cos(A.h) * a, r = A.W / 2 - .02; pt.z = A.z + Math.sin(A.pend) * a; empuja(pt, r, 1.9 * r + .5, .4); let ex = pt.x - cx, ey = pt.y - cy; const topa = (e, f, otro) => { const l = Math.hypot(e, f); if (l < 1e-4) return; const nx = e / l, ny = f / l; A.x += e; A.y += f; A.h += clamp((Math.cos(A.h) * e - Math.sin(A.h) * f) * a / (a * a + 1.6) * .8, -.06, .06); const vn = vx * nx + vy * ny; if (vn < 0) { const k = otro ? .62 : 1.12; vx -= nx * vn * k; vy -= ny * vn * k; const ro = otro ? 1 : .985; vx *= ro; vy *= ro; if (-vn > choque) choque = -vn; if (otro) { const c = otro.largo ? -vn > 2.2 ? arranca(otro) : null : otro; if (c) golpea(c, nx * vn * .62, ny * vn * .62); } } };
       topa(ex, ey);
       const caja = (o, otro) => { if (A.z > o.z + o.alto || o.z > A.z + A.H) return; pt.x = A.x + Math.sin(A.h) * a; pt.y = A.y + Math.cos(A.h) * a; const px = pt.x, py = pt.y; if (empujaCaja(pt, r, o.x, o.y, o.fx, o.fy, o.largo / 2, o.ancho / 2)) topa(pt.x - px, pt.y - py, otro); };
-      if (W.carrosCerca) for (const o of W.carrosCerca(A.x, A.y, 8)) caja(o); for (const o of autosCerca(A.x, A.y, 8)) caja(o, o.c); if (W.busesCerca) for (const o of W.busesCerca(A.x, A.y, 16)) caja(o);
+      if (W.carrosCerca) for (const o of W.carrosCerca(A.x, A.y, 8)) caja(o, o); for (const o of autosCerca(A.x, A.y, 8)) caja(o, o.c); if (W.busesCerca) for (const o of W.busesCerca(A.x, A.y, 16)) caja(o);
       for (let k = 0; k < cars.length; k++) { const c = poses[k]; if (Math.abs(c.cx - A.x) > 16 || Math.abs(c.cy - A.y) > 16) continue; const l = Math.hypot(c.fx, c.fy) || 1; caja({ x: c.cx, y: c.cy, z: c.cz, alto: 4, fx: c.fx / l, fy: c.fy / l, largo: cars[k].len + .6, ancho: 2.94 }); } } }
   { const X = Math.sin(A.h), Y = Math.cos(A.h); v = vx * X + vy * Y; A.vl = vx * Y - vy * X; }
   golpeT -= dt; if (choque > 1.6 && golpeT <= 0) { golpeT = .25; Snd.choque(clamp(choque / 14, .15, 1)); sacude = Math.min(1, choque / 12); } sacude *= Math.exp(-dt * 5);
@@ -83,7 +87,7 @@ export function pasoCarro(dt) {
   YO.x = A.x; YO.y = A.y; YO.z = YO.zv = A.z; YO.h = A.h; YO.v = Math.abs(v); YO.vx = X * v; YO.vy = Y * v; Snd.motor(Math.abs(v), A.gas, true);
   if (entra <= 0 && Math.abs(v) < 2.2 && Math.abs(m.y) < .05) D.accion('Bajarte del carro', A.n, () => bajaCarro()); D.info(A.n + ' · ' + Math.round(Math.abs(v) * 3.6) + ' km/h' + (v < -.4 ? ' · reversa' : ''));
 }
-export function movimientoSueltos(dt) { for (const c of TRA.sueltos) { if (!c.gx && !c.gy) continue; c.x += c.gx * dt; c.y += c.gy * dt; const k = Math.exp(-dt * 3.2); c.gx *= k; c.gy *= k; if (Math.hypot(c.gx, c.gy) < .05) c.gx = c.gy = 0; const g = pisoEn(c.x, c.y, c.z, .5); if (g !== null) c.z = g; coloca(c); } mueveConductor(dt); }
+export function movimientoSueltos(dt) { for (const c of TRA.sueltos) { if (!c.gx && !c.gy) continue; c.x += c.gx * dt; c.y += c.gy * dt; if (A && Math.hypot(c.x - A.x, c.y - A.y) < 7) { pt.x = c.x; pt.y = c.y; pt.z = c.z; empuja(pt, c.W / 2, 1.9, .5); c.x = pt.x; c.y = pt.y; } const k = Math.exp(-dt * 1.7); c.gx *= k; c.gy *= k; if (Math.hypot(c.gx, c.gy) < .05) c.gx = c.gy = 0; const g = pisoEn(c.x, c.y, c.z, .5); if (g !== null) c.z = g; coloca(c); } mueveConductor(dt); }
 export const cierraCarro = () => { if (A) bajaCarro(true); Snd.motor(0, 0, false); if (CO) CO.g.visible = false; };
 
 /* ───────── cámara ───────── */
@@ -100,12 +104,12 @@ export function miraCarro(dt, pos, tgt, up, cam) {
 }
 
 /* ───────── el conductor al que se le roba el carro: sale por su puerta y echa a correr ───────── */
-let CO = null; const ROPA = [0xb8c4d8, 0xd9b8a0, 0xa9c4a4, 0xd8cf9c];
+let CO = null; const ROPA = [[1.5, 2.3, 3.8], [3.6, 1.7, 1.4], [1.6, 2.9, 1.7], [3.4, 3.2, 2.6]];
 function echa(c) {
   if (!PER.ready) return; if (!CO) { const o = SK.clone(PER.modelo), g = new THREE.Group(); g.name = 'persona'; g.add(o); const mats = []; o.traverse(m => { if (!m.isMesh) return; const f = t => { const q = t.clone(); q.onBeforeCompile = t.onBeforeCompile; q.customProgramCacheKey = t.customProgramCacheKey; if (t.name === 'ropa') mats.push(q); return q; }; m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); m.frustumCulled = false; m.castShadow = true; });
-    o.traverse(b => { if (b.isBone && /Head$/.test(b.name)) b.scale.setScalar(1); }); o.rotation.z = 0; const mix = new THREE.AnimationMixer(o), acc = {}; for (const n of ['quieto', 'corre']) { const a = mix.clipAction(PER.A[n].getClip()); a.play(); a.setEffectiveWeight(n === 'corre' ? 0 : 1); acc[n] = a; } G.scene.add(g); CO = { g, mix, acc, mats, t: 99, x: 0, y: 0, z: 0, h: 0 }; }
+    o.traverse(b => { if (b.isBone && PER.cabeza && b.name === PER.cabeza.name) b.scale.setScalar(1); }); o.rotation.z = 0; const mix = new THREE.AnimationMixer(o), acc = {}; for (const n of ['quieto', 'corre']) { const a = mix.clipAction(PER.A[n].getClip()); a.play(); a.setEffectiveWeight(n === 'corre' ? 0 : 1); acc[n] = a; } G.scene.add(g); CO = { g, mix, acc, mats, t: 99, x: 0, y: 0, z: 0, h: 0 }; }
   /* por la puerta del conductor, o por la otra si ahí está quien roba */
-  const a = junto(c, 1, .5), b = junto(c, -1, .5), l = Math.hypot(a[0] - YO.x, a[1] - YO.y) > .9 ? 1 : -1, p = l > 0 ? a : b; CO.x = p[0]; CO.y = p[1]; CO.z = c.z; CO.t = 0; CO.h = c.h - l * Math.PI / 2; CO.lado = l; CO.ch = c.h; for (const m of CO.mats) m.color.setHex(ROPA[(Math.random() * ROPA.length) | 0]); CO.g.visible = true;
+  const a = junto(c, 1, .5), b = junto(c, -1, .5), l = Math.hypot(a[0] - YO.x, a[1] - YO.y) > .9 ? 1 : -1, p = l > 0 ? a : b; CO.x = p[0]; CO.y = p[1]; CO.z = c.z; CO.t = 0; CO.h = c.h - l * Math.PI / 2; CO.lado = l; CO.ch = c.h; for (const m of CO.mats) m.color.setRGB(...ROPA[c.id % ROPA.length]); CO.g.visible = true;
 }
 function mueveConductor(dt) {
   if (!CO || !CO.g.visible) return; CO.t += dt; const t = CO.t, f = clamp((t - .7) / .5, 0, 1); if (t > 14 || Math.hypot(CO.x - G.camera.position.x, CO.y + G.camera.position.z) > 90) { CO.g.visible = false; return; }

@@ -23,7 +23,7 @@ const CAMS = { pie: [3.3, 5.4, 0], cabina: [4.6, 9, 0] };
 export const YO = { on: false, modo: 'pie', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, v: 0, h: 0, aire: false, salto: -1, caida: 0, tierra: 9, golpe: 0, ocio: 0, zv: 0, lado: 0, cam: { yaw: 0, pitch: -.1, d: 3.3, n: 0, quieta: 9, fov: 60 }, c: -1, rapido: false, extra: 0, espera: false, accion: null, palanca: { x: 0, y: 0 }, listo: false, foco: { x: 0, y: 0, z: 0 } };
 const oc = {}, P = {}, pt = { x: 0, y: 0, z: 0 }, v3 = new THREE.Vector3(); let D = null, fundido = null, prep = 0, pideSalto = -1, desde = null, parada = null, info = '', ayudaT = 0, marcas = null, cargando = false, saluda = 0;
 
-export function preparaYo(deps) { D = deps; interfaz(); preparaCarro({ YO, pon, accion, info: t => { info = t; }, flash: D.flash, mando, keys: D.keys, tope }); }
+export function preparaYo(deps) { D = deps; interfaz(); preparaCarro({ YO, pon, accion, info: t => { info = t; }, flash: t => D.flash(t), rotulos, mando, keys: D.keys, tope }); }
 const reloj = () => G.time + YO.extra;
 export const relojCable = reloj;
 
@@ -201,12 +201,15 @@ function marca() {
 
 /* ───────── lo que se ve en pantalla: aviso de acción, sitio, ayuda, radar y mandos táctiles ───────── */
 let el = {}, ultimo = '', ut = '';
+const TECLAS = [['W A S D', 'caminar'], ['Mayús', 'correr'], ['Espacio', 'saltar'], ['Ratón', 'mirar'], ['E', 'subir, bajar o robar un carro'], ['C', 'cámara'], ['V', 'salir']], TCARRO = [['W', 'acelerar'], ['S', 'frenar y reversa'], ['A D', 'girar'], ['Espacio', 'freno de mano'], ['B', 'pito'], ['C', 'cámara'], ['R', 'volver a la calle'], ['E', 'bajarte del carro']];
+/* la ayuda y los botones táctiles dicen lo que hacen a pie o al volante */
+function rotulos(carro, t = 0) { $('#yoAyuda').innerHTML = (carro ? TCARRO : TECLAS).map(([k, x]) => '<span>' + k.split(' ').map(q => '<kbd>' + q + '</kbd>').join('') + ' ' + x + '</span>').join(''); $('#yoBot [data-k=Space]').textContent = carro ? 'Freno' : 'Saltar'; $('#yoBot [data-k=KeyT]').textContent = carro ? 'Pito' : '×4'; if (t) { ayudaT = t; $('#yoAyuda').classList.add('on'); } else if (!carro && ayudaT > 0) ayudaT = .01; }
 function interfaz() {
   const d = document.createElement('div'); d.id = 'yo'; d.innerHTML = '<div id="yoFundido"></div><div id="yoSitio"><b></b><span></span></div><button type="button" id="yoAcc" hidden><kbd>E</kbd><span><b></b><small></small></span></button><div id="yoInfo" hidden></div>'
-    + '<div id="yoAyuda" class="glass"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> caminar</span><span><kbd>Mayús</kbd> correr</span><span><kbd>Espacio</kbd> saltar</span><span><kbd>Ratón</kbd> mirar</span><span><kbd>E</kbd> subir o bajar</span><span><kbd>C</kbd> cámara</span><span><kbd>V</kbd> salir</span></div>'
+    + '<div id="yoAyuda" class="glass"></div>'
     + '<div id="yoTactil"><div id="yoPal"><i></i></div><div id="yoBot"><button type="button" data-k="Space">Saltar</button><button type="button" data-k="KeyC">Cámara</button><button type="button" data-k="KeyT">×4</button></div></div>';
   $('#stage').appendChild(d); el = { acc: $('#yoAcc'), at: $('#yoAcc b'), as: $('#yoAcc small'), info: $('#yoInfo'), sb: $('#yoSitio b'), ss: $('#yoSitio span') };
-  el.acc.onclick = () => { teclaYo('KeyE'); D.foco(); }; for (const b of d.querySelectorAll('#yoBot button')) b.addEventListener('pointerdown', e => { e.preventDefault(); teclaYo(b.dataset.k); });
+  rotulos(false); el.acc.onclick = () => { teclaYo('KeyE'); D.foco(); }; for (const b of d.querySelectorAll('#yoBot button')) { const fuera = () => D.keys.delete('Space'); b.addEventListener('pointerdown', e => { e.preventDefault(); if (YO.modo === 'carro' && b.dataset.k === 'Space') { D.keys.add('Space'); return; } teclaYo(YO.modo === 'carro' && b.dataset.k === 'KeyT' ? 'KeyB' : b.dataset.k); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) if (b.dataset.k === 'Space') b.addEventListener(n, fuera); }
   const p = $('#yoPal'), i = p.firstChild, mueve = e => { const r = p.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = 1 - (e.clientY - r.top) / r.height * 2; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } YO.palanca.x = x; YO.palanca.y = y; i.style.transform = `translate(${x * 34}px,${-y * 34}px)`; }, suelta = () => { YO.palanca.x = YO.palanca.y = 0; i.style.transform = ''; };
   p.addEventListener('pointerdown', e => { e.preventDefault(); try { p.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } mueve(e); }); p.addEventListener('pointermove', e => { if (e.buttons || e.pressure > 0) mueve(e); }); p.addEventListener('pointerup', suelta); p.addEventListener('pointercancel', suelta);
 }
