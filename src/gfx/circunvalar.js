@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { clamp, lerp } from '../util.js';
 import { W, gz, gzDraw, inPoly } from '../world.js';
 import { G } from './scene.js';
+import { caraSem } from './semaforos.js';
 import { TRK } from './trackgfx.js';
 import { tex } from './landmarks.js';
 import { box, cyl, beam } from './victoria.js';
@@ -212,7 +213,7 @@ export function buildCircunvalar() {
   for (let s = S0 + 24; s < S1 - 12; s += 64) { if (enCebra(s + 1, 7) || dBoca(s + 1, 1) < 3 || dBoca(s + 7, 1) < 3) continue; calco('bici', s, 5.8, .8, 1.92); calco('bici', s + 6, 7, .8, 1.92, true); }
 
   /* 6. semáforos de ménsula antes de cada cebra con semáforo: poste al sur, brazo sobre los carriles y dos caras colgadas */
-  const cabeza = (s, o, z0, dir) => { box(O.parts, pt(s, o), z0, .26, .36, 1.02, dir, M.negro); const a = pt(s - .14, o + .16), b = pt(s - .14, o - .16); D.quad([a[0], a[1], z0 + .02], [b[0], b[1], z0 + .02], [b[0], b[1], z0 + 1], [a[0], a[1], z0 + 1], A.uv('semaforo')); };
+  const cabeza = (s, o, z0, dir) => { box(O.parts, pt(s, o), z0, .26, .36, 1.02, dir, M.negro); const a = pt(s - .14, o + .16), b = pt(s - .14, o - .16); D.quad([a[0], a[1], z0 + .02], [b[0], b[1], z0 + .02], [b[0], b[1], z0 + 1], [a[0], a[1], z0 + 1], A.uv('semaforo')); const m = pt(s - .145, o); caraSem(m[0], m[1], [z0 + .82, z0 + .51, z0 + .2], -dir[0], -dir[1], .112); };
   for (const z of Z) if (z.k && !z.sal) { const s = z.s - 3.7, q = at(s), dir = [q[2], q[3]], p = pt(s, CS - .7), zb = gt(p[0], p[1]) + ZA, h = 6.2, e = pt(s, 2.4);
     cyl(O.parts, p, zb, .12, .085, h + .25, M.galv, 8); cyl(O.parts, p, zb, .13, .13, 1.5, O.M.blanco, 8, false); for (const u of [.3, .9]) cyl(O.parts, p, zb + u, .135, .135, .3, M.negro, 8, false); beam(O.parts, [p[0], p[1], zb + h], [e[0], e[1], zb + h + .2], .11, .11, M.galv); for (const o of [-1.5, 1.6]) cabeza(s, o, zb + h - 1.08, dir); cabeza(s, CS - .42, zb + 2.5, dir);
     const pn = pt(s, CN + .55), zn = gt(pn[0], pn[1]) + ZA; cyl(O.parts, pn, zn, .07, .06, 3.5, M.galv, 8); cabeza(s, CN + .3, zn + 2.45, dir); }
