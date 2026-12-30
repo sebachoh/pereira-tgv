@@ -26,6 +26,7 @@ import { parqueado } from './megabusmodelo.js';
 import { poner } from './carros.js';
 import { enEstacion } from './megabus.js';
 import { FAC } from './avenida30fac.js';
+import { fachada } from './avenida30oestefac.js';
 import { caraSem } from './semaforos.js';
 import { SUR, BUSS, NOR, BUSN, HS, HN, CEBRAS, SEMAF, ABIERTO, EDIF, FUERA, LOTE } from './avenida30data.js';
 
@@ -223,7 +224,7 @@ export function buildAvenida30() {
       if (!ab && !dd) { cierra(v, AMA); dd = true; } pv = v; } }
 
   /* ── 3. fachadas ── */
-  const Q = []; for (const f of A30.fac) for (const m of f.m) { const off = .14, h = W.bZ1[f.b] - f.z, zp = Math.min(gz(m.a[0], m.a[1]), gz(m.b[0], m.b[1])); if (h < 1.5) continue; const o = Object.assign({ col: f.c, i: m.i, main: m.main }, f.o); Q.push({ p0: [m.a[0] + m.nx * off, m.a[1] + m.ny * off], p1: [m.b[0] + m.nx * off, m.b[1] + m.ny * off], z0: f.z, z1: W.bZ1[f.b], w: m.l, h, below: Math.max(.6, f.z - zp + .4), paint: (d, w, hh) => FAC[f.f](d, w, hh, o) }); }
+  const Q = []; for (const f of A30.fac) for (const m of f.m) { const off = .14, h = W.bZ1[f.b] - f.z, zp = Math.min(gz(m.a[0], m.a[1]), gz(m.b[0], m.b[1])); if (h < 1.5) continue; const o = Object.assign({ col: f.c, i: m.i, main: m.main }, f.o), X = o.fx, P = X && (X.i === undefined || X.i === m.i) ? fachada(X, m.main || X.i === m.i) : (d, w, hh) => FAC[f.f](d, w, hh, o); Q.push({ p0: [m.a[0] + m.nx * off, m.a[1] + m.ny * off], p1: [m.b[0] + m.nx * off, m.b[1] + m.ny * off], z0: f.z, z1: W.bZ1[f.b], w: m.l, h, below: Math.max(.6, f.z - zp + .4), paint: P }); }
   const cartel = (p, d, w, z, h, paint, k) => { const a = [p[0] - d[0] * w / 2, p[1] - d[1] * w / 2], b = [p[0] + d[0] * w / 2, p[1] + d[1] * w / 2]; Q.push({ p0: a, p1: b, z0: z, z1: z + h, w, h, below: 0, paint, k: k || 1.6 }); };
   estaciones({ g, M, BL, F, bz, cartel, at3, R, GRIS, AMA, ACERO });
   mobiliario({ g, M, BL, F, bz, cartel, R, GRIS, AMA, NEG, ACERO, VERDE, at3 });

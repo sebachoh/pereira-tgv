@@ -56,7 +56,7 @@ const enEst = (x, y, m) => BUS.list.some(e => Math.abs((x - e.cx) * e.ux + (y - 
 /* 1, calzada sur · 2, calzada norte · 3, separador · 0, fuera; m: metros de más por fuera */
 function en(x, y, m) {
   if (SOLO) return 0;
-  if (x < XW - 4 || x > XE + 2 || y < Y0 - 22 || y > Y1 + 22) return 0; const a = AS.st(x, y, 16 + m), b = AN.st(x, y, 16 + m);
+  if (x < XW - 4 || x > XE + (ANEXO ? 0 : 2) || y < Y0 - 22 || y > Y1 + 22) return 0; const a = AS.st(x, y, 16 + m), b = AN.st(x, y, 16 + m);
   if (a && a[1] > K(AS, a[0]) - m && a[1] < Mi(AS) + m) return 1; if (b && b[1] < K(AN, b[0]) + m && b[1] > Mi(AN) - m) return 2;
   if (a && b && a[1] > 0 && b[1] < 0 && a[1] - Mi(AS) + Mi(AN) - b[1] < HUECO + .5) return 3; return 0;
 }
@@ -232,7 +232,7 @@ function buildAvenidaOeste() {
   mobiliario({ g, M, BL, F, bz, NEG, ACERO, VERDE });
 
   /* ── 4. carros, motos y buses quietos ── */
-  let nc = 0; const pone = (p, d, z, o) => { if (enEstacion(p[0], p[1])) return; poner(p, d, z, o); nc++; };
+  let nc = 0; const pone = (p, d, z, o) => { if (enEstacion(p[0], p[1])) return; poner(p, d, z + .05, o); nc++; };
   if (!SOLO) for (const E of EJES) { const n = carriles(E, E.L / 2); for (let c = 0; c < n; c++) for (let s = 8 + R() * 14; s < E.L - 6; s += (R() < .35 ? 6.8 : 12 + R() * 38)) { const x = E.at(s)[0]; if (cebra(E, x, 3) || abierto(x - 3) || abierto(x + 3)) continue; const q = E.at(s), nn = carriles(E, s); if (c >= nn) continue; const p = E.pt(s, lerp(K(E, s), Dv(E), (c + .5) / nn)); pone(p, [q[2] * E.sg, q[3] * E.sg], gz(p[0], p[1]) + ZC, { taxi: R() < .16 }); } }
   if (!SOLO) for (const E of EJES) for (let s = 6; s < E.L - 6; s += 2.75) { const [h, f] = hondo(E, s), k = id(E) + 'k'; if (!f || h < 8.4 || dBoca(k, s) < 2.6 || enOtra(...E.pt(s, K(E, s) - E.sg * (h - 3)))) continue; const o = K(E, s) - E.sg * (h - 3.2), q = E.at(s), p = E.pt(s, o), n = [q[3] * E.sg, -q[2] * E.sg], a = E.pt(s - 1.37, K(E, s) - E.sg * (h - .9)), b = E.pt(s - 1.37, K(E, s) - E.sg * (h - 5.4)), w = [q[2] * .1, q[3] * .1]; bz('pint', a[0]).quad(at3(a, ZA), at3(b, ZA), at3([b[0] + w[0], b[1] + w[1]], ZA), at3([a[0] + w[0], a[1] + w[1]], ZA), null, BLA); if (R() < .42 && !A3O.jardin.some(j => Math.hypot(j[0] - p[0], j[1] - p[1]) < 2.8)) pone(p, n, gz(p[0], p[1]) + ZA); else if (R() < .3) for (const u of [-.7, .2, 1.1]) { const m = E.pt(s + u, o - E.sg * 1.4); moto(BL(m), F(m, n), gz(m[0], m[1]) + ZA, ['#b3261e', '#1b1c1e', '#2b4f9a', '#c9cbcc'][(R() * 4) | 0]); } }
   for (const [k, x, o] of QUIETOS) { if (x < XW + 3) continue; const E = k === 'S' ? AS : AN, s = E.sx(x), p = E.pt(s, K(E, s) - E.sg * o), q = E.at(s); if (!A3O.jardin.some(j => Math.hypot(j[0] - p[0], j[1] - p[1]) < 2.2)) pone(p, [q[3] * E.sg, -q[2] * E.sg], gz(p[0], p[1]) + ZA - .06); }
@@ -326,6 +326,6 @@ return { A3O, pad: padAvenidaOeste, prep: prepAvenidaOeste, build: buildAvenidaO
 }
 
 /* de oriente a occidente */
-export const TRECHOS = [avenida(EJE1, DAT1, [SUR0[0], NOR0[0]], 2126), avenida(DATM.EJEM, DATM, null, 335), avenida(EJE_M, MARAYA, null, 130), avenida(EJE_B, BATALLON, null, 1), avenida(DAT6.EJE_C, DAT6.CERCA, null, -692), avenida(DAT6.EJE_D, DAT6.TALUD, null, -1310), avenida(DAT6.EJE_V, DAT6.VIAJERO, null, -1440)];
+export const TRECHOS = [avenida(EJE1, DAT1, [SUR0[0], NOR0[0]], 2126), avenida(DATM.EJEM, DATM, null, 335), avenida(EJE_M, MARAYA, null, 130), avenida(EJE_B, BATALLON, null, 0), avenida(DAT6.EJE_C, DAT6.CERCA, null, -692), avenida(DAT6.EJE_D, DAT6.TALUD, null, -1310), avenida(DAT6.EJE_V, DAT6.VIAJERO, null, -1440)];
 export const A3O = TRECHOS[0].A3O;
 export const padAvenidaOeste = () => TRECHOS.forEach(t => t.pad()), prepAvenidaOeste = () => TRECHOS.forEach(t => t.prep()), buildAvenidaOeste = () => TRECHOS.forEach(t => t.build()), pasoAvenidaOeste = (cam, ya) => TRECHOS.forEach(t => t.paso(cam, ya));
