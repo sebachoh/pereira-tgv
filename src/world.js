@@ -3,6 +3,7 @@
 import { clamp, hash2, vnoise, lerp } from './util.js';
 import { BRIDGE_INFO, BRIDGE_NAMES, ROAD_TUNNELS } from './gfx/bridgedata.js';
 import { MEGABUS } from './gfx/megabusdata.js';
+import { soldar } from './malla.js';
 /* global PMETA, PBLOB, PIGAC, PEXTRA, PCOTAS, PPUENTES */
 export const W = { ready: false };
 export const CELL = 60, RSZ = 10, CHUNK = 240;
@@ -121,7 +122,7 @@ export async function loadWorld(say, mid, cauces) {
   if (!W.bridgeLabels) { W.bridgeLabels = true; for (const b of BRIDGE_NAMES) if (/^(Puente|Viaducto)/.test(b[0]) && !/eatonal$/.test(b[0]) && !M.labels.some(l => l[0] === b[0])) M.labels.push([b[0], b[1], b[2], 2]); }
   /* nudos de la red: los puntos que comparten varias vías (para cruces y para propagar las rampas de los puentes) */
   const nodeId = new Map(), NX = [], NA = [], NH = [], NCL = [];
-  const nid = (x, y, hw, cls, arms) => { const k = x * 65536 + y; let id = nodeId.get(k); if (id === undefined) { id = NA.length; nodeId.set(k, id); NX.push(x, y); NA.push(0); NH.push(0); NCL.push(9); } NA[id] += arms; if (hw > NH[id]) NH[id] = hw; if (cls < NCL[id]) NCL[id] = cls; return id; };
+  const nid = (x, y, hw, cls, arms) => { const k = Math.round(x * 4) * 200000 + Math.round(y * 4); let id = nodeId.get(k); if (id === undefined) { id = NA.length; nodeId.set(k, id); NX.push(x, y); NA.push(0); NH.push(0); NCL.push(9); } NA[id] += arms; if (hw > NH[id]) NH[id] = hw; if (cls < NCL[id]) NCL[id] = cls; return id; };
   /* Carriles exclusivos del Megabús en el Centro: el mapa los trae como vías de servicio de 3,5 m y sin andenes, pero son calles enteras
      (la Carrera 6 frente a la estación Central, en Street View). Las que pasan por una estación y no corren por el separador de una
      avenida (ninguna otra calzada paralela a menos de 16 m), y su continuación en línea recta, se tratan como calle con sus andenes. */
@@ -138,12 +139,23 @@ export async function loadWorld(say, mid, cauces) {
     const q = C6.filter(w => nearSt(w) && !median(w)); for (const w of q) BUSW.add(w.at);
     for (let h = 0; h < q.length; h++) { const w = q[h]; for (const e of [0, w.n - 1]) { const L = ends.get(w.p[e * 2] * 65536 + w.p[e * 2 + 1]), d0 = dirAt(w, e); for (let k = 0; k < L.length; k += 2) { const v = L[k]; if (BUSW.has(v.at) || median(v)) continue; const d1 = dirAt(v, L[k + 1]); if (d0[0] * d1[0] + d0[1] * d1[1] < -.82) { BUSW.add(v.at); q.push(v); } } } }
     W.busways = BUSW.size; }
+  /* se leen todas las vías y se les devuelven los nudos que el mapa perdió al simplificarse (malla.js) */
+  const VIAS = [], PUNTA = [];
   for (let o = 0; o < roads.length;) {
-    const bus = BUSW.has(o), cls = bus ? 1 : roads[o], hw = bus ? 3.3 : roads[o + 1] / 4, fl = bus ? roads[o + 2] | 1 : roads[o + 2], ni = dv.getUint16(o + 3, true), n0 = dv.getUint16(o + 5, true); o += 7;
-    const water = cls === 3 || cls === 4; let R = [], N = [];
-    for (let k = 0; k < n0; k++, o += 4) { const x = dv.getUint16(o, true), y = dv.getUint16(o + 2, true); R.push(x, y); N.push(water || cls === 5 ? -1 : nid(x, y, hw, cls, k === 0 || k === n0 - 1 ? 1 : 2)); }
-    const info = water ? null : bFind(R[0], R[1], R[n0 * 2 - 2], R[n0 * 2 - 1]);
-    if (!water && W.railFix) { const f = W.railFix(R, N, hw, fl, cls); R = f.R; N = f.N; for (let k = 0; k < N.length; k++) if (N[k] >= 0) { NX[N[k] * 2] = R[k * 2]; NX[N[k] * 2 + 1] = R[k * 2 + 1]; } }
+    const bus = BUSW.has(o), cls = bus ? 1 : roads[o], hw = bus ? 3.3 : roads[o + 1] / 4, fl = bus ? roads[o + 2] | 1 : roads[o + 2], ni = dv.getUint16(o + 3, true), n0 = dv.getUint16(o + 5, true), p = []; o += 7;
+    for (let k = 0; k < n0; k++, o += 4) p.push(dv.getUint16(o, true), dv.getUint16(o + 2, true));
+    const water = cls === 3 || cls === 4, info = water ? null : bFind(p[0], p[1], p[n0 * 2 - 2], p[n0 * 2 - 1]); VIAS.push({ p, bus, cls, hw, fl, ni, water, info, libre: !(fl & 2) && !(info && info[5] === 2), capa: info ? info[4] : 0 });
+  }
+  W.soldado = soldar(VIAS.filter(v => !v.water && v.cls !== 5));
+  for (const v of VIAS) {
+    const { cls, hw, fl, water } = v, n0 = v.p.length / 2; let R = v.p, N = []; for (let k = 0; k < n0; k++) N.push(water || cls === 5 ? -1 : nid(R[k * 2], R[k * 2 + 1], hw, cls, k === 0 || k === n0 - 1 ? 1 : 2));
+    /* la vía del tren aparta las calzadas que corren a su lado; el nudo que se corre con ellas se lleva a las demás calles que llegan a él */
+    if (!water && W.railFix) { const f = W.railFix(R, N, hw, fl, cls); R = f.R; N = f.N; for (let k = 0; k < N.length; k++) if (N[k] >= 0) { const i = N[k] * 2, d = Math.hypot(R[k * 2] - NX[i], R[k * 2 + 1] - NX[i + 1]); if (d > .05 && d > (PUNTA[N[k]] ? PUNTA[N[k]][2] : 0)) PUNTA[N[k]] = [R[k * 2], R[k * 2 + 1], d]; } }
+    v.R = R; v.N = N;
+  }
+  PUNTA.forEach((q, i) => { NX[i * 2] = q[0]; NX[i * 2 + 1] = q[1]; });
+  for (const v of VIAS) {
+    const { bus, cls, hw, fl, ni, water, info } = v; let R = v.R, N = v.N; if (!(fl & 2)) for (let k = 0; k < N.length; k++) if (N[k] >= 0 && PUNTA[N[k]]) { R[k * 2] = NX[N[k] * 2]; R[k * 2 + 1] = NX[N[k] * 2 + 1]; }
     /* puente largo con perfil a mano (PERFILES): se parte en los puntos del perfil para que el tablero pueda hacer la joroba */
     let hand = null; if ((fl & 2) && !water) for (const H of PERFILES) { const m = R.length / 2; if (Math.hypot(R[0] - H.a[0], R[1] - H.a[1]) > 3 || Math.hypot(R[m * 2 - 2] - H.b[0], R[m * 2 - 1] - H.b[1]) > 3) continue;
       const D = [0]; for (let k = 1; k < m; k++) D.push(D[k - 1] + Math.hypot(R[k * 2] - R[k * 2 - 2], R[k * 2 + 1] - R[k * 2 - 1])); const tot = D[m - 1], R2 = [], N2 = []; let e = 2;
