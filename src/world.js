@@ -411,6 +411,11 @@ export function inRoad(x, y) {
     for (let o = 0; o < R.length; o += RSZ) { if (R[o + 6] > 2 || (R[o + 8] & 2)) continue; const sx = R[o + 3] - R[o], sy = R[o + 4] - R[o + 1], t = clamp(((x - R[o]) * sx + (y - R[o + 1]) * sy) / (sx * sx + sy * sy || 1), 0, 1); if (Math.hypot(R[o] + sx * t - x, R[o + 1] + sy * t - y) < R[o + 7] - .3) return true; } }
   return false;
 }
+/* Árboles del mapa que caen en plena calzada (el punto quedó corrido, o la calle se dibuja más ancha de lo que es): se quitan, que por ahí pasan carros.
+   Los que un sitio plantó a propósito (W.forceTree) se quedan. */
+export function despejaCalzada() {
+  let n = 0; if (!W.cellPT) return n; for (let c = 0; c < W.cellPT.length; c++) { const T = W.cellPT[c]; if (!T) continue; const Q = []; for (let k = 0; k < T.length; k += 2) { if (inRoad(T[k], T[k + 1]) && !(W.forceTree && W.forceTree.has(Math.round(T[k] * 2) + '_' + Math.round(T[k + 1] * 2)))) { n++; continue; } Q.push(T[k], T[k + 1]); } if (Q.length < T.length) W.cellPT[c] = Q; } return n;
+}
 /* ¿Pasa por (x, y), entre z + 0,25 y z + alto, la rampa o el tablero de otra calle? Para no dejar carros ni farolas atravesados por un puente. */
 let RAMP = null;
 export function rampOver(x, y, z, alto) {

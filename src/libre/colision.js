@@ -58,30 +58,32 @@ function* obra(R, L) {
   R.T = T.slice(0, n * 9); R.n = n; R.S = S; R.X = X; R.H = new Float32Array(H); R.vis = new Uint32Array(n); R.listo = true; COL.ver++;
 }
 const firma = L => { let h = L.length; for (const m of L) h = (h * 31 + m.id * 7 + (m.isInstancedMesh ? m.count : 0)) | 0; return h; };
-/* mantiene las baldosas a menos de 34 m de (x, y); devuelve cuántas faltan */
-export function preparaCol(x, y, ms) {
-  const now = performance.now(), fin = now + ms, nec = []; if (now - COL.candT > 900) { COL.candT = now; candidatas(); COL.rev = true; }
-  for (let j = Math.floor((y - 34) / RG); j <= Math.floor((y + 34) / RG); j++) for (let i = Math.floor((x - 34) / RG); i <= Math.floor((x + 34) / RG); i++) { const k = i * 4096 + j; let R = COL.reg.get(k); if (!R) COL.reg.set(k, R = { k, x: i * RG, y: j * RG, sig: null, listo: false, n: 0, vis: null, H: null }); R.uso = now; nec.push(R); }
-  if (COL.rev || nec.some(R => R.sig === null)) { COL.rev = false; for (const R of nec) { if (COL.obra && COL.obra.R === R) continue; const L = COL.cand.filter(m => toca(m, R.x, R.y)), s = firma(L); if (s !== R.sig) { R.sig = s; R.L = L; R.pide = true; } } }
+/* mantiene las baldosas a menos de r metros de (x, y); devuelve cuántas faltan. Con `lejos` prepara además, sin prisa y una sola vez, las que
+   quedan hasta esa distancia: las usa el tráfico (trafico.js) para asentar sus carros en la calzada */
+export function preparaCol(x, y, ms, r = 34, lejos = 0) {
+  const now = performance.now(), fin = now + ms, nec = [], aro = []; if (now - COL.candT > 900) { COL.candT = now; candidatas(); COL.rev = true; }
+  const D = Math.max(r, lejos);
+  for (let j = Math.floor((y - D) / RG); j <= Math.floor((y + D) / RG); j++) for (let i = Math.floor((x - D) / RG); i <= Math.floor((x + D) / RG); i++) { const k = i * 4096 + j, c = i * RG < x + r && i * RG + RG > x - r && j * RG < y + r && j * RG + RG > y - r; let R = COL.reg.get(k); if (!R) { R = { k, x: i * RG, y: j * RG, sig: null, listo: false, n: 0, vis: null, H: null }; COL.reg.set(k, R); } R.uso = now; (c ? nec : aro).push(R); }
+  if (COL.rev || nec.some(R => R.sig === null) || aro.some(R => R.sig === null)) { COL.rev = false; for (const R of aro.length ? nec.concat(aro.filter(q => q.sig === null)) : nec) { if (COL.obra && COL.obra.R === R) continue; const L = COL.cand.filter(m => toca(m, R.x, R.y)), s = firma(L); if (s !== R.sig) { R.sig = s; R.L = L; R.pide = true; } } }
   while (performance.now() < fin) {
-    if (!COL.obra) { let b = null, bd = 1e9; for (const R of nec) if (R.pide) { const d = Math.hypot(R.x + 32 - x, R.y + 32 - y) + (R.listo ? 500 : 0); if (d < bd) { bd = d; b = R; } } if (!b) break; b.pide = false; COL.obra = { R: b, it: obra(b, b.L) }; }
+    if (!COL.obra) { let b = null, bd = 1e9; const elige = (L, m) => { for (const R of L) if (R.pide) { const d = Math.hypot(R.x + 32 - x, R.y + 32 - y) + (R.listo ? m : 0); if (d < bd) { bd = d; b = R; } } }; elige(nec, 500); if (!b || b.listo) elige(aro, 900); if (!b) break; b.pide = false; COL.obra = { R: b, it: obra(b, b.L) }; }
     if (COL.obra.it.next().done) { COL.obra.R.L = null; COL.obra = null; }
   }
-  if (COL.reg.size > 24) for (const [k, R] of COL.reg) if (now - R.uso > 20000 && !(COL.obra && COL.obra.R === R)) COL.reg.delete(k);
+  if (COL.reg.size > 24 + aro.length * 2) for (const [k, R] of COL.reg) if (now - R.uso > 20000 && !(COL.obra && COL.obra.R === R)) COL.reg.delete(k);
   return nec.reduce((a, R) => a + (R.listo ? 0 : 1), 0);
 }
 
 /* los triángulos y los troncos a mano: se recogen en un cuadro de 11 m y se renuevan al andar */
-const L9 = new Float64Array(CAP * 9), Lz = new Float64Array(CAP * 3); let Ln = 0, lx = 1e9, ly = 1e9, lv = -1, lt = 0, marca = 1; const TR = [], HU = [];
-export function recoge(x, y) {
-  const now = performance.now(); if (Math.abs(x - lx) < 1.5 && Math.abs(y - ly) < 1.5 && lv === COL.ver && now - lt < 1500) return; lx = x; ly = y; lv = COL.ver; lt = now; Ln = 0; TR.length = HU.length = 0; const D = 5.6, x0 = x - D, x1 = x + D, y0 = y - D, y1 = y + D; marca++;
+const L9 = new Float64Array(CAP * 9), Lz = new Float64Array(CAP * 3); let Ln = 0, lx = 1e9, ly = 1e9, lv = -1, lt = 0, lD = 0, marca = 1; const TR = [], HU = [];
+export function recoge(x, y, D = 5.6) {
+  const now = performance.now(); if (Math.abs(x - lx) < 1.5 && Math.abs(y - ly) < 1.5 && lv === COL.ver && lD === D && now - lt < 1500) return; lD = D; lx = x; ly = y; lv = COL.ver; lt = now; Ln = 0; TR.length = HU.length = 0; const x0 = x - D, x1 = x + D, y0 = y - D, y1 = y + D; marca++;
   for (let j = Math.floor(y0 / RG); j <= Math.floor(y1 / RG); j++) for (let i = Math.floor(x0 / RG); i <= Math.floor(x1 / RG); i++) { const R = COL.reg.get(i * 4096 + j); if (!R || !R.listo) continue;
     for (let q = 0; q < R.H.length; q += 6) { const H = R.H; if (Math.max(H[q], H[q + 2], H[q + 4]) > x0 && Math.min(H[q], H[q + 2], H[q + 4]) < x1 && Math.max(H[q + 1], H[q + 3], H[q + 5]) > y0 && Math.min(H[q + 1], H[q + 3], H[q + 5]) < y1) HU.push(H.subarray(q, q + 6)); }
     const a0 = clamp(Math.floor((x0 - R.x) / BN), 0, NB - 1), a1 = clamp(Math.floor((x1 - R.x) / BN), 0, NB - 1), b0 = clamp(Math.floor((y0 - R.y) / BN), 0, NB - 1), b1 = clamp(Math.floor((y1 - R.y) / BN), 0, NB - 1), T = R.T;
     for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) for (let q = R.S[b * NB + a]; q < R.S[b * NB + a + 1]; q++) { const k = R.X[q]; if (R.vis[k] === marca) continue; R.vis[k] = marca; const o = k * 9; if (Math.max(T[o], T[o + 3], T[o + 6]) < x0 || Math.min(T[o], T[o + 3], T[o + 6]) > x1 || Math.max(T[o + 1], T[o + 4], T[o + 7]) < y0 || Math.min(T[o + 1], T[o + 4], T[o + 7]) > y1) continue; if (Ln >= CAP) continue;
       const p = Ln * 9; for (let e = 0; e < 9; e++) L9[p + e] = T[o + e]; const ux = L9[p + 3] - L9[p], uy = L9[p + 4] - L9[p + 1], uz = L9[p + 5] - L9[p + 2], wx = L9[p + 6] - L9[p], wy = L9[p + 7] - L9[p + 1], wz = L9[p + 8] - L9[p + 2], nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz); if (l < 1e-7) continue;
       Lz[Ln * 3] = Math.min(L9[p + 2], L9[p + 5], L9[p + 8]); Lz[Ln * 3 + 1] = Math.max(L9[p + 2], L9[p + 5], L9[p + 8]); Lz[Ln * 3 + 2] = Math.abs(nz) / l; Ln++; } }
-  for (const B of ARB.B.values()) { if (!B.fijo && (Math.abs(B.x - x) > 140 || Math.abs(B.y - y) > 140)) continue; for (const t of B.T) if (Math.abs(t.x - x) < 7 && Math.abs(t.y - y) < 7 && t.gr.S.tipo !== 'm') { const e = t.m, al = Math.hypot(e[4], e[5], e[6]); TR.push({ x: t.x, y: t.y, z: e[13] - .5, h: 1e3, r: t.gr.S.tipo === 'g' ? .5 : clamp(al * .28, .12, .55) }); } }
+  for (const B of ARB.B.values()) { if (!B.fijo && (Math.abs(B.x - x) > 140 || Math.abs(B.y - y) > 140)) continue; for (const t of B.T) if (Math.abs(t.x - x) < D + 1.4 && Math.abs(t.y - y) < D + 1.4 && t.gr.S.tipo !== 'm') { const e = t.m, al = Math.hypot(e[4], e[5], e[6]); TR.push({ x: t.x, y: t.y, z: e[13] - .5, h: 1e3, r: t.gr.S.tipo === 'g' ? .5 : clamp(al * .28, .12, .55) }); } }
 }
 export const cuantos = () => Ln;
 const enTri = (x, y, ax, ay, bx, by, cx, cy) => { const a = (bx - ax) * (y - ay) - (by - ay) * (x - ax), b = (cx - bx) * (y - by) - (cy - by) * (x - bx), c = (ax - cx) * (y - cy) - (ay - cy) * (x - cx); return (a >= -1e-9 && b >= -1e-9 && c >= -1e-9) || (a <= 1e-9 && b <= 1e-9 && c <= 1e-9); };
@@ -93,6 +95,15 @@ export function piso(x, y, z, sube) {
   /* el relieve: no cuenta donde una calle deprimida lo abre, ni para quien ya va por debajo (un túnel, un cajón) */
   let g = gzDraw(x, y); if (z > g - 1.1 && !HU.some(h => enTri(x, y, h[0], h[1], h[2], h[3], h[4], h[5]))) { if (g > best) best = g; }
   return best > -1e8 ? best : Math.min(z, gz(x, y));
+}
+/* lo mismo que piso(), preguntando directamente a la baldosa, en cualquier sitio donde esté preparada; null si no lo está. Sirve a muchos carros a la vez */
+export const listaEn = (x, y) => { const R = COL.reg.get(Math.floor(x / RG) * 4096 + Math.floor(y / RG)); return !!R && R.listo; };
+export function pisoEn(x, y, z, sube) {
+  const R = COL.reg.get(Math.floor(x / RG) * 4096 + Math.floor(y / RG)); if (!R || !R.listo) return null; const T = R.T, c = clamp(((y - R.y) / BN) | 0, 0, NB - 1) * NB + clamp(((x - R.x) / BN) | 0, 0, NB - 1), top = z + sube; let best = -1e9;
+  for (let q = R.S[c]; q < R.S[c + 1]; q++) { const o = R.X[q] * 9, ax = T[o], ay = T[o + 1], bx = T[o + 3], by = T[o + 4], cx = T[o + 6], cy = T[o + 7]; if (!enTri(x, y, ax, ay, bx, by, cx, cy)) continue; const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(d) < 1e-6) continue;
+    const u = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / d, w = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / d, h = u * T[o + 2] + w * T[o + 5] + (1 - u - w) * T[o + 8]; if (h <= top && h > best) best = h; }
+  const g = gzDraw(x, y); if (g > best && z > g - 1.1) { let hueco = false; for (let q = 0; q < R.H.length && !hueco; q += 6) hueco = enTri(x, y, R.H[q], R.H[q + 1], R.H[q + 2], R.H[q + 3], R.H[q + 4], R.H[q + 5]); if (!hueco) best = g; }
+  return best > -1e8 ? best : null;
 }
 /* punto del triángulo k más cercano a (px, py, pz) */
 const cp = [0, 0, 0];

@@ -39,6 +39,7 @@ export function preparaBus(api, yo) {
   LIN = RUTA.map(alCarril).map(r => { const S = [0]; for (let k = 1; k < r.P.length; k++) S.push(S[k - 1] + Math.hypot(r.P[k][0] - r.P[k - 1][0], r.P[k][1] - r.P[k - 1][1]));
     /* horario: parada, tramo con arranque y frenada, parada… */
     const par = r.par.map(([n, s]) => { const e = BUS.list.find(q => q.name === n); return { n: corto(n), s, e, t: 0 }; }), L = { P: r.P, S, par, t0 }; par.forEach((p, k) => { p.t = t0; t0 += PARA; if (k < par.length - 1) { p.d = par[k + 1].s - p.s; const ta = VM / AC; p.vm = p.d > VM * ta ? VM : Math.sqrt(p.d * AC); p.ta = p.vm / AC; p.tv = 2 * p.ta + (p.d - p.vm * p.ta) / p.vm; t0 += p.tv; } }); L.t1 = t0; return L; });
+  W.carrilBus = LIN.map(L => L.P);   /* para que el tráfico (trafico.js) les deje libre el carril */
   MB.TT = t0; const g = MB.grupo = new THREE.Group(); g.name = 'megabus-movil'; const B = new Buf(); bus(B, 1); const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .15, envMapIntensity: .8 }); const ref = B.mesh(m, true, 0);
   for (let k = 0; k < N; k++) { const o = new THREE.Mesh(ref.geometry, m); o.castShadow = o.receiveShadow = true; o.rotation.order = 'YZX'; g.add(o); MB.buses.push({ k, o, x: 0, y: 0, z: 0, h: 0, fx: 0, fy: 1, L: null, s: 0, par: -1, falta: 0, dz: .16, ptz: null }); }
   G.scene.add(g); g.visible = false; mueve(true);

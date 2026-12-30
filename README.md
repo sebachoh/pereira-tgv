@@ -50,7 +50,7 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 | `Mayús` | Correr |
 | `Espacio` | Saltar (sentado en el tren parado: salir ya) |
 | Ratón | Mirar (un clic en la vista lo captura; `Esc` lo suelta) |
-| `E` | Subir y bajar: del TGV, del ascensor y de las cabinas del MegaCable, del Megabús; y lo que pida cada sitio (una arepa en el Cardal, un helado en La Lucerna) |
+| `E` | Subir y bajar: del TGV, del ascensor y de las cabinas del MegaCable, del Megabús; y lo que pida cada sitio (una arepa en el Cardal, un helado en La Lucerna); o robar el carro o la moto que se tenga al lado |
 | `L` | Abrir o cerrar la lista de misiones |
 | `C` | Cámara: cerca, lejos, en primera persona; en el tren, por dentro o por fuera |
 | `T` | Acelerar el viaje ×4, en el tren, en la cabina y en el Megabús |
@@ -62,7 +62,19 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 - **Megabús.** Cinco articulados hacen la ida y la vuelta por la avenida 30 de Agosto, entre el Parque Olaya y El Jardín, con siete paradas por sentido (letra B en el radar). En la parada se espera con `E` y en cada una se elige entre bajarse o seguir. Es solo ese tramo de la Troncal 1: más al oriente el carril lo ocupa la vía del tren.
 - **Misiones.** Ocho cosas por hacer: montar en el MegaCable, en el Megabús y en el tren (cuentan al bajarse en otra estación), ver un partido del Pereira, mirar el paisaje desde el mirador del Tambo, comer arepa del Cardal, vitrinear por la calle 19 y comer en La Lucerna. Al tocar una, su sitio sale en el radar y se puede ir en taxi. Lo cumplido se guarda en el navegador. En La Lucerna vale sentarse a la mesa o pedir un helado.
 - **La Lucerna.** En el centro de Pereira, sigue la calle 19 desde la Plaza de Bolívar hacia la carrera 6.ª. A mano derecha, a media cuadra, busca el letrero dorado. Sube los cuatro escalones y sigue derecho entre las vitrinas hasta la heladería del fondo. Pulsa `E` o toca «Pedir un helado». El personaje lleva el cucurucho de mora y coco en la mano derecha al salir a la calle. Con `C` puedes verlo en primera persona. Al salir de Mundo Libre se termina el pedido.
+- **Carros.** Medio centenar, entre carros y motos, circula por las calles de alrededor. Si uno se les para al frente, frenan (y pitan); entonces `E` baja al conductor y el carro es de uno. También se pueden robar los parqueados.
+- **Motos.** Más de un tercio del tráfico son motos (Boxer, NKD, Agility y XTZ), y hay filas parqueadas junto al andén. Se roban y se manejan con las mismas teclas; se inclinan en las curvas y, con un golpe fuerte, uno sale volando.
 - En el celular hay palanca y botones; la lista empieza cerrada.
+
+| Tecla | Qué hace al volante |
+| --- | --- |
+| `W` `S` | Acelerar · frenar y, detenido, reversa |
+| `A` `D` | Girar |
+| `Espacio` | Freno de mano (derrapa) |
+| `B` | Pito |
+| `C` | Cámara: cerca, lejos, desde el capó |
+| `R` | Volver a la calle si uno quedó atascado |
+| `E` | Bajarse, casi detenido; el carro queda ahí |
 
 Un clic en el perfil de la línea (abajo) lleva el tren a ese punto; los botones «Ir a» lo dejan en cada estación.
 
@@ -232,12 +244,16 @@ src/
   gfx/megapilona.js   Las pilonas: dado, fuste de tramos embridados, escalera de gato, cruceta, trenes de poleas y pasarelas
   gfx/estacionolaya.js Estación Parque Olaya Herrera: caja blanca sobre columnas, cubierta acanalada, polea roja, escalera y andén
   libre/mundolibre.js Mundo Libre: andar, saltar, cámara, subir y bajar del TGV y del Megacable, radar y avisos
+  libre/trafico.js    los carros que circulan: red de calles, carriles, cruces por turnos, paso a nivel, y frenar ante la persona
+  libre/conducir.js   robar un carro y manejarlo: motor, dirección, ruedas sobre el piso, choques, cámara y el conductor que huye
   libre/misiones.js   la lista de misiones, el taxi, lo que se hace sentado (comer, ver el partido) y las vitrinas
   libre/megabus.js    los articulados en marcha por la 30 de Agosto (en el carril izquierdo de la calzada) y el viaje en ellos
   libre/rutabus.js    recorrido y paradas de la Troncal 1 (OpenStreetMap); lo escribe tools/megabusruta.py
   libre/partido.js    el partido del estadio: jugadores, árbitro, balón, público y marcador
   libre/sitios.js     el mirador Tambo El Privilegio y las Arepas del Cardal
   libre/helado.js     pedido en La Lucerna, cucurucho y postura de mano y brazo al llevarlo
+  libre/jinete.js     la postura de quien va en moto: manos a los puños y pies a los estribos
+  gfx/motos.js        las cuatro motos, sus motoristas y el casco
   libre/persona.js    el personaje (assets/yo.glb) y la mezcla de sus movimientos al compás de los pies
   libre/colision.js   choques y suelo a partir de la misma geometría que se dibuja, en baldosas de 64 m preparadas por ratos
   gfx/megadata.js     trazado del Megacable tomado de OpenStreetMap

@@ -14,6 +14,8 @@ import { CABLE, cabinaEn, siguienteEst, enPlanta, aveDe } from '../gfx/megacable
 import { short, whereAt } from '../ui/hud.js';
 import { Snd } from '../ui/sound.js';
 import { COL, preparaCol, recoge, piso, empuja, empujaCaja, techo, rayo, rayoCaja } from './colision.js';
+import { TRA, autosCerca } from './trafico.js';
+import { preparaCarro, buscaCarro, pasoCarro, miraCarro, teclaCarro, movimientoSueltos, cierraCarro } from './conducir.js';
 import { ofreceHelado, sueltaPostura, llevaHelado, manoEnPrimeraPersona } from './helado.js';
 import { PER, cargaPersona, animaPersona, ponPersona } from './persona.js';
 import { preparaBus, pasoBus, accionBus, chocaBus, dejaBus, paradas } from './megabus.js';
@@ -24,9 +26,10 @@ const CAMS = { pie: [3.3, 5.4, 0], cabina: [4.6, 9, 0], bus: [20, 13, 0], silla:
 export const YO = { on: false, modo: 'pie', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, v: 0, h: 0, aire: false, salto: -1, caida: 0, tierra: 9, golpe: 0, ocio: 0, zv: 0, lado: 0, cam: { yaw: 0, pitch: -.1, d: 3.3, n: 0, quieta: 9, fov: 60 }, c: -1, ritmo: 1, calma: -1, extra: 0, espera: false, accion: null, palanca: { x: 0, y: 0 }, listo: false, foco: { x: 0, y: 0, z: 0 } };
 const oc = {}, P = {}, pt = { x: 0, y: 0, z: 0 }, v3 = new THREE.Vector3(); let D = null, fundido = null, prep = 0, pideSalto = -1, desde = null, parada = null, info = '', ayudaT = 0, marcas = null, cargando = false, saluda = 0;
 
-export function preparaYo(deps) { D = deps; interfaz(); preparaMisiones(API, YO, $('#yo')); }
+export function preparaYo(deps) { D = deps; interfaz(); preparaMisiones(API, YO, $('#yo')); preparaCarro({ YO, pon, accion, info: t => { info = t; }, flash: t => D.flash(t), rotulos, mando, keys: D.keys, tope }); }
+
 /* lo que usan las misiones y el Megabús (misiones.js, megabus.js). YO.otro = { paso(dt), tecla(c) } es lo que manda cuando la persona va en algo suyo */
-const API = { pasa: (f, ya) => pasa(f, ya), pon: (...a) => pon(...a), accion: (...a) => accion(...a), info: t => { info = t; }, flash: m => D.flash(m), foco: () => D.foco(), oscuro: () => !!fundido, cable: () => CABLE.est,
+const API = { pasa: (f, ya) => pasa(() => { if (YO.modo === 'carro') cierraCarro(); f(); }, ya), pon: (...a) => pon(...a), accion: (...a) => accion(...a), info: t => { info = t; }, flash: m => D.flash(m), foco: () => D.foco(), oscuro: () => !!fundido, cable: () => CABLE.est,
   anden: () => { if (S.atStation === T.ST[0] && estTren()) { const q = puerta(2, 3.6); return { x: q.x, y: q.y, z: q.z + .05, h: Math.atan2(-q.rx, -q.ry) }; } at(T.ST[0].s + 6, P); return { x: P.x + Math.cos(P.yaw) * 5.2, y: P.y - Math.sin(P.yaw) * 5.2, z: P.z + PH + .05, h: P.yaw - Math.PI / 2 }; }, alrededor };
 /* sitios donde caer de pie alrededor de un punto, del más cercano al más lejano */
 function alrededor(x, y, h, rm) { const L = []; for (const r of [0, 1.5, 3, 5, 8, 12, 17, 23, 29]) { if (r > rm) break; const n = r ? Math.min(14, 6 + Math.round(r / 2)) : 1; for (let k = 0; k < n; k++) { const a = h + k / n * TAU, X = x + Math.sin(a) * r, Y = y + Math.cos(a) * r; L.push([X, Y, Math.max(gz(X, Y), gzDraw(X, Y)) + .3, h, r]); } } return L; }
@@ -44,7 +47,7 @@ export async function entraYo() {
   else pasa(() => { nace(); place(T.ST[0], 1); S.wait = 12; }, true);
 }
 export function saleYo() {
-  if (!YO.on) return; YO.on = false; YO.accion = null; YO.otro = null; dejaBus(); recogeMesa(); document.body.classList.remove('yo'); if (document.pointerLockElement) document.exitPointerLock(); PER.group.visible = false; marcas.visible = false; fundido = null; $('#yoFundido').classList.remove('on'); YO.espera = false; YO.palanca.x = YO.palanca.y = 0; D.setWarp(1);
+  if (!YO.on) return; cierraCarro(); YO.modo = 'pie'; TRA.peaton = null; YO.on = false; YO.accion = null; YO.otro = null; dejaBus(); recogeMesa(); document.body.classList.remove('yo'); if (document.pointerLockElement) document.exitPointerLock(); PER.group.visible = false; marcas.visible = false; fundido = null; $('#yoFundido').classList.remove('on'); YO.espera = false; YO.palanca.x = YO.palanca.y = 0; D.setWarp(1);
   sueltaPostura(true);
   G.camera.near = .7; G.camera.updateProjectionMatrix();
 }
@@ -64,8 +67,9 @@ export function pasoYo(dt) {
     else if (fundido.e === 1) { const q = performance.now() - fundido.ini; if ((prep === 0 && NEAR.pending === 0 && q > 350) || q > 9000) { if (YO.asienta) { recoge(YO.x, YO.y); YO.z = YO.zv = piso(YO.x, YO.y, YO.z + 2, 0); YO.asienta = false; } if (YO.sitios) acomoda(); fundido = null; YO.espera = false; $('#yoFundido').classList.remove('on'); if (!saluda) { saluda = 1; $('#yoAyuda').classList.add('on'); } } } }
   YO.accion = null; info = '';
   if (YO.modo === 'cabina') YO.extra += dt * (prisa() - 1);
-  if (YO.modo === 'tren') abordo(dt); else if (YO.modo === 'cabina') enCabina(dt); else if (YO.otro) { prep = preparaCol(YO.x, YO.y, YO.espera ? 40 : 3); recoge(YO.x, YO.y); YO.otro.paso(dt); anima(dt, 0); } else aPie(dt);
+  if (YO.modo === 'tren') abordo(dt); else if (YO.modo === 'cabina') enCabina(dt); else if (YO.modo === 'carro') pasoCarro(dt); else if (YO.otro) { prep = preparaCol(YO.x, YO.y, YO.espera ? 40 : 3); recoge(YO.x, YO.y); YO.otro.paso(dt); anima(dt, 0); } else aPie(dt);
   pasoBus(dt); pasoMisiones(dt);
+  movimientoSueltos(dt); TRA.peaton = YO.modo === 'pie' && !fundido ? YO : null;   /* el tráfico frena ante quien va a pie */
   if (YO.modo !== 'tren') { YO.foco.x = YO.x; YO.foco.y = YO.y; YO.foco.z = YO.z; }
   { const ad = YO.modo === 'cabina' || CABLE.est.some(e => Math.abs(YO.z - e.zp) < 1.5 && Math.hypot(e.arriba.x - YO.x, e.arriba.y - YO.y) < 45), l = G.night * (ad ? .75 : .34); PER.luz.value += (l - PER.luz.value) * (1 - Math.exp(-dt * 3)); }
   marca(dt); pinta(dt);
@@ -73,7 +77,7 @@ export function pasoYo(dt) {
 const mando = () => { const k = D.keys, a = YO.palanca; let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + a.x, y = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + a.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } return { x, y, l: Math.min(1, l), corre: k.has('ShiftLeft') || k.has('ShiftRight') || Math.hypot(a.x, a.y) > .93 }; };
 
 function aPie(dt) {
-  prep = preparaCol(YO.x, YO.y, YO.espera ? 40 : 3); recoge(YO.x, YO.y);
+  prep = preparaCol(YO.x, YO.y, YO.espera ? 40 : 3, 34, 95); recoge(YO.x, YO.y);
   const quieto = !!fundido, m = quieto ? { x: 0, y: 0, l: 0 } : mando(), cy = Math.cos(YO.cam.yaw), sy = Math.sin(YO.cam.yaw), dx = m.x * cy + m.y * sy, dy = -m.x * sy + m.y * cy, vm = m.l > .05 ? (m.corre ? CORRE : ANDA * (m.l < .6 ? .7 : 1)) : 0, l = Math.hypot(dx, dy) || 1;
   if (quieto && !YO.aire) { anima(dt, 0); return; }
   /* andar: la velocidad va detrás de lo que se pide; en el aire apenas se corrige */
@@ -107,6 +111,7 @@ function anima(dt, v) {
 function moviles(p) {
   for (let k = 0; k < cars.length; k++) { const c = poses[k]; if (Math.abs(c.cx - p.x) > 13 || Math.abs(c.cy - p.y) > 13 || p.z > c.cz + 4.1 || p.z + ALTO < c.cz + .3) continue; const l = Math.hypot(c.fx, c.fy) || 1; empujaCaja(p, R * .8, c.cx, c.cy, c.fx / l, c.fy / l, cars[k].len / 2 + .3, 1.47); }
   if (W.carrosCerca) for (const c of W.carrosCerca(p.x, p.y, 7)) if (p.z < c.z + c.alto && p.z + ALTO > c.z) empujaCaja(p, R * .8, c.x, c.y, c.fx, c.fy, c.largo / 2, c.ancho / 2);
+  for (const c of autosCerca(p.x, p.y, 7)) if (p.z < c.z + c.alto && p.z + ALTO > c.z) empujaCaja(p, R * .8, c.x, c.y, c.fx, c.fy, c.largo / 2, c.ancho / 2);
   chocaBus(p, R * .8, ALTO);
   const e = CABLE.est.find(q => Math.hypot(q.arriba.x - p.x, q.arriba.y - p.y) < 60 && Math.abs(p.z - q.zp) < 2.4); if (e) for (let c = 0; c < CABLE.cabins.count; c++) { cabinaEn(c, reloj(), oc); if (Math.abs(oc.x - p.x) < 3 && Math.abs(oc.y - p.y) < 3) empujaCaja(p, R * .8, oc.x, oc.y, Math.cos(oc.yaw), Math.sin(oc.yaw), 1.05, .97); }
 }
@@ -117,7 +122,9 @@ const estTren = () => (S.atStation && Math.abs(S.v) < .05 ? S.atStation : null);
 function puerta(k, o) { const c = cars[k], p = poses[k], x = c.mir * (c.fin ? -5.95 : 5.95), s = S.dir > 0 ? -1 : 1, l = Math.hypot(p.lx, p.ly) || 1, rx = p.lx / l * s, ry = p.ly / l * s; return { x: p.cx + p.fx * x + rx * o, y: p.cy + p.fy * x + ry * o, z: p.cz + p.fz * x + PH, rx, ry }; }
 const destino = () => short(T.ST[S.dir > 0 ? T.ST.length - 1 : 0].n);
 const accion = (txt, sub, fn) => { YO.accion = { txt, sub, fn }; };
-function busca() {
+/* primero lo de cada sitio; si no hay nada, el carro o la moto que se tenga a mano */
+function busca() { buscaSitio(); if (!YO.accion) buscaCarro(); }
+function buscaSitio() {
   for (const e of CABLE.est) {
     const c = e.calle, a = e.arriba; if (Math.abs(c.x - YO.x) > 80 || Math.abs(c.y - YO.y) > 80) continue;
     if (Math.abs(YO.z - e.zp) < 1.2) {
@@ -174,6 +181,7 @@ function tope(x, y, z, dx, dy, dz, len) {
   return t;
 }
 export function miraYo(dt, pos, tgt, up, cam) {
+  if (YO.modo === 'carro') return miraCarro(dt, pos, tgt, up, cam);
   const C = YO.cam, k = D.keys, L = CAMS[YO.modo] || CAMS.pie, dist = L[C.n % L.length], r = dt * 1.7; C.quieta += dt; if (k.has('KeyQ')) C.yaw -= r; if (k.has('KeyX')) C.yaw += r;
   /* andando de lado, la cámara se va colocando sola detrás */
   if (YO.modo === 'pie' && C.quieta > 1.4 && YO.v > .6 && !document.pointerLockElement) { const g = angDiff(YO.h, C.yaw); if (Math.abs(g) < 2.3) C.yaw += g * (1 - Math.exp(-dt * .9)); }
@@ -195,6 +203,7 @@ export function giraYo(dx, dy) { const C = YO.cam; C.yaw += dx * .0027; C.pitch 
 export function teclaYo(c) {
   if (c === 'KeyN' || c === 'KeyM' || c === 'KeyH' || c === 'KeyF') return false;
   if (c === 'KeyV') { D.sale(); return true; } if (fundido) return true;
+  if (YO.modo === 'carro' && c !== 'KeyL') { teclaCarro(c); return true; }
   if (YO.otro && YO.otro.tecla(c)) return true;
   if (c === 'KeyE') { if (YO.accion) YO.accion.fn(); }
   else if (c === 'KeyL') abre(!MISION.abierta);
@@ -221,13 +230,16 @@ function marca() {
 
 /* ───────── lo que se ve en pantalla: aviso de acción, sitio, ayuda, radar y mandos táctiles ───────── */
 let el = {}, ultimo = '', ut = '';
+const TECLAS = [['W A S D', 'caminar'], ['Mayús', 'correr'], ['Espacio', 'saltar'], ['Ratón', 'mirar'], ['E', 'subir o robar carro o moto'], ['C', 'cámara'], ['L', 'misiones'], ['V', 'salir']], TCARRO = [['W', 'acelerar'], ['S', 'frenar y reversa'], ['A D', 'girar'], ['Espacio', 'freno de mano'], ['B', 'pito'], ['C', 'cámara'], ['R', 'volver a la calle'], ['E', 'bajarte del carro']];
+/* la ayuda y los botones táctiles dicen lo que hacen a pie o al volante */
+function rotulos(carro, t = 0) { $('#yoAyuda').innerHTML = (carro === 'moto' ? TCARRO.map(q => [q[0], q[0] === 'Espacio' ? 'freno a fondo' : q[1] === 'bajarte del carro' ? 'bajarte de la moto' : q[1]]) : carro ? TCARRO : TECLAS).map(([k, x]) => '<span>' + k.split(' ').map(q => '<kbd>' + q + '</kbd>').join('') + ' ' + x + '</span>').join(''); $('#yoBot [data-k=Space]').textContent = carro ? 'Freno' : 'Saltar'; $('#yoBot [data-k=KeyT]').textContent = carro ? 'Pito' : 'Ritmo'; if (t) { ayudaT = t; $('#yoAyuda').classList.add('on'); } else if (!carro && ayudaT > 0) ayudaT = .01; }
 function interfaz() {
   const d = document.createElement('div'); d.id = 'yo'; d.innerHTML = '<div id="yoFundido"></div><div id="yoSitio"><b></b><span></span></div><button type="button" id="yoAcc" hidden><kbd>E</kbd><span><b></b><small></small></span></button><div id="yoInfo" hidden></div>'
     + '<div id="yoRitmo" role="group" aria-label="Velocidad del viaje en MegaCable" hidden><span>Velocidad</span><button type="button" data-n="1">×1</button><button type="button" data-n="2">×2</button><button type="button" data-n="4">×4</button><kbd>T</kbd></div>'
-    + '<div id="yoAyuda" class="glass"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> caminar</span><span><kbd>Mayús</kbd> correr</span><span><kbd>Espacio</kbd> saltar</span><span><kbd>Ratón</kbd> mirar</span><span><kbd>E</kbd> subir o bajar</span><span><kbd>C</kbd> cámara</span><span><kbd>L</kbd> misiones</span><span><kbd>V</kbd> salir</span></div>'
+    + '<div id="yoAyuda" class="glass"></div>'
     + '<div id="yoTactil"><div id="yoPal"><i></i></div><div id="yoBot"><button type="button" data-k="Space">Saltar</button><button type="button" data-k="KeyC">Cámara</button><button type="button" data-k="KeyT">Ritmo</button></div></div>';
   $('#stage').appendChild(d); el = { acc: $('#yoAcc'), at: $('#yoAcc b'), as: $('#yoAcc small'), info: $('#yoInfo'), sb: $('#yoSitio b'), ss: $('#yoSitio span'), rit: $('#yoRitmo') }; for (const b of d.querySelectorAll('#yoRitmo button')) b.onclick = () => { ponRitmo(+b.dataset.n); D.foco(); };
-  el.acc.onclick = () => { teclaYo('KeyE'); D.foco(); }; for (const b of d.querySelectorAll('#yoBot button')) b.addEventListener('pointerdown', e => { e.preventDefault(); teclaYo(b.dataset.k); });
+  rotulos(false); el.acc.onclick = () => { teclaYo('KeyE'); D.foco(); }; for (const b of d.querySelectorAll('#yoBot button')) { const fuera = () => D.keys.delete('Space'); b.addEventListener('pointerdown', e => { e.preventDefault(); if (YO.modo === 'carro' && b.dataset.k === 'Space') { D.keys.add('Space'); return; } teclaYo(YO.modo === 'carro' && b.dataset.k === 'KeyT' ? 'KeyB' : b.dataset.k); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) if (b.dataset.k === 'Space') b.addEventListener(n, fuera); }
   const p = $('#yoPal'), i = p.firstChild, mueve = e => { const r = p.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = 1 - (e.clientY - r.top) / r.height * 2; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } YO.palanca.x = x; YO.palanca.y = y; i.style.transform = `translate(${x * 34}px,${-y * 34}px)`; }, suelta = () => { YO.palanca.x = YO.palanca.y = 0; i.style.transform = ''; };
   p.addEventListener('pointerdown', e => { e.preventDefault(); try { p.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } mueve(e); }); p.addEventListener('pointermove', e => { if (e.buttons || e.pressure > 0) mueve(e); }); p.addEventListener('pointerup', suelta); p.addEventListener('pointercancel', suelta);
 }
