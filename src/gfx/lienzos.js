@@ -1,7 +1,7 @@
 /* Los dibujos grandes (fachadas, avisos, murales) solo están a tamaño completo cerca de la cámara.
    Un lienzo de 4096 × 4096 son 64 MB en la pestaña y 85 en la tarjeta, y la ciudad tiene centenares. Aquí, según se van construyendo las zonas,
    cada lienzo se guarda como PNG en tiras (sin pérdida: ocupa unas veinte veces menos), se vacía, y en la tarjeta queda solo una
-   copia de 1/8. Al acercarse la cámara se abre en segundo plano, se sube por tiras (una por cuadro) y se cambia de golpe; al alejarse se suelta.
+   copia de 1/8. Al acercarse la cámara se abre en segundo plano, se sube por tiras (unas pocas por cuadro) y se cambia de golpe; al alejarse se suelta.
    No se nota el cambio porque la copia pequeña SON los niveles 3 en adelante de los mipmaps del dibujo grande, y el radio de cada dibujo sale
    de sus píxeles por metro: a esa distancia la tarjeta ya no leería ningún nivel más fino.
 
@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { G } from './scene.js';
 
-export const LIEN = { on: false, E: [], cerca: 0, mb: 0, png: 0, pend: 0, saltos: 0, ultimo: 0 };
+export const LIEN = { on: false, E: [], cerca: 0, mb: 0, png: 0, pend: 0, saltos: 0, ms: 0 };
 const MIN = 30000, K = 3, F = 1 << K, TIRA = 256, CEL = 32, MAXR = 900;
 const CAMPOS = ['map', 'emissiveMap', 'alphaMap', 'roughnessMap', 'metalnessMap', 'normalMap', 'bumpMap', 'aoMap'];
 const GRUPOS_VIVOS = new Set(['tren', 'megabuses', 'megacable', 'carros', 'cerca', 'vegetacion', 'arboles-3d']);
@@ -28,7 +28,7 @@ function manda(d, tr) { return new Promise((ok, mal) => { const id = ++nid; espe
 export async function initLienzos() {
   if (!G.renderer.capabilities.isWebGL2 || typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined' || /[?&]sinlienzos/.test(location.search)) return;
   try {
-    const url = URL.createObjectURL(new Blob([OBRERO], { type: 'text/javascript' })), n = Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
+    const url = URL.createObjectURL(new Blob([OBRERO], { type: 'text/javascript' })), n = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 1));
     for (let i = 0; i < n; i++) { const w = new Worker(url); w.onmessage = e => { const p = espera.get(e.data.id); espera.delete(e.data.id); if (p) e.data.err ? p[1](new Error(e.data.err)) : p[0](e.data.r); }; w.onerror = () => { for (const p of espera.values()) p[1](new Error('obrero')); espera.clear(); }; obreros.push(w); }
     const cv = document.createElement('canvas'); cv.width = 4; cv.height = 4; const c = cv.getContext('2d'); c.fillStyle = '#c81e5a'; c.fillRect(0, 0, 4, 2); c.fillStyle = '#143c78'; c.fillRect(0, 2, 2, 2);
     const plazo = new Promise((_, no) => setTimeout(() => no(new Error('plazo')), 8000)), bm = await createImageBitmap(cv), r = await Promise.race([manda({ blob: await manda({ bm }, [bm]) }), plazo]);
@@ -56,8 +56,8 @@ function mide(e, o, t) {
     for (let X = Math.floor(x0 / CEL); X <= Math.floor(x1 / CEL); X++) for (let Z = Math.floor(z0 / CEL); Z <= Math.floor(z1 / CEL); Z++) { const q = X * 65536 + Z, h = e.cel.get(q); if (h) { if (y0 < h[2]) h[2] = y0; if (y1 > h[3]) h[3] = y1; } else e.cel.set(q, [X * CEL, Z * CEL, y0, y1]); }
     if ((k - k0) % cada) continue; const ux = U.getX(j) - U.getX(i), uy = U.getY(j) - U.getY(i), wx = U.getX(l) - U.getX(i), wy = U.getY(l) - U.getY(i), au = Math.abs(ux * wy - uy * wx) * sx * sy; b.sub(a); c.sub(a); const am = v.crossVectors(b, c).length(); if (am > 1e-4 && au > 1e-3) e.den.push([Math.sqrt(au / am), am]); }
 }
-/* la densidad con la que cumple el 97 % de la superficie: lo más estirado es lo que antes necesita el dibujo entero */
-function cierra(e) { if (e.siempre) return; if (e.cel.size > 3000 || !(e.den.length || e.ppm)) { e.siempre = true; e.den = []; return; } e.den.sort((p, q) => p[0] - q[0]); let s = 0; for (const d of e.den) s += d[1]; let m = 0; for (const d of e.den) { m += d[1]; if (m >= s * .03) { e.ppm = e.ppm ? Math.min(e.ppm, d[0]) : d[0]; break; } } e.den = []; e.C = [...e.cel.values()]; }
+/* la densidad con la que cumple el 99 % de la superficie: lo más estirado es lo que antes necesita el dibujo entero */
+function cierra(e) { if (e.siempre) return; if (e.cel.size > 3000 || !(e.den.length || e.ppm)) { e.siempre = true; e.den = []; return; } e.den.sort((p, q) => p[0] - q[0]); let s = 0; for (const d of e.den) s += d[1]; let m = 0; for (const d of e.den) { m += d[1]; if (m >= s * .01) { e.ppm = e.ppm ? Math.min(e.ppm, d[0]) : d[0]; break; } } e.den = []; e.C = [...e.cel.values()]; }
 
 /* ───────── recoger lo construido ───────── */
 const visto = new WeakMap(), hechas = new WeakSet();   /* visto: lienzo → entrada; hechas: mallas ya miradas */
@@ -106,7 +106,7 @@ function distancia(e, p) { let m = 1e18; for (const q of e.C) { const dx = Math.
 /* A la distancia d un píxel de pantalla abarca d · ppm / px píxeles del dibujo: con 2 o más basta la mitad de tamaño (la cuarta parte de memoria) y con F
    o más, la copia pequeña. Los tamaños son tres: entero (0), mitad (1) y copia pequeña (K). «mas» son los metros de adelanto para tenerlo abierto antes. */
 let px = 1000; const radio = (e, n) => Math.min(MAXR, (n ? F : 2) * px / e.ppm);
-function toca(e, d, mas) { if (e.siempre) return 0; if (LIEN.todo) return d < 2500 ? 0 : K;   /* TGV.LIEN.todo = true: todo entero, para comparar */
+function toca(e, d, mas) { if (e.siempre) return 0; if (LIEN.todo) return d < 1000 ? 0 : K;   /* TGV.LIEN.todo = true: todo entero, para comparar */
   if (e.noche && G.el > (e.niv < K ? 20 : 14)) return K;   /* lo que solo alumbra de noche no se abre de día */
   const h = e.niv === 0 ? 1.25 : 1, i = e.niv < K ? 1.25 : 1, w = e.niv < K ? 60 : 0; return d < radio(e, 0) * h + mas * .5 + w * .5 ? 0 : d < radio(e, 1) * i + mas + w * 2 ? 1 : K; }
 const pesa = (e, n) => n < K ? e.w * e.h * 16 / 3e6 / (1 << 2 * n) : 0;
@@ -129,14 +129,14 @@ export function pasoLienzos(dt, congela = true) {
   if (!LIEN.on) return false; const cam = G.camera, p = p0.copy(cam.position), t0 = performance.now(), mov = p.distanceTo(ult), salto = mov > 80; ult.copy(p);
   px = G.renderer.domElement.height / 2 / Math.tan(cam.fov * Math.PI / 360) * 1.1;
   if (salto) { vel = 0; tPar = t0; LIEN.saltos++; } else if (dt > 0) vel += (Math.min(mov / dt, 400) - vel) * Math.min(1, dt * 4);
-  const mas = Math.min(450, 60 + vel * 3), E = LIEN.E, n = salto ? E.length : Math.ceil(E.length / 12);
+  const mas = Math.min(600, 60 + vel * 5), E = LIEN.E, n = salto ? E.length : Math.ceil(E.length / 12);
   for (let k = 0; k < n; k++) { const e = E[turno = (turno + 1) % E.length]; if (!e || (e.siempre ? !e.niv : !e.C)) continue; e.d = e.siempre ? 0 : distancia(e, p);
     const q = toca(e, e.d, mas); if (e.est === 'quieta') { if (q < e.niv) { e.pide = q; e.est = 'cola'; cola.push(e); } else if (q > e.niv) cambia(e, q, L => q === K ? null : copia(L[0], L.gl, e, e.niv, q)); }
     else if (e.est === 'cola') { if (q >= e.niv) { e.est = 'quieta'; cola.splice(cola.indexOf(e), 1); } else e.pide = q; } else if (e.est === 'abriendo' && q < e.pide) e.pide = q; }
-  const enSalto = t0 - tPar < 1000; let abiertas = 0; for (const e of enObra) abiertas += e.w * e.h; if (cola.length) { cola.sort((x, y) => x.d - radio(x, 1) - y.d + radio(y, 1)); while (cola.length && (abiertas < 1.7e7 || (enSalto && abiertas < 7e7))) { const e = cola.shift(); abre(e); enObra.push(e); abiertas += e.w * e.h; } }
-  /* una tira por cuadro (unos 4 MB); si se acaba de saltar, todas las que estén listas */
-  if (enObra.length) { const tope = enSalto ? 60 : 2; let i = 0; do { const e = enObra[i]; if (e.est === 'rota') { enObra.splice(i, 1); continue; } const s = sube(e); if (s === true) { enObra.splice(i, 1); if (!enSalto) break; } else if (s === null) i++; else if (!enSalto) break; } while (i < enObra.length && performance.now() - t0 < tope); }
-  if (!enSalto || !congela) return false; const urge = e => e.d < radio(e, 1); return enObra.some(urge) || cola.some(urge);
+  const enSalto = t0 - tPar < 1000; let abiertas = 0; for (const e of enObra) abiertas += e.w * e.h; if (cola.length) { cola.sort((x, y) => x.d - radio(x, 1) - y.d + radio(y, 1)); while (cola.length && (abiertas < 3.4e7 || (enSalto && abiertas < 7e7))) { const e = cola.shift(); abre(e); enObra.push(e); abiertas += e.w * e.h; } }
+  /* unos 8 MB por cuadro, o 2 ms; si se acaba de saltar, todo lo que esté listo */
+  if (enObra.length) { const tope = enSalto ? 60 : 2; let i = 0, mb = 0; while (i < enObra.length && performance.now() - t0 < tope && (enSalto || mb < 8)) { const e = enObra[i]; if (e.est === 'rota') { enObra.splice(i, 1); continue; } const s = sube(e); if (s === null) { i++; continue; } mb += e.w * TIRA * 4e-6; if (s) enObra.splice(i, 1); } }
+  LIEN.ms = performance.now() - t0; if (!enSalto || !congela) return false; const urge = e => e.d < radio(e, 1); return enObra.some(urge) || cola.some(urge);
 }
 const enObra = [];
 /* antes de saltar a un lugar ya se van abriendo sus dibujos (al pasar el puntero por su botón) */
