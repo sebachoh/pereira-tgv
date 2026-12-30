@@ -89,7 +89,7 @@ export function buildMegabus() {
     root.add(g);
     /* en la calzada de cada lado, si la hay: línea amarilla del carril y «SOLO BUS» antes y después de la estación */
     const rx = s.uy, ry = -s.ux, P = (x, z) => [s.cx + s.ux * x + rx * z, s.cy + s.uy * x + ry * z];
-    for (const sd of [-1, 1]) {
+    for (const sd of (W.carrilPropio || []).includes(s.name) ? [] : [-1, 1]) {
       const pc = P(0, sd * (hw + 2)), rd = nearRoad(pc[0], pc[1], 2, 4); if (!rd || Math.abs(rd.ex * s.ux + rd.ey * s.uy) < .8) continue;
       const v3 = (x, z, t) => { const p = P(x, z); t.pos.push(p[0], gz(p[0], p[1]) + .15, -p[1]); }, zl = sd * (hw + 3.9), NS = Math.ceil((L + 36) / 6);
       for (let k = 0; k < NS; k++) { const x0 = -L / 2 - 18 + k * (L + 36) / NS, x1 = x0 + (L + 36) / NS, o = DL.pos.length / 3; v3(x0, zl - .09, DL); v3(x1, zl - .09, DL); v3(x1, zl + .09, DL); v3(x0, zl + .09, DL); DL.idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }

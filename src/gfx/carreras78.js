@@ -46,6 +46,7 @@ export function tramo(cfg) {
       for (let k = r.a; k < r.b; k++) { const ux = Q[k * 2 + 2] - Q[k * 2], uy = Q[k * 2 + 3] - Q[k * 2 + 1], l = Math.hypot(ux, uy); if (l < .5 || Math.abs(ux / l) < .93) continue; for (const t of [.1, .5, .9]) { const x = Q[k * 2] + ux * t, y = Q[k * 2 + 1] + uy * t; if (x < x0 || x > x1) continue; n++; if (d(x, y) < 6) m++; } }
       if (n && m / n > .7) P.push(Q); }
     return P.length ? { AX, P } : null; };
+  if (cfg.vario) for (const q of [...cfg.casas.map(r => r[3]), ...(cfg.libres || []).map(r => r[3])]) { q.va = 1; for (const m of q.multi || []) m[2].va = 1; }
   const tabla = cfg.casas.map(r => [r[0], s(r[1]), s(r[2]), r[3]]);
   const X = { s, cfg, HW, SENT, CR: CR.map(c => s(c[0])) };
   const T = calle(Object.assign({}, cfg.motor, {
@@ -58,6 +59,7 @@ export function tramo(cfg) {
 }
 
 function prep(X) {
+  if (X.cfg.estaciones) W.carrilPropio = (W.carrilPropio || []).concat(X.cfg.estaciones);   /* a esas estaciones no les pinta el carril megabus.js: lo trae este tramo */
   { /* la calzada del mapa no se tiende debajo de la nuestra: desde ciertos ángulos se asomaba por encima; las que cruzan pasan por debajo */
     const { st, S0, S1, HW, vias } = X.ctx, corta = (P, m) => { const pv = P.sinCalzada; P.sinCalzada = (x, y) => { if (pv && pv(x, y)) return true; const q = st(x, y); return q[0] > S0 + .4 && q[0] < S1 - .4 && Math.abs(q[1]) < HW + m; }; };
     for (const P of vias) corta(P, 1.5); for (const P of X.ctx.C.otros || []) corta(P, -.5);
@@ -83,7 +85,7 @@ function carros(X, c, L, TAXI) {
 
 const TELAS = ['#e8e4da', '#c83a4a', '#2f5fb0', '#1c1c20', '#e0b030', '#3f9a5a', '#d87a3a', '#8a4a9a', '#e08aa8'];
 function piezas(X, c) {
-  const { cfg, s, HW } = X, { C, CC, L, at, pt, p3, QN, QS, BL, Fd, grp, marcoEje, BOCA, ZA, ZC, S0, S1 } = c, zC = ZC + .03;
+  const { cfg, s, HW, SENT } = X, { C, CC, L, at, pt, p3, QN, QS, BL, Fd, grp, marcoEje, BOCA, ZA, ZC, S0, S1 } = c, zC = ZC + .03;
   const BT = new Buf(), BV = new Buf(), bla = [.9, .9, .88], ama = [.93, .72, .1], roj = rgb('#ad4a3c'), azu = rgb('#2a62b8'), ne = [.07, .07, .08];
   const tira = (a, b, o0, o1, col, z) => { const n = Math.max(1, Math.ceil((b - a) / 2.2)); for (let k = 0; k < n; k++) { const q = lerp(a, b, k / n), r = lerp(a, b, (k + 1) / n); BT.quad(p3(q, o0, z || zC), p3(r, o0, z || zC), p3(r, o1, z || zC), p3(q, o1, z || zC), null, col); } };
   const cuelga = (sd, q) => (sd > 0 ? QN : QS).push(Object.assign({ below: 1.1, k: 1 }, q));
@@ -99,6 +101,8 @@ function piezas(X, c) {
     /* la casa de esquina lleva fachada también en el costado: lado 1, el oriente; -1, el occidente */
     if (sp.lado) { const fin = (sp.lado > 0) === (sd > 0), P = o => enF(F, fin ? w + .05 : -.05, o, 0); cuelga(sd, { p0: fin ? P(0) : P(-fo), p1: fin ? P(-fo) : P(0), z0: zb, z1: zb + h, w: fo, h, k: .7, paint: sp.esp ? cfg.esp[sp.esp] : casa(sp, false, null) }); }
   }
+  /* el piso delante de los edificios retirados, donde no llega el andén */
+  if (cfg.vario) for (const l of L) { const o0 = HW + (cfg.anden || 3.3) - .05; if (l.off < o0 + .15) continue; for (let q = l.s0 - .2; q < l.s1 + .2; q += 1.5) for (let o = o0; o < l.off + .3; o += 1.5) { const r = Math.min(l.s1 + .2, q + 1.5), e = Math.min(l.off + .3, o + 1.5), k = .9 + hash2(q, o) * .16; BT.quad(p3(q, l.sd * o, ZA + .01), p3(r, l.sd * o, ZA + .01), p3(r, l.sd * e, ZA + .01), p3(q, l.sd * e, ZA + .01), null, [.52 * k, .51 * k, .48 * k]); } }
   /* 2. rayas: [tipo, x0, x1, desvío, ancho, color]; tipo c corrida, t a trazos; en las esquinas se cortan */
   const K = { b: bla, a: ama, r: roj, z: azu };
   for (const [t, a, b, o, w, col] of cfg.rayas || []) { let q = s(a); const f = s(b), paso = t === 't' ? 7 : 1e9; while (q < f - .1) { const z = X.CR.find(z => z + BOCA + 1 > q && z - BOCA - 1 < f); let e = Math.min(f, z !== undefined ? z - BOCA - 1 : f); if (e > q) { if (t === 't') for (let u = q; u < e - 1; u += paso) tira(u, Math.min(e, u + 2.8), o - w / 2, o + w / 2, K[col || 'b']); else tira(q, e, o - w / 2, o + w / 2, K[col || 'b']); } q = z !== undefined ? z + BOCA + 1 : f; } }
@@ -122,6 +126,13 @@ function piezas(X, c) {
   if (cfg.piezas) cfg.piezas(X);
   /* las esquinas: entre la calzada de la calle que cruza y nuestro andén va concreto, no pasto */
   { const b = (cfg.BOCA || 3.6) + .3, gris = [.4, .4, .39]; for (const c0 of X.CR) { if (c0 - b < S0 || c0 + b > S1) continue; for (const sd of [1, -1]) for (let o = HW - .3; o < HW + 11; o += 1.6) for (let q = -b; q < b - .1; q += b / 2) { const V = [p3(c0 + q, sd * o, .05), p3(c0 + q + b / 2, sd * o, .05), p3(c0 + q + b / 2, sd * (o + 1.6), .05), p3(c0 + q, sd * (o + 1.6), .05)]; if (sd > 0) BV.quad(V[0], V[1], V[2], V[3], null, gris); else BV.quad(V[3], V[2], V[1], V[0], null, gris); } } }
+  /* el carril del Megabús: [x0, x1, desvío, 'tache'|'cordon'], cordón gris con taches amarillos o sardinel amarillo corrido; se corta en las esquinas */
+  for (const [a, b, o, t] of cfg.separa || []) { const paso = t === 'cordon' ? 1.5 : 1.15; for (let q = s(a); q < s(b) - .2; q += paso) { if (X.CR.some(z => Math.abs(z - q) < BOCA + 3.8)) continue; const F = marcoEje(q, o), g = gt(F.a[0], F.a[1]) + ZC;
+    if (t === 'cordon') { caja(BL, F, 0, 1.51, -.16, .16, g - .1, g + .2, [.86, .66, .16]); if (hash2(q, 4) < .3) caja(BL, F, .2, .9, -.165, .165, g - .1, g + .12, [.45, .43, .38]); }
+    else { caja(BL, F, 0, 1.16, -.17, .17, g - .1, g + .035, [.62, .62, .6]); caja(BL, F, .2, .72, -.09, .09, g, g + .13, [.94, .68, .1]); } } }
+  /* palabras pintadas en el carril: [x, desvío, 'SOLO'], legibles en el sentido de la marcha */
+  const LET = { S: '01111,10000,01110,00001,11110', O: '01110,10001,10001,10001,01110', L: '10000,10000,10000,10000,11111', B: '11110,10001,11110,10001,11110', U: '10001,10001,10001,10001,01110' };
+  for (const [x, o, t] of cfg.letras || []) [...t].forEach((l, i) => { const m = .56, c0 = SENT * (t.length * m / 2 - i * m); LET[l].split(',').forEach((f, r) => { const q = s(x) - SENT * r * .5; [...f].forEach((v, k) => { if (v === '1') { const w = c0 - SENT * k * .092; tira(Math.min(q, q - SENT * .5), Math.max(q, q - SENT * .5), Math.min(w, w - SENT * .095) + o, Math.max(w, w - SENT * .095) + o, bla); } }); }); });
   /* 8. los articulados del Megabús quietos en su carril */
   for (const [x, o, ab] of cfg.buses || []) parqueado(d => pt(s(x) + d * X.SENT, o), (px, py) => gt(px, py) + ZC + .02, { destino: ab && ab.d || 'CUBA', ruta: ab && ab.r || 'T1', abierto: !!(ab && ab.ab) });
   const mv = BV.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide }), true, 0); if (mv) { mv.name = 'volumen'; grp.add(mv); C.tri += BV.i.length / 3; }

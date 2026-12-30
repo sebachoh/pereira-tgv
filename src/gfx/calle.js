@@ -75,7 +75,19 @@ function ventana(d, sp, x, y, w, h, lit) {
   if (d.R() < .6) d.f(x + .06, y + .06, w * (.3 + d.R() * .25), h - .12, 'rgba(236,228,210,.45)');
   if (sp.rj) d.bars(x - .03, y - .03, w + .06, h + .06, sp.rj, sp.orn ? .1 : .15);
 }
+/* locales de varios oficios (sp.va): vitrina de maniquíes, ropa colgada, mostrador de comidas, mesas o estantes, para que no haya dos seguidos iguales */
+function vario(d, sp, x, w, hg) {
+  const h = Math.min(2.6, hg - .35), R = d.R, k = (R() * 5) | 0, T = ['#c83a4a', '#2f5fb0', '#e8e4da', '#1c1c20', '#d8b04a', '#5a7a5a', '#8a6a8a', '#c88a6a'], pared = ['#d8d2c4', '#4a443c', '#c9ccd0', '#6a5a4c', '#e4ddc8'][(R() * 5) | 0], c = () => T[(R() * T.length) | 0];
+  d.f(x, 0, w, h, pared); d.g(x, h * .55, w, h * .45, 'rgba(20,18,16,0)', 'rgba(20,18,16,.45)'); d.f(x, 0, w, .12, '#8a8478');
+  if (k === 0) { for (let q = x + .35; q < x + w - .3; q += .75) { const a = c(); d.f(q - .1, .12, .08, .75, '#3a3a40'); d.f(q + .02, .12, .08, .75, '#3a3a40'); d.poly([[q - .2, .85], [q + .2, .85], [q + .17, 1.5], [q - .17, 1.5]], a); d.el(q, 1.64, .09, .12, '#d8c4ae'); } d.gl(x, .1, w, h - .2, { c0: 'rgba(210,225,230,.22)', c1: 'rgba(90,110,120,.18)', m: w / 2, fr: '#c9ccd0' }); }
+  else if (k === 1) { for (const y of [.35, 1.35]) { d.f(x + .1, y + .95, w - .2, .04, '#8a8c90'); for (let q = x + .15; q < x + w - .25; q += .13) { const l = .55 + R() * .3; d.f(q, y + .93 - l, .11, l, c()); } } }
+  else if (k === 2) { d.f(x + .1, 0, w - .5, .95, '#b8bcc0'); d.gl(x + .15, .95, w - .6, .5, { c0: '#f0dca0', c1: '#c88a3a', m: 1, fr: '#e8e8e4', lit: 'rgba(255,220,150,.9)' }); for (let q = x + .2; q < x + w - .5; q += .7) { d.f(q, 1.8, .62, .5, ['#c8322a', '#e8c83a', '#f0ece0'][(R() * 3) | 0]); d.f(q + .08, 1.9, .46, .06, 'rgba(0,0,0,.35)'); d.f(q + .08, 2.05, .3, .05, 'rgba(0,0,0,.3)'); } d.el(x + w * .4, 1.65, .13, .16, '#a87a5a'); d.f(x + w * .4 - .2, 1.2, .4, .35, '#e8e8e4'); }
+  else if (k === 3) { for (let q = x + .3; q < x + w - .5; q += 1) { const a = ['#c8322a', '#e8e4da', '#2f6fb8'][(R() * 3) | 0]; d.f(q, .72, .6, .06, '#6a4a34'); d.f(q + .27, .1, .06, .65, '#4a4a4e'); for (const u of [-.14, .56]) { d.f(q + u, .42, .2, .05, a); d.f(q + u + (u < 0 ? 0 : .15), .1, .05, .85, a); } } d.f(x + w * .15, 1.5, w * .5, .6, c()); }
+  else { for (let r = 0; r < 4; r++) { d.f(x + .1, .5 + r * .5, w - .2, .04, '#6a5a48'); for (let q = x + .12; q < x + w - .25;) { const a = .1 + R() * .22; d.f(q, .54 + r * .5, a, .14 + R() * .26, c()); q += a + .03 + R() * .06; } } d.f(x + w * .55, 0, w * .4, .9, '#9a8a74'); }
+  if (R() < .22) d.sh(x, h * .55, w, h * .45, sp.sh || '#8d8f92'); d.lit(x, 0, w, h, 'rgba(255,232,190,.5)'); d.f(x - .05, h, w + .1, .08, 'rgba(0,0,0,.4)'); return h;
+}
 function abierto(d, sp, x, w, hg) {
+  if (sp.va) return vario(d, sp, x, w, hg);
   const h = Math.min(2.6, hg - .35), CC = ['#c8423a', '#e8c63a', '#3f8fd0', '#e8e8e0', '#4aa85a', '#e08a3a']; d.g(x, 0, w, h, '#2a2620', '#4a4238');
   for (let r = 0; r < 3; r++) for (let q = x + .15; q < x + w - .2; q += .22) d.f(q, 1.05 + r * .45, .17, .3, CC[(d.R() * 6) | 0]);
   d.f(x + .1, 0, w * .55, .95, '#7a6a58'); d.f(x + .05, .95, w * .6, .05, '#a8947a'); for (let q = x + w * .7; q < x + w - .3; q += .5) { d.f(q, 0, .04, .8, '#e8e8e0'); d.f(q - .1, .42, .34, .05, '#e8e8e0'); }
