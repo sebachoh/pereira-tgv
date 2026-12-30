@@ -166,7 +166,7 @@ export function buildAutonoma() {
   const muroV = (Q, z1) => { const n = Q.length, B = O.buf(mPab); for (let k = 0; k < n; k++) { const a = Q[k], b = Q[(k + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 3) { pano(O.buf(mLad), a, b, Z0, z1, z1, 3.2); continue; } const m = Math.max(1, Math.round(L / 7.2)); for (let i = 0; i < m; i++) { const p = mix(a, b, i / m), q = mix(a, b, (i + 1) / m); B.quad(p3(p, Z0), p3(q, Z0), p3(q, z1), p3(p, z1)); } } };
   const cenefa = (Q, z, h) => { const n = Q.length; for (let k = 0; k < n; k++) { const a = Q[k], b = Q[(k + 1) % n]; O.buf(mMar).wall(a, b, z + .06, z + .06, z - h, z - h, .12, 4); } };
   { const Q = areaP(PAB) > 0 ? PAB : PAB.slice().reverse(), M = corrido(Q, -1.3), c = rect(Q), H = areaP(LUCERNA) > 0 ? LUCERNA.slice().reverse() : LUCERNA;
-    muroV(M, 1237); plano(O.S.mad, Q, 1236.96, 3); cenefa(Q, 1237.1, .34); O.cuatroAguas(Q, [H], 1237.1, mTej, 3.4, c, { pend: .3, alto: 3.2, malla: 2.6 });
+    muroV(M, 1237); plano(O.S.mad, Q, 1236.96, 3); cenefa(Q, 1237.1, .34); O.cuatroAguas(Q, [H], 1237.1, mTej, 3.4, c, { pend: .3, alto: 3.2, malla: 1.1 });
     for (let k = 0; k < H.length; k++) O.buf(mMar).wall(H[k], H[(k + 1) % H.length], 1238.6, 1238.6, 1236.8, 1236.8, .14, 4); plano(O.T.vid, H, 1238.5, 1.6);
     /* postes negros de los corredores, bajo el alero de los patios */
     for (let k = 0; k < Q.length; k++) { const a = Q[k], b = Q[(k + 1) % Q.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 8) continue; const nx = -(b[1] - a[1]) / L * .35, ny = (b[0] - a[0]) / L * .35; for (let s = 1.5; s < L - 1; s += 4.2) { const p = mix(a, b, s / L); cyl(O.parts, [p[0] + nx, p[1] + ny], Z0, .07, .07, 2.7, mNeg, 6, false); } } }
