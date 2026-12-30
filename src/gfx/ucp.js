@@ -133,7 +133,7 @@ function campus(root) {
 
   /* ── vías, parqueadero y senderos ── */
   const asf = O.bs(S.asf), ado = O.bs(S.ado), con = O.bs(S.con);
-  cinta(asf, LANE.map(p => p.slice(0, 2)), 2.9, .1, 6); cinta(asf, ANILLO, 3.1, .1, 6); cinta(asf, SERV, 2.3, .1, 6); cinta(asf, [[-681, 2671], [-685, 2665]], 3, .09, 6);
+  cinta(asf, [[-603.3, 2781.9], ...LANE.slice(1)].map(p => p.slice(0, 2)), 2.9, .1, 6); cinta(asf, ANILLO, 3.1, .1, 6); cinta(asf, SERV, 2.3, .1, 6); cinta(asf, [[-681, 2671], [-685, 2665]], 3, .09, 6);
   CALLES.forEach((C, q) => { const F = pano(C[0], C[1]), L = F.L; cinta(asf, [F.q(2.5, 0), F.q(L - 2.5, 0)], 3, .11, 6); for (const e of [-1, 1]) { const a = F.q(6, e * 5.4), b = F.q(L - 6, e * 5.4); cinta(ado, [a, b], 2.4, .09, 4); for (let s = 7.3; s < L - 6.5; s += 2.65) { const l0 = F.q(s - 1.32, e * 3.1), l1 = F.q(s - 1.32, e * 7.7); O.buf(M.liso, false).quad([l0[0] - F.d[0] * .05, l0[1] - F.d[1] * .05, zs(...l0) + .13], [l0[0] + F.d[0] * .05, l0[1] + F.d[1] * .05, zs(...l0) + .13], [l1[0] + F.d[0] * .05, l1[1] + F.d[1] * .05, zs(...l1) + .13], [l1[0] - F.d[0] * .05, l1[1] - F.d[1] * .05, zs(...l1) + .13], null, K.bla); if (R() < .66) { const p = F.q(s, e * 5.5); poner(p, R() < .5 ? [F.n[0] * e, F.n[1] * e] : [-F.n[0] * e, -F.n[1] * e], zs(p[0], p[1]) + .11); UCP.carros++; } } } const m = F.q(L / 2, 8.6); if (q < 5) { KT.luminaria(m, zs(m[0], m[1]), F.n.map(v => -v), 7.5, 1.4, O.M.poste); LUC.push([m[0], m[1], zs(m[0], m[1]), 12]); } });
   for (const P of SEND) cinta(con, P, 1.1, .08, 3); cinta(con, CORR.slice(5).map(p => p.slice(0, 2)), 1.5, .1, 3);
   /* cebra frente al pórtico de la biblioteca */
