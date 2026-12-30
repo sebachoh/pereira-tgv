@@ -162,6 +162,8 @@ export function buildLucerna() {
     piso.quad([0,v0,0],[w,v0,0],[w,v1,0],[0,v1,0],[0,1-v0/17.067,w/12.8,1-v0/17.067,w/12.8,1-v1/17.067,0,1-v1/17.067]);
   interior(.01,1,0,.19,16,2.95,'#543c31'); interior(0,16.86,0,9.55,.19,2.95,'#6a685a');
   interior(9.34,8.21,0,3.04,.17,2.95,crema); interior(9.36,8.35,0,.18,8.7,2.95,crema);
+  /* El vecino de atrás entra unos 25 cm en el salón; un forro de pared lo tapa. */
+  interior(9.02,13.86,0,.34,3.05,2.95,crema);
   interior(0,1.07,2.85,12.27,7.28,.08,'#b59779'); interior(.1,8.35,2.85,9.38,8.6,.08,'#996e4e');
   interior(6.8,12.09,0,2.58,.2,2.9,nogal);
   for (let i=0;i<32;i++) detalle(6.84+i*.078,12.065,0,.043,.045,2.85,roble);
