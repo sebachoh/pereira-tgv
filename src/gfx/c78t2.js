@@ -119,7 +119,7 @@ const SOMB = ['#c8322a', '#2f5fb0', '#3f9a5a', '#e8c83a', '#5a5c64', '#e88aa8', 
 
 /* ───────── carrera 7.ª, de la calle 19 a la 14 ───────── */
 export const T7C = tramo({
-  id: 'c78-7c', cra: 7, x0: 2923.5, x1: 3384.8, HW: 2.45, corr: [[2928, 0], [3012, 0], [3030, 2.4], [3104, 2.4], [3122, 1.6], [3196, 1.6], [3214, 2.2], [3290, 2.2], [3306, .9], [3384, .9], [3392, .5]], semilla: 7300, esp: ESP, vecino: true, tono: .95, postes: 0, comercio: 1, anden: 4.6, lienzo: [4096, 4096], farola: 1,
+  id: 'c78-7c', cra: 7, x0: 2923.5, x1: 3384.8, HW: 2.45, corr: [[2928, 0], [3012, 0], [3030, 2.4], [3104, 2.4], [3122, 1.6], [3196, 1.6], [3214, 2.2], [3290, 2.2], [3306, .9], [3384, .9], [3392, .5]], semilla: 7300, esp: ESP, vecino: true, piso: 'adoquin', tono: .95, postes: 0, comercio: 1, anden: 4.6, lienzo: [4096, 4096], farola: 1, salta: [[N, 2937, 2963], [S, 2931, 2993], [N, 3242.8, 3256.4], [N, 3255, 3266], [N, 3156.8, 3159]],
   cruces: [[2928, 'Cl. 19', { cebra: 'z', solo: 1 }], [3021, 'Cl. 18', { cebra: 'b' }], [3118, 'Cl. 17', { cebra: 'b' }], [3208, 'Cl. 16', { cebra: 'b' }], [3299, 'Cl. 15', { cebra: 'b' }], [3389, 'Cl. 14']],
   paramento: [[S, 2934, 2990, 5.4], [N, 2937, 2962, 10], [S, 3123, 3203, 5.6]],
   casas: [
@@ -150,11 +150,11 @@ export const T7C = tramo({
     [S, 3105.3, 3109.7, { esp: 'spring', n: 2, h: 8.6, w: '#a8a7a2' }],
     /* norte, de la calle 17 a la 16 */
     [N, 3126.5, 3133.5, { esp: 'calle17', n: 2, h: 9.4, w: '#dedcd6' }],
+    [N, 3134.6, 3140.3, { esp: 'reticula', n: 12, h: 35, w: '#e9eaea' }],
     [N, 3140.3, 3156.2, { esp: 'reticula', n: 12, h: 35, w: '#e9eaea' }],
-    [N, 3157.2, 3158.7, { n: 1, h: 6, w: '#c9cacb', g: 'g' }],
     [N, 3158.9, 3161.6, { n: 2, h: 8, w: '#5a5650', g: 'a', u: 'V' }],
-    [N, 3161.8, 3182.8, { n: 2, h: 8.2, w: '#d8d9da', multi: [[0, .72, { n: 2, w: '#d8d9da', w2: '#dfe0e1', lis: 1, zo: '#4a4c50', g: 'aaaaa', av: A('surtimax', '#c8242a', '#ffffff', '', { alto: 1 }), and: 1 }], [.72, 1, { n: 1, w: '#e0a02a', g: 'aa', av: A('DORADITOS', '#e0a02a', '#3a2a1c', 'PANADERÍA'), aw: '#c88a2a' }]] }],
-    [N, 3183.3, 3193.3, { n: 2, h: 8, w: '#c4c8cc', lis: 1, g: 'caP', sh: '#26262a', zo: '#d8d8d4', graf: .5, av: A('COMPRO ORO Y PLATA', '#e8e4f0', '#3a4a9a') }],
+    [N, 3161.8, 3182.8, { n: 2, h: 8.2, w: '#d8d9da', multi: [[0, .72, { n: 2, w: '#d8d9da', w2: '#dfe0e1', zo: '#4a4c50', g: 'aaaaa', av: A('surtimax', '#c8242a', '#ffffff', '', { alto: 1 }), and: 1 }], [.72, 1, { n: 1, w: '#e0a02a', g: 'aa', av: A('DORADITOS', '#e0a02a', '#3a2a1c', 'PANADERÍA'), aw: '#c88a2a' }]] }],
+    [N, 3183.3, 3193.3, { n: 2, h: 8, w: '#c4c8cc', g: 'caP', sh: '#26262a', zo: '#d8d8d4', graf: .5, av: A('COMPRO ORO Y PLATA', '#e8e4f0', '#3a4a9a') }],
     [N, 3194.2, 3203.2, { n: 3, h: 10.6, w: '#a4a08c', w2: '#c8a04a', zo: '#c9c4b4', g: 'aCa', sh: '#c9c9c4', u: 'VV', u2: 'v', vf: '#7a4a2e', teja: 1, av: A('DROGUERÍA CASINO N.º 1', '#d8482a', '#ffffff'), and: 1 }],
     /* norte, de la calle 16 a la 15 */
     [N, 3213.9, 3215.3, { n: 2, h: 7, w: '#c9c9c4', g: '.' }],
@@ -193,23 +193,23 @@ export const T7C = tramo({
   ],
   libres: [
     [N, 2968.1, 2974.3, { n: 2, h: 6.6, w: '#e4e4e0', w2: '#7a766c', lat: '#7a766c', sucio: 1, zo: '#8a8880', g: '.' }, 8.6, 5],
-    [S, 3026, 3033.6, { esp: 'la18', n: 4, h: 13.4, w: '#a3a29c', lat: '#a3a29c' }, 4.6, 12],
+    [S, 3026, 3033.6, { esp: 'la18', lado: -1, n: 4, h: 13.4, w: '#a3a29c', lat: '#a3a29c' }, 4.6, 12],
     [S, 3033.6, 3041.2, { esp: 'pagoda', n: 3, h: 10.4, w: '#e4d8b8', lat: '#b8a888' }, 4.6, 12],
     [S, 3041.2, 3047.2, { n: 2, h: 8.6, w: '#dcdcd8', lat: '#a8a8a4', zo: K.gr, g: 'aa', av: A('Mussi', '#e8c86a', '#c8242a', 'CALZADO', { alto: 1 }) }, 4.7, 12],
     [S, 3047.2, 3055.3, { esp: 'zona7', n: 3, h: 11, w: '#c02c40', lat: '#c02c40' }, 4.7, 12],
     [N, 3043.6, 3056.2, { esp: 'mediterraneo', n: 12, h: 35, w: '#eeeeec' }, 5.4, 13],
     /* sur, de la calle 17 a la 16: el mapa no trae esta cuadra */
-    [S, 3122.6, 3135, { esp: 'greca', n: 1, h: 5.8, w: '#ddcfa8', lat: '#cfc094' }, 5.6, 14],
+    [S, 3122.6, 3135, { esp: 'greca', lado: -1, n: 1, h: 5.8, w: '#ddcfa8', lat: '#cfc094' }, 5.6, 14],
     [S, 3135, 3139.6, { n: 2, h: 7.6, w: '#e4e2dc', lat: '#b8b4aa', zo: '#c83038', zh: .8, g: 'aa', u: 'B', bal: 'mad', vf: '#a83038', av: A('ACCESORIOS', '#c83038', '#ffffff') }, 5.6, 14],
     [S, 3139.6, 3157.4, { n: 3, h: 10.8, w: '#e6e8ea', lat: '#c4c8cc', fr: 1, tr: '#3a6ab0', zo: K.gr, multi: [[0, .5, { n: 3, w: '#e6e8ea', fr: 1, tr: '#3a6ab0', zo: K.gr, g: 'aap', u: 'BB', bal: 'par', balc: '#dfe3e6', vf: '#3a4a5a', av: A('VARIEDADES', '#26262a', '#e8e4da') }], [.5, 1, { n: 3, w: '#e6e8ea', fr: 1, tr: '#3a6ab0', zo: K.gr, g: 'aaa', u: 'VV', vf: '#3a4a5a', av: A('DISTRIBUCIONES', '#5aa83a', '#ffffff', 'LOZA Y CRISTALERÍA', { alto: 0 }) }]] }, 5.6, 14],
     [S, 3157.4, 3167.8, { n: 4, h: 13.4, w: '#5a5a58', lat: '#8a8a86', mg: 'gra', m: 'gra', zo: '#4a4a48', g: 'raa', dc: '#26262a', rj: '#17171a', u: 'VV', vf: '#17171a', av: A("Pikin's", '#1c1c20', '#d8b86a', 'MEMORIAS EN MÚSICA') }, 5.6, 14],
     [S, 3167.8, 3186, { esp: 'cemento', n: 4, h: 14, w: '#8d8b85' }, 5.6, 14],
-    [S, 3186, 3203.4, { esp: 'sultan', n: 3, h: 10.8, w: '#e4e6ea' }, 5.6, 16],
+    [S, 3186, 3203.4, { esp: 'sultan', lado: 1, n: 3, h: 10.8, w: '#e4e6ea' }, 5.6, 16],
     /* norte, de la calle 16 a la 15 */
-    [N, 3244, 3252, { n: 1, h: 6, w: '#2f7fd8', lat: '#2a6ab8', zo: '#1c4a8a', g: 'aa', av: A('Hogar', '#1c4a9a', '#f0d03a', '', { alto: 0 }) }, 7, 12],
-    [N, 3252, 3267.4, { esp: 'itajuri', n: 7, h: 23, w: '#dcdad4' }, 7.2, 14],
+    [N, 3244, 3252, { n: 1, h: 6, w: '#2f7fd8', lat: '#2a6ab8', zo: '#1c4a8a', g: 'aa', av: A('Hogar', '#1c4a9a', '#f0d03a', '', { alto: 0 }) }, 5.2, 12],
+    [N, 3252, 3267.4, { esp: 'itajuri', n: 7, h: 23, w: '#dcdad4' }, 5.6, 14],
     /* sur, de la calle 15 a la 14 */
-    [S, 3304, 3317, { esp: 'torre15', n: 12, h: 37, w: '#cfc0a0' }, 6.8, 14],
+    [S, 3304, 3317, { esp: 'torre15', lado: -1, n: 12, h: 37, w: '#cfc0a0' }, 6.8, 14],
     [S, 3317, 3326.5, { n: 2, h: 8.4, w: '#dcdedf', lat: '#c4c6c8', zo: '#26262a', g: 'aaa', u: 'J', vf: '#5a6a70', av: A('Shop', '#26262a', '#e87aa8', 'ROPA Y ACCESORIOS') }, 6.3, 13],
     [N, 3333.4, 3339.5, { n: 1, h: 4.6, w: '#8a867c', lat: '#8a867c', g: 'aa', av: A('CALZADO ARBEY', '#d8d83a', '#26402e'), aw: '#3a8a4a' }, 6.4, 10],
   ],
@@ -222,17 +222,17 @@ export const T7C = tramo({
   puestos: [...ventas(N, [3309, 3303.5, 3285, 3212, 3129, 3133, 3108, 3029, 3024.5, 3034], 0), ...ventas(S, [3303, 3305.5, 3172, 3141], 2)],
   exhibe: [[S, 3345, 4, 'ropa'], [S, 3338, 4, 'ropa'], [N, 3352, 7, 'cascos'], [N, 3341, 5, 'cascos'], [S, 3290, 6, 'ropa'], [S, 3284, 3, 'ropa'], [S, 3226, 4, 'frutas'], [S, 3233, 4, 'ropa'], [S, 3260, 3, 'ropa'], [S, 3179, .8, 'tablero', '#e8d23a'], [S, 3160, 3, 'sillas'], [N, 3162, 4, 'ropa'], [N, 3029, 3, 'ropa']],
   piezas: X => {
-    const { c, s } = X, { BL, ZA, ZC, pt, marcoEje } = c, y = [.93, .7, .12];
+    const { c, s } = X, { BL, ZA, ZC, pt, marcoEje } = c, y = [.93, .7, .12], CR = rgb('#a83226');
     /* delineadores amarillos antes de las esquinas */
     for (const x of [3310, 3312.4, 3314.8, 3128, 3130.4, 3031, 3033.4, 3035.8, 2937, 2939.4, 2941.8, 2944.2]) { const p = pt(s(x), .55), z = gt(p[0], p[1]) + ZC; tubo(BL, p[0], p[1], z, z + .85, .06, .05, y, 6); tubo(BL, p[0], p[1], z, z + .05, .14, .14, y, 8); }
     /* casetas de andén: roja en el sur de la calle 14, y las de revistas frente a Itajuri y a la casona */
-    for (const [sd, x, o, col] of [[S, 3352, 3.3, [.7, .2, .16]], [S, 3313, 3.3, [.7, .2, .16]], [N, 3249, 3.6, [.2, .3, .55]], [N, 3279, 3.6, [.16, .18, .3]]]) { const M = marcoEje(s(x), sd * o), z = gt(M.a[0], M.a[1]) + ZA; caja(BL, M, -1, 1, -.6, .6, z, z + 2.2, col); caja(BL, M, -1.15, 1.15, -.8, .8, z + 2.2, z + 2.32, col.map(v => v * .7)); caja(BL, M, -.7, .7, -.62, .62, z + .9, z + 1.9, [.85, .8, .6]); }
+    for (const [sd, x, o, col] of [[S, 3352, 3.3, CR], [S, 3313, 3.3, CR], [N, 3249, 3.6, rgb('#3a4a8a')], [N, 3279, 3.6, rgb('#26284a')]]) { const M = marcoEje(s(x), sd * o), z = gt(M.a[0], M.a[1]) + ZA; caja(BL, M, -1, 1, -.6, .6, z, z + 2.2, col); caja(BL, M, -1.15, 1.15, -.8, .8, z + 2.2, z + 2.32, col.map(v => v * .7)); caja(BL, M, -.7, .7, -.62, .62, z + .9, z + 1.9, [.85, .8, .6]); }
   },
 });
 
 /* ───────── carrera 8.ª, de la calle 19 a la 14 ───────── */
 export const T8B = tramo({
-  id: 'c78-8b', cra: 8, x0: 2913.5, x1: 3380.8, HW: 2.75, corr: [[2918, .2], [3380, .2], [3390, -.4]], semilla: 8300, esp: ESP, vecino: true, tono: .95, postes: 0, comercio: 1, anden: 4.6, lienzo: [4096, 4096], farola: 1,
+  id: 'c78-8b', cra: 8, x0: 2913.5, x1: 3380.8, HW: 2.75, corr: [[2918, .2], [3380, .2], [3390, -.4]], semilla: 8300, esp: ESP, vecino: true, piso: 'adoquin', tono: .95, postes: 0, comercio: 1, anden: 4.6, lienzo: [4096, 4096], farola: 1, salta: [[N, 2921, 2954], [N, 2952, 2963.8], [S, 2924, 2932.5]],
   cruces: [[2918, 'Cl. 19'], [3012, 'Cl. 18', { cebra: 'b' }], [3107, 'Cl. 17', { cebra: 'b' }], [3200, 'Cl. 16', { cebra: 'b' }], [3291, 'Cl. 15', { cebra: 'b' }], [3385, 'Cl. 14']],
   paramento: [[N, 2924, 2963, 5.9], [S, 2924, 2980, 8.4], [N, 3042, 3106, 6.8], [N, 3151, 3196, 6.9]],
   casas: [
@@ -241,8 +241,10 @@ export const T8B = tramo({
     /* sur, de la calle 19 a la 18 (f0 es el oriente) */
     [S, 2931.7, 2934.7, { n: 3, h: 10, w: '#6a4a34', g: 'a', u: 'V' }],
     [S, 2935.6, 2940.1, { n: 3, h: 9, w: '#6a4a34', zo: '#7a2028', g: 'aa', u: 'J', av: A('Maranatha', '#7a2028', '#f0e0c8') }],
-    [S, 2980.5, 2993, { esp: 'paso', n: 2, h: 9.2, w: '#dcd6c8' }],
-    [S, 2993, 3000.4, { n: 2, h: 7.6, w: '#5a4434', zo: '#2a2422', g: 'aaa', u: 'J', vf: '#2a2422', av: A('EL PALACIO DE LAS BLUSAS', '#1c1a1a', '#e8e4da', 'VENTAS AL POR MAYOR · SOMOS FABRICANTES') }],
+    [S, 2949.5, 2961, { n: 14, h: 52, w: '#dcdedf', w2: '#c9ccce', zo: '#26262a', zh: 3, g: 'gggg', u: 'J', vf: '#5a5c60', av: A('BANCO CAJA SOCIAL', '#2050b0', '#ffffff') }],
+    [S, 2966.8, 2980.5, { esp: 'paso', n: 2, h: 9.2, w: '#dcd6c8' }],
+    [S, 2980.5, 2993, { n: 2, h: 7.6, w: '#5a4434', zo: '#2a2422', g: 'aaa', u: 'J', vf: '#2a2422', av: A('EL PALACIO DE LAS BLUSAS', '#1c1a1a', '#e8e4da', 'VENTAS AL POR MAYOR · SOMOS FABRICANTES') }],
+    [S, 2993, 3000.4, { n: 2, h: 7.4, w: '#6a5444', zo: '#2a2422', g: 'aa', u: 'V', vf: '#2a2422', av: A('BLUSAS Y JEANS', '#3a2a24', '#e8e4da') }],
     [S, 3000.4, 3006.4, { n: 3, h: 10, w: '#8a7a68', zo: K.go, g: 'aa', u: 'V', av: A('HOTEL', '#c8322a', '#ffffff'), aw: '#c8322a' }],
     /* norte, de la calle 18 a la 17 */
     [N, 3017.2, 3037.7, { esp: 'surtitodo', n: 5, h: 17.4, w: '#e6e7e6' }],
@@ -285,7 +287,7 @@ export const T8B = tramo({
     [S, 3211.2, 3217.6, { n: 4, h: 12.8, w: '#d8c89c', w2: '#e0ae5a', zo: '#3a2c28', g: 'aa', u: 'J', vf: '#7a4a34', av: A('DORADITOS', '#3a2c28', '#e8c83a'), aw: '#3a2c30' }],
     [S, 3239.7, 3246.2, { n: 5, h: 16.4, w: '#6a6c70', zo: '#26262a', g: 'aa', u: 'BB', bal: 'rej', balc: '#8a8c90', vf: '#1c1c20', av: A('Hotel Diseni', '#4a4c50', '#e8b83a') }],
     [S, 3246.2, 3254.3, { n: 4, h: 12.6, w: '#6a86c8', w2: '#5a78bc', zo: '#8a8478', g: 'aaa', u: 'JJ', vf: '#c9ccd0', and: 3, av: A('KANAY', '#d8d0bc', '#6a4a34') }],
-    [S, 3254.3, 3260.8, { n: 2, h: 8, w: '#e4e4e2', lis: 1, zo: '#c83a34', g: 'aa', av: A('Rancheros', '#e4e4e2', '#3a4a6a', 'BOTAS Y SOMBREROS', { alto: 1 }) }],
+    [S, 3254.3, 3260.8, { n: 2, h: 8, w: '#e4e4e2', zo: '#c83a34', g: 'aa', av: A('Rancheros', '#e4e4e2', '#3a4a6a', 'BOTAS Y SOMBREROS', { alto: 1 }) }],
     [S, 3260.8, 3267.3, { n: 3, h: 10, w: '#6a7a9a', zo: K.gr, g: 'aa', u: 'VJ', vf: '#d8dce0', av: A('DEPORTES', '#3a4a7a', '#ffffff'), aw: '#5a6a8a' }],
     [S, 3271.3, 3283.8, { n: 4, h: 12.8, w: '#4a78b0', multi: [[0, .55, { n: 3, w: '#4a78b0', w2: '#6a94c8', zo: K.gr, g: 'aaa', u: 'VV', vf: '#dfe3e6', av: A('CALZADO', '#c8a83a', '#26262a') }], [.55, 1, { n: 4, w: '#d8c890', zo: '#3a4a34', g: 'aa', u: 'JJ', vf: '#e8e8e4', and: 1, av: A('EDIMAR', '#6a8a5a', '#f0f0e8', 'ZONA 82') }]] }],
     /* norte, de la calle 15 a la 14 */
@@ -304,19 +306,18 @@ export const T8B = tramo({
   ],
   libres: [
     [N, 2984, 2996.4, { esp: 'rojovidrio', n: 4, h: 13, w: '#c83038' }, 7.3, 9],
-    [N, 2996.4, 3005.6, { n: 6, h: 18, w: '#8f8c84', lat: '#8f8c84', m: 'gra', sucio: 1, zo: '#5a5650', g: 'aCa', sh: '#7a7c80', u: 'v', vf: '#3a3c40', av: A('PELUQUERÍA', '#26262a', '#e85a4a', 'CORTES $6.000') }, 7.3, 12],
+    [N, 2996.4, 3005.6, { lado: 1, n: 6, h: 18, w: '#8f8c84', lat: '#8f8c84', m: 'gra', sucio: 1, zo: '#5a5650', g: 'aCa', sh: '#7a7c80', u: 'v', vf: '#3a3c40', av: A('PELUQUERÍA', '#26262a', '#e85a4a', 'CORTES $6.000') }, 7.3, 12],
     [S, 2941, 2949, { n: 3, h: 10.4, w: '#d8dadb', lat: '#c4c6c8', zo: '#8a8e92', g: 'aa', u: 'J', av: A('CAFÉ', '#5a3a2a', '#f0e0c0') }, 8.8, 8],
-    [S, 2961, 2980.4, { n: 2, h: 7.4, w: '#dcdedf', lat: '#dcdedf', zo: '#3a3c40', g: 'gggg', u: 'J', vf: '#5a5c60', av: A('EDIFICIO BANCO DEL COMERCIO', '#e8e8e6', '#8a7440', '', { alto: 0 }) }, 11.5, 8],
     [N, 3042.7, 3049, { esp: 'surtitodo', n: 5, h: 17.4, w: '#e6e7e6' }, 7, 14],
     [N, 3049, 3058.2, { n: 3, h: 11.4, w: '#dcd8ce', lat: '#c9c4b8', zo: '#c9b490', zh: 2.4, zm: 'gra', g: 'ga', u: 'Vv', vf: '#5a6a80', av: A('CAJA', '#dcd8ce', '#3a4a7a') }, 6.9, 14],
     [N, 3069.9, 3085.7, { n: 2, h: 7.8, w: '#9a9894', lat: '#8a8884', w2: '#c8683a', zo: '#8a8c90', g: 'gaag', u: 'J', vf: '#26262a', and: 1, av: A('Extremos Naranja', '#e0702a', '#ffffff', 'ROPA INFANTIL') }, 6.6, 14],
-    [N, 3095.1, 3103, { n: 2, h: 8, w: '#2a2a5c', lat: '#c9c9c4', zo: '#e4e4e0', g: 'aa', av: A("D'moda", '#24245a', '#ffffff', '', { alto: 1 }) }, 7, 14],
+    [N, 3095.1, 3103, { lado: 1, n: 2, h: 8, w: '#2a2a5c', lat: '#c9c9c4', zo: '#e4e4e0', g: 'aa', av: A("D'moda", '#24245a', '#ffffff', '', { alto: 1 }) }, 7, 14],
     /* norte, de la calle 17 a la 16: el mapa no trae estas casas */
     [N, 3151.2, 3171.4, { esp: 'muro', n: 2, h: 8.4, w: '#d4d1cb' }, 7, 16],
     [N, 3171.4, 3181.6, { esp: 'miltelas', n: 3, h: 9.8, w: '#b86a44' }, 7, 14],
     [N, 3181.6, 3188, { n: 2, h: 8, w: '#3a3634', lat: '#8a8680', zo: '#26262a', g: 'aa', u: 'J', av: A('PUNTO DE PROMOCIÓN', '#26262a', '#f0f0ee', '', { alto: 0 }), aw: '#a89a84' }, 7, 14],
     [N, 3188, 3192.2, { n: 2, h: 8.4, w: '#dfe2e3', lat: '#c4c6c8', zo: '#4a4c50', g: 'g', u: 'J', av: A('Diane & Geordi', '#4a4c50', '#f0f0ee') }, 7, 14],
-    [N, 3192.2, 3196, { n: 4, h: 12.4, w: '#e4e4e2', lat: '#dcdcd8', w2: '#c8405a', zo: '#8a2a34', g: 'a', u: 'V', av: A('MEGA MODA', '#a82c3c', '#ffffff') }, 7, 14],
+    [N, 3192.2, 3196, { lado: 1, n: 4, h: 12.4, w: '#e4e4e2', lat: '#dcdcd8', w2: '#c8405a', zo: '#8a2a34', g: 'a', u: 'V', av: A('MEGA MODA', '#a82c3c', '#ffffff') }, 7, 14],
     /* sur, de la calle 16 a la 15 */
     [S, 3217.7, 3224.6, { esp: 'capeluches', n: 3, h: 10.6, w: '#26282c' }, 6.5, 12],
     [S, 3224.6, 3229.6, { n: 2, h: 8, w: '#1c1c20', lat: '#3a3c40', zo: '#1c1c20', g: 'aa', av: A('SINGAPUR', '#1c1c20', '#ffffff', 'CALZADO', { alto: 1 }), aw: '#26262a' }, 6.5, 12],
@@ -325,7 +326,7 @@ export const T8B = tramo({
     /* norte, de la calle 15 a la 14 */
     [N, 3351.4, 3360, { esp: 'iglesia', n: 2, h: 7.8, w: '#e8e6e0' }, 8, 4.8],
     [N, 3360, 3366, { n: 2, h: 8.8, w: '#d8d8d4', lat: '#a8a8a4', zo: '#26262a', g: 'aa', u: 'J', vf: '#26262a', av: A('MUNDO RENOVACIÓN', '#1c1c20', '#ffffff') }, 6.4, 6.4],
-    [N, 3366, 3380.4, { esp: 'azul14', n: 5, h: 15.6, w: '#e2e6ea' }, 6.4, 12],
+    [N, 3366, 3380.4, { esp: 'azul14', lado: 1, n: 5, h: 15.6, w: '#e2e6ea' }, 6.4, 12],
   ],
   rayas: [['t', 2924, 3006, -.55, .11], ['t', 3017, 3101, -.55, .11], ['t', 3112, 3194, -.55, .11], ['t', 3205, 3285, -.55, .11], ['t', 3296, 3379, -.55, .11],
     ['c', 3004.8, 3019.2, -1.9, 1.1, 'r'], ['c', 3099.8, 3114.2, -1.9, 1.1, 'r'], ['c', 3192.8, 3207.2, -1.9, 1.1, 'r'], ['c', 3283.8, 3298.2, -1.9, 1.1, 'r'],
@@ -339,6 +340,8 @@ export const T8B = tramo({
   piezas: X => {
     const { c, frente, cuelga, s } = X, { BL, ZA, ZC, pt, marcoEje } = c, y = [.93, .7, .12];
     for (const x of [3022, 3024.4, 3097, 3099.4, 3300, 3302.4, 3304.8, 3373, 3375.4]) { const p = pt(s(x), -.55), z = gt(p[0], p[1]) + ZC; tubo(BL, p[0], p[1], z, z + .85, .06, .05, y, 6); tubo(BL, p[0], p[1], z, z + .05, .14, .14, y, 8); }
+    /* el muro blanco del «Edificio Banco del Comercio», que mira a la plazoleta */
+    { const a = pt(s(2966.6), -7.8), b = pt(s(2966.6), -20), z = gt(a[0], a[1]) + ZA; cuelga(S, { p0: b, p1: a, z0: z, z1: z + 9.2, w: 12.2, h: 9.2, k: .7, paint: (d, w, h) => { d.f(0, -1.2, w, h + 1.2, '#dfe0e0'); d.f(0, 4.6, w, .05, 'rgba(0,0,0,.15)'); d.t('EDIFICIO', w * .5, 7, .5, '#8a7440', { wt: '700', mw: w * .3 }); d.t('BANCO DEL COMERCIO', w * .5, 6.3, .5, '#8a7440', { wt: '700', mw: w * .7 }); pie(d, w); } }); }
     /* avisos de bandera de los hoteles: el del occidente (calle 18), Surtitodo y Diseni */
     for (const [sd, x, of, a, h0, h1, t, bg, fg] of [[N, 2968, 6.9, .9, 6, 11.4, 'HOTEL', '#8a877e', '#3a3c40'], [N, 3018, 6.6, .9, 8, 15.6, 'HOTEL', '#e6e7e6', '#2a4a9a'], [S, 3239.6, 6.4, 1, 5.4, 15.4, 'DISENI', '#4a4c50', '#e8b83a'], [S, 3004, 6.5, .8, 4, 7.4, 'HOTEL', '#c8322a', '#ffffff']]) {
       const M = marcoEje(s(x), sd * of), z = gt(M.a[0], M.a[1]) + ZA; caja(BL, M, -.12, .12, sd > 0 ? -a : 0, sd > 0 ? 0 : a, z + h0, z + h1, rgb(bg));

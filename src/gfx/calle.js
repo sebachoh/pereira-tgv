@@ -282,8 +282,8 @@ export function calle(cfg) {
   /* los lotes: el muro de cada edificio que mira a la calle */
   function lotes() {
     const L = [], sA = cfg.lot0 === undefined ? S0 + 1.4 : cfg.lot0, sB = cfg.lot1 === undefined ? S1 - 5.8 : cfg.lot1;
-    for (let b = 0; b < W.nb; b++) { const cx = W.bCx[b], cy = W.bCy[b]; if (!en(cx, cy, HW + 40) || W.bHide[b]) continue;
-      const c = st(cx, cy); if (c[0] < sA || c[0] > sB || Math.abs(c[1]) > HW + 30) continue;
+    for (let b = 0; b < W.nb; b++) { const cx = W.bCx[b], cy = W.bCy[b]; if (!en(cx, cy, HW + (cfg.hondo || 30) + 10) || W.bHide[b]) continue;
+      const c = st(cx, cy); if (c[0] < sA || c[0] > sB || Math.abs(c[1]) > HW + (cfg.hondo || 30)) continue;
       const P = ringOf(b).P, n = P.length, E = []; let best = null;
       for (let k = 0; k < n; k++) { const p = P[k], q = P[(k + 1) % n], len = Math.hypot(q[0] - p[0], q[1] - p[1]); if (len < 1.5) continue; const a = st(p[0], p[1]), e = st(q[0], q[1]); if (Math.abs(a[0] - e[0]) / len < .8 || a[1] * e[1] <= 0) continue;
         const off = (Math.abs(a[1]) + Math.abs(e[1])) / 2, m = { b, k, s0: Math.min(a[0], e[0]), s1: Math.max(a[0], e[0]), off, sd: a[1] > 0 ? 1 : -1 }; E.push(m); if (!best || off < best.off) best = m; }
