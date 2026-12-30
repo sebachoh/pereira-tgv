@@ -2,12 +2,12 @@
    guayacanes en flor y los árboles del mapa. Cada árbol son dos planos cruzados con su silueta pintada;
    se siembran por celdas de 240 m alrededor del tren, según el uso del suelo. */
 import * as THREE from 'three';
+import { hileras, enFranja, fichaMapa, hayArbol } from './hileras.js';
+import { elige } from './especies.js';
 import { clamp, lerp, hash2, vnoise, smooth } from '../util.js';
 import { W, gz, gzRaw, CHUNK, CELL, inPoly, nearRoad, M } from '../world.js';
 import { nearest, RAIL } from '../track.js';
 import { G } from './scene.js';
-import { hileras, enFranja, fichaMapa, hayArbol } from './hileras.js';
-import { elige } from './especies.js';
 
 export const VEG = { cells: new Map(), group: null, mat: null, dep: null, geo: null, R1: 1150, R2: 1420, uni: { uTime: { value: 0 } }, count: 0, a3: null, b3: null };
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -108,7 +108,7 @@ function plant(ci) {
      y permiso para crecer junto al tablero del viaducto (via: las palmas de la isleta de la glorieta, isletas.js).
      Los del mapa y los de la ciudad (e3: 1, los de parques, calles y patios; 2, el monte que queda entre las casas) se ofrecen antes a
      arboles.js (VEG.a3): se los queda él —los dibuja en 3D de cerca y con su silueta de lejos— y aquí no se ponen. Al soltar la celda, VEG.b3 */
-  let campo = false;   /* en los potreros las matas también van en 3D de cerca (los cafetales no: son miles) */
+  let campo = false;   /* en los potreros las matas también van en 3D de cerca (los cafetales lejos de las casas no: son miles) */
   const put = (x, y, sp, h, w, tr, tg, tb, ft, e3) => { if (!e3 && campo && sp === 4) e3 = 2; if (W.rioIn && W.rioIn(x, y, 3.4)) return;   /* nada crece dentro del cauce ni en la playa de cantos */
     if (W.open) for (const Q of W.open) { if (Q.bb && (x < Q.bb[0] || x > Q.bb[2] || y < Q.bb[1] || y > Q.bb[3])) continue; let c = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) if ((Q[i][1] > y) !== (Q[j][1] > y) && x < (Q[j][0] - Q[i][0]) * (y - Q[i][1]) / (Q[j][1] - Q[i][1]) + Q[i][0]) c = !c; if (c) return; }   /* explanadas despejadas (la Plaza de Bolívar) */
     if (!(ft && ft.via) && VIA && x > VIA[0] && x < VIA[2] && y > VIA[1] && y < VIA[3]) { const p = M.viaducto.p; for (let q = 1; q < p.length; q++) { const a = p[q - 1], b = p[q], sx = b[0] - a[0], sy = b[1] - a[1], t = clamp(((x - a[0]) * sx + (y - a[1]) * sy) / (sx * sx + sy * sy), 0, 1); if (Math.hypot(a[0] + sx * t - x, a[1] + sy * t - y) < 18) return; } }   /* nada crece atravesando el tablero del viaducto */
@@ -125,7 +125,6 @@ function plant(ci) {
       const r = hash2(M[k] * .13, M[k + 1] * .17), sp = ft ? ft.sp : r < .12 ? 6 : r < .2 ? 2 : r < .3 ? 7 : 0, h = ft ? ft.h : sp === 2 ? 13 + r * 30 : 6.5 + hash2(M[k] * .7, 3.3) * 5.5; const fc = ft && ft.c; put(M[k], M[k + 1], sp, h, ft && ft.w ? ft.w : sp === 2 ? h * .32 : h * (.9 + r * .3), fc ? fc[0] : .85 + r * .3, fc ? fc[1] : .9 + r * .2, fc ? fc[2] : .85, ft, 1); }
     /* ribera de los ríos con cauce (rios.js): guadua, monte y platanera a unos metros del agua */
     { const RV = W.rioVeg && W.rioVeg.get(lj * W.lx + li); if (RV) for (let k = 0; k < RV.length; k += 6) { const x = RV[k], y = RV[k + 1]; if (!free(x, y, li, lj, lc === 2 || lc === 3)) continue; const g1 = .82 + hash2(x * .51, y * .73) * .3; put(x, y, RV[k + 2], RV[k + 3], RV[k + 4], g1 * .96, g1, g1 * .9, null, RV[k + 5]); } }
-    campo = lc === 0;
     if (lc === 5) continue;
     let nb = 0; for (let j = Math.max(0, lj - 1); j <= Math.min(W.ly - 1, lj + 1); j++) for (let i = Math.max(0, li - 1); i <= Math.min(W.lx - 1, li + 1); i++) nb += W.bStart[j * W.lx + i + 1] - W.bStart[j * W.lx + i]; const ciudad = nb >= 5;   /* hay casas alrededor */
     const wood = lc === 0 || lc === 6 ? clamp((slope - .3) * 1.7, 0, .7) : 0, step = lc === 1 ? 6.6 : lc === 6 ? 5 : lc === 4 ? 11 : lc === 0 ? 8.5 : 16, urban = lc === 2 || lc === 3;
@@ -134,6 +133,7 @@ function plant(ci) {
       const x = hx + hash2(hx * .913, hy * .277 + 1.9) * step, y = hy + hash2(hx * .177 + 9.3, hy * .811) * step, r1 = hash2(x * .51, y * .73), r2 = hash2(x * 1.31 + 4.1, y * .29 + 8.8); if (x >= x0 + CELL || y >= y0 + CELL) continue;
       if (!free(x, y, li, lj, urban)) continue;
       if (urban || lc === 4) { const parque = lc === 4 && !ciudad; if (enFranja(x, y) || junto(x, y, parque ? 5.5 : 4.5)) continue; const e = elige(parque || (lc === 4 && r2 < .8) ? 'parque' : 'patio', x, y, alt), hh = e[1]; sueltos.push(x, y); put(x, y, e[0] === 'matorral' ? 4 : 0, hh, hh * 1.2, 1, 1, 1, { esp: e[0] }, 1); continue; }   /* la ciudad: especies del inventario (especies.js) */
+      campo = lc === 0 || (lc === 6 && nb > 0);
       let sp, h, w; const g1 = .8 + r2 * .35, tr = g1 * (.92 + r1 * .16), tg = g1, tb = g1 * (.86 + r1 * .2);
       if (lc === 1 || (lc === 0 && (wood > .2 || patch > .5) && r1 < .8)) { sp = r1 < .46 ? 1 : r1 < .74 ? 0 : r1 < .83 ? 7 : r1 < .9 ? 3 : alt > 1750 && r1 < .96 ? 2 : 4; h = sp === 1 ? 15 + r2 * 13 : sp === 0 ? 10 + r2 * 9 : sp === 7 ? 11 + r2 * 7 : sp === 3 ? 12 + r2 * 7 : sp === 2 ? 26 + r2 * 22 : 3 + r2 * 2.5; w = sp === 1 ? h * .66 : sp === 2 ? h * .3 : sp === 3 ? h * 1.05 : h * (.95 + r1 * .25); }
       else if (lc === 6) { if (r1 < .86) { sp = 4; h = 1.7 + r2 * 1.1; w = h * 1.55; } else if (r1 < .95) { sp = 5; h = 3.6 + r2 * 1.8; w = h * 1.1; } else { sp = r2 < .5 ? 0 : 7; h = 9 + r2 * 6; w = h; } }
