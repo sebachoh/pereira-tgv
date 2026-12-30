@@ -35,7 +35,7 @@ const tabla = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < 
 const ZC = .1, ZA = .25, ZM = .3, HB = 1.8, PASO = 3;   /* sobre el suelo: calzada, andén y separador · medio carril del Megabús */
 
 /* ───────── ejes: puntos cada 3 m, abscisa hacia el oriente y desvío positivo hacia el norte ───────── */
-function hazEje(P0) {
+export function hazEje(P0) {
   let P = P0; for (let q = 0; q < 2; q++) { const o = [P[0]]; for (let k = 0; k < P.length - 1; k++) { const a = P[k], b = P[k + 1]; o.push([lerp(a[0], b[0], .25), lerp(a[1], b[1], .25)], [lerp(a[0], b[0], .75), lerp(a[1], b[1], .75)]); } o.push(P[P.length - 1]); P = o; }
   const c = [0]; for (let k = 1; k < P.length; k++) c.push(c[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]));
   const L = c[c.length - 1], n = Math.round(L / PASO) + 1, paso = L / (n - 1), A = []; for (let i = 0, k = 1; i < n; i++) { const s = i * paso; while (k < c.length - 1 && c[k] < s) k++; const f = (s - c[k - 1]) / (c[k] - c[k - 1] || 1); A.push([lerp(P[k - 1][0], P[k][0], f), lerp(P[k - 1][1], P[k][1], f)]); }
