@@ -118,9 +118,8 @@ export function prepAvEstadio() {
   MAT.omiteVias = new Set([...(MAT.omiteVias || []), ...OMITE]);
   ESTD.vias = ESTD.vias.filter(v => !OMITE.has(v[4])); EST.corta = corta; EST.sinMonte = (x, y) => caja0(x, y) && (dVia(x, y, true) < (x > -3440 && y > 2890 ? 45 : 15) || enPlan(x, y, 3)); EST.sinObelisco = true;
   const cen = c => { let x = c[1] / 10, y = c[2] / 10, sx = x, sy = y, n = 1; for (let k = 3; k < c.length; k += 2) { x += c[k] / 10; y += c[k + 1] / 10; sx += x; sy += y; n++; } return [sx / n, sy / n]; }, med2 = P => { let x = 0, y = 0; for (const p of P) { x += p[0]; y += p[1]; } return [x / P.length, y / P.length]; };
-  const sobra = (x, y) => caja0(x, y) && (enPlan(x, y, 0) || dVia(x, y, true) < 1 || dentro(x, y, SUPER));
-  ESTD.casas = ESTD.casas.filter(c => !sobra(...cen(c))); ESTD.manz = ESTD.manz.filter(m => !sobra(...med2(m.P)));
-  { const m = ESTD.manz.find(q => q.P.some(p => p[0] === -3363.3 && p[1] === 2552.4)); if (m) { const i = m.P.findIndex(p => p[0] === -3318.9), j = m.P.findIndex(p => p[0] === -3287.8); if (i > 0 && j > i) m.P = m.P.slice(0, i + 1).concat(m.P.slice(j)); } }   /* de la manzana del supermercado aquí solo se rehace la mitad que da a la calle 85 */
+  const sobra = (x, y) => caja0(x, y) && (enPlan(x, y, 0) || dVia(x, y, true) < 1);
+  ESTD.casas = ESTD.casas.filter(c => !sobra(...cen(c))); ESTD.manz.forEach((m, q) => { if (sobra(...med2(m.P))) EST.sinManz.add(q); });   /* por su puesto en la lista: lobo.js usa la misma */
   delete ESTD.constr['32952']; delete ESTD.muros['18010'];   /* el quiosco amarillo */
   const pre = MAT.ajeno; MAT.ajeno = (x, y, m) => (pre && pre(x, y, m)) || (m === undefined ? sobra(x, y) || EST.sinMonte(x, y) : corta(x, y));
   /* los árboles ya sembrados que caen en la calzada, los andenes o una construcción */
@@ -129,7 +128,7 @@ export function prepAvEstadio() {
   AVE.listo = true;
 }
 
-/* supermercado y bodegas del oriente de la calle 85 (IGAC 33075, simplificado) */
+/* manzana del supermercado, al oriente de la calle 85 (IGAC 33075, simplificada): aquí solo se hace su frente */
 const SUPER = [[-3363.3, 2552.4], [-3359.1, 2549.6], [-3280.7, 2579.9], [-3271.4, 2589.5], [-3287.8, 2605.3], [-3318.9, 2654.3], [-3361.3, 2628.6]];
 
 /* ───────── árboles ───────── */
@@ -261,7 +260,6 @@ function calcas() {
   /* bodega crema y vino: un módulo de 8 × 8 m con portón y otro sin él */
   const bod = (k, puerta) => mk(k, 512, 512, (c, w, h) => { const R = rnd(puerta ? 8 : 9); c.fillStyle = '#e9dcbc'; c.fillRect(0, 0, w, h); for (let q = 0; q < 900; q++) { c.fillStyle = q & 1 ? 'rgba(90,76,50,.07)' : 'rgba(255,250,235,.12)'; c.fillRect(R() * w, R() * h, 3 + R() * 10, 3 + R() * 6); } c.fillStyle = '#8c2f2c'; c.fillRect(0, 0, 26, h); c.fillRect(0, 150, w, 22); c.fillRect(0, h - 40, w, 40); c.fillRect(0, 0, w, 16);
     if (puerta) { c.fillStyle = '#6e211f'; c.fillRect(96, 200, 340, 312); for (let y = 206; y < h; y += 15) { c.fillStyle = 'rgba(255,190,170,.16)'; c.fillRect(100, y, 332, 7); } c.strokeStyle = 'rgba(240,226,200,.65)'; c.lineWidth = 7; c.beginPath(); for (let q = 0; q < 6; q++) { c.moveTo(130 + q * 46, 440); c.quadraticCurveTo(150 + q * 46, 340, 166 + q * 46, 440); } c.stroke(); } else { c.fillStyle = '#4a4640'; for (let q = 0; q < 3; q++) c.fillRect(110 + q * 110, 60, 84, 60); } });
-  bod('bodA', true); bod('bodB', false);
   mk('rtm', 256, 256, (c, w, h) => { c.fillStyle = '#e9dcbc'; c.fillRect(0, 0, w, h); c.fillStyle = '#f7f5ee'; c.beginPath(); for (let k = 0; k < 8; k++) c.lineTo(128 + Math.cos((k + .5) * PI / 4) * 126, 128 + Math.sin((k + .5) * PI / 4) * 126); c.fill(); c.strokeStyle = '#17181a'; c.lineWidth = 6; c.stroke(); txt(c, 'REVISIÓN', 128, 84, 46, '#17181a'); txt(c, 'TÉCNICO', 128, 130, 46, '#17181a'); txt(c, 'MECÁNICA', 128, 176, 46, '#17181a'); });
   mk('rostro', 512, 512, (c, w, h) => { c.fillStyle = '#a7a499'; c.fillRect(0, 0, w, h); c.fillStyle = '#e4e2da'; c.beginPath(); c.ellipse(256, 270, 120, 160, 0, 0, 7); c.fill(); c.fillStyle = '#1c1c1e'; c.beginPath(); c.ellipse(256, 150, 138, 84, 0, PI, 0); c.fill(); c.fillRect(118, 150, 26, 130); c.fillRect(368, 150, 26, 130); for (const x of [206, 306]) { c.beginPath(); c.ellipse(x, 250, 24, 11, 0, 0, 7); c.fill(); c.fillRect(x - 30, 218, 60, 8); } c.fillRect(252, 262, 6, 60); c.fillRect(232, 322, 46, 6); c.beginPath(); c.ellipse(256, 364, 44, 11, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(30,30,32,.35)'; c.beginPath(); c.ellipse(336, 300, 36, 110, 0, 0, 7); c.fill(); });
   return K;
@@ -392,17 +390,15 @@ function construcciones(O, M, C) {
   /* bodega de bloque gris con mural y cubierta blanca */
   { const P = [[-3587, 2691.4], [-3533.6, 2690.5], [-3533.6, 2712], [-3587, 2713.1]], z1 = 1288.4, z0 = base(P); muros(O.buf(M.blo), P, z0, z1, 3, null, (k, a, b, L) => { if (k !== 1) return false; O.buf(M.blo).quad(p3(a, z0), p3(b, z0), p3(b, z1), p3(a, z1), [0, z0 / 3, L / 3, z0 / 3, L / 3, z1 / 3, 0, z1 / 3]); return true; }); cols(P, z1, 7); viga(P, z1, .4, O.M.hormigon);
     const zg = zs(-3533, 2701) + .8; O.buf(C.mural).quad([-3533.4, 2692.5, zg], [-3533.4, 2710, zg], [-3533.4, 2710, zg + 3.6], [-3533.4, 2692.5, zg + 3.6]); const bl = new THREE.MeshStandardMaterial({ map: M.met.map, color: 0xf2f4f4, roughness: .5, metalness: .1, side: THREE.DoubleSide }); techo(P, z1 + .1, 1.6, bl, .7); O.tapa(P, null, z1, bl, 3, caja(P)); }
-  /* supermercado y bodegas: el frente rojo mira a la esquina; hacia la calle 85, la bodega crema y vino */
-  { const a = SUPER[6], b = SUPER[5], L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [d[1], -d[0]], z0 = zs(-3352, 2636) + .05, P = (t, o) => [a[0] + d[0] * t + n[0] * o, a[1] + d[1] * t + n[1] * o], hs = 7, hc = 11.5, Bs = O.buf(C.super), fr = [P(0, 0), P(L, 0)];
+  /* supermercado: el frente rojo mira a la esquina */
+  { const a = SUPER[6], b = SUPER[5], L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [d[1], -d[0]], z0 = zs(-3352, 2636) + .05, sal = 3, P = (t, o) => [a[0] + d[0] * t + n[0] * (o - sal), a[1] + d[1] * t + n[1] * (o - sal)], hs = 7,   /* sal: por delante del quiebre de la bodega */
+      hc = 11.5, Bs = O.buf(C.super), fr = [P(0, 0), P(L, 0)];
     /* frontón: sube al centro */ const m = P(L / 2, 0), u = q => q / 9; Bs.quad(p3(fr[1], z0), p3(fr[0], z0), p3(fr[0], z0 + hs), p3(fr[1], z0 + hs), [1, 0, 0, 0, 0, u(hs), 1, u(hs)].map((v, q) => q % 2 ? v : 1 - v)); Bs.tri(p3(fr[1], z0 + hs), p3(fr[0], z0 + hs), p3(m, z0 + hc - 1.6), [0, u(hs), 1, u(hs), .5, 1]);
     for (let q = 0; q < 2; q++) { const sg = q ? 1 : 0, e = P(sg * L, -.4), r = P(L / 2, -.4), e2 = P(sg * L, 26), r2 = P(L / 2, 26); const T = O.buf(O.T.roja || M.met); T.quad(p3(sg ? e : r, z0 + (sg ? hs : hc - 1.6) + .1), p3(sg ? e2 : r2, z0 + (sg ? hs : hc - 1.6) + .1), p3(sg ? r2 : e2, z0 + (sg ? hc - 1.6 : hs) + .1), p3(sg ? r : e, z0 + (sg ? hc - 1.6 : hs) + .1), [0, 0, 9, 0, 9, 7, 0, 7]); }
-    box(O.parts, P(L / 2, -1.6), z0 + 3.1, L, 3.2, .18, d, O.M.rojo); for (let t = 3; t < L; t += 8) cyl(O.parts, P(t, -3), z0 - .3, .09, .09, 3.4, O.M.poste, 6, false);
-    /* cuerpo: el resto de la manzana */
-    const zb = base(SUPER), zt = 1296.6;
-    const w0 = SUPER[6], w1 = SUPER[0], nm = 9; for (let k = 0; k < nm; k++) { const e = [lerp(w0[0], w1[0], k / nm), lerp(w0[1], w1[1], k / nm)], f = [lerp(w0[0], w1[0], (k + 1) / nm), lerp(w0[1], w1[1], (k + 1) / nm)], pu = k === 2 || k === 3 || k === 6 || k === 7, zc = Math.min(zs(e[0] - 1, e[1]), zs(f[0] - 1, f[1])) - .1; O.buf(pu ? C.bodA : C.bodB).quad(p3(e, zc), p3(f, zc), p3(f, zt + .4), p3(e, zt + .4)); }
-    const s0 = zs(-3363, 2620); box(O.parts, [-3362.5, 2621.5], s0 + 4.4, 3, .16, 3, [0, -1], C.rtm, false);
-    const J = SUPER; for (let k = 0; k < 5; k++) { const e = J[k], f = J[k + 1], LL = Math.hypot(e[0] - f[0], e[1] - f[1]); O.buf(M.liso).quad(p3(e, zb), p3(f, zb), p3(f, zt + .4), p3(e, zt + .4), [0, 0, LL, 0, LL, 1, 0, 1], [.78, .7, .54]); beam(O.parts, p3(e, zt + .3), p3(f, zt + .3), .4, .5, O.M.rojo, false); }
-    O.tapa(J, null, zt, M.met, 3, caja(J)); O.dosAguas(caja([[-3362, 2554], [-3296, 2574], [-3288, 2600], [-3361, 2606]]), zt + .05, M.met, 3, 3, 'nav', { vuelo: -.3, pend: .2 }); }
+    for (const t of [0, L]) { const e = P(t, 0), f = P(t, sal + 1.5); O.buf(M.liso).quad(p3(e, z0 - .6), p3(f, z0 - .6), p3(f, z0 + hs), p3(e, z0 + hs), [0, 0, 4, 0, 4, 1, 0, 1], [.5, .1, .1]); }
+    box(O.parts, P(L / 2, -1), z0 + 3.1, L, 2, .18, d, O.M.rojo); for (let t = 3; t < L; t += 8) cyl(O.parts, P(t, -1.8), z0 - .3, .09, .09, 3.4, O.M.poste, 6, false);
+    /* el cuerpo de la bodega, sus murales y su cubierta son de lobo.js; si no está, lo dibuja manzanas() de estadio.js */
+    const s0 = zs(-3363, 2620); box(O.parts, [-3362.9, 2621.5], s0 + 4.4, 3, .16, 3, [0, -1], C.rtm, false); }
   /* quiosco amarillo */
   { const c = [-3383, 2553.9], z = Math.max(zs(-3381, 2554), zs(-3385, 2554)) + .22, d = [0, 1]; box(O.parts, c, z - .8, 6.6, 4.6, .8, d, O.M.hormigon); box(O.parts, c, z, 5.6, 3.6, 1.05, d, M.ama2); box(O.parts, c, z + 1.05, 5.4, 3.4, 1.05, d, O.M.oscuro); box(O.parts, c, z + 2.1, 5.6, 3.6, .55, d, M.ama2); box(O.parts, [c[0] + .4, c[1]], z + 2.65, 7.6, 5.6, .14, d, O.M.rojo); for (const y of [-2.7, 0, 2.7]) box(O.parts, [c[0] + 1.78, c[1] + y], z + 1, .16, .16, 1.2, d, M.ama2); }
   /* monumento de concreto de la plaza: muros altos en abanico y placa volada, con el rostro pintado hacia la calle; ventas con toldo azul */
@@ -445,7 +441,7 @@ function mobiliario(O, M, C) {
   for (let k = 0; k < 10; k++) { const p = RAM.at(39 + k * 6.2, 15.2), g = z(p), d = [.96, .28], h = 8; cyl(Y, p, g - .2, .07, .045, h + .2, O.M.oscuro, 6, false); const b = BAN[k % 6]; for (let q = 0; q < 5; q++) for (let f = 0; f < 3; f++) { const w0 = q * .42, w1 = w0 + .42, on = w => Math.sin(w * 2.6 + k) * .16 * w, pt = (w, v) => [p[0] + d[0] * w - d[1] * on(w), p[1] + d[1] * w + d[0] * on(w), g + h - .1 - v - w * .42]; BL.quad(pt(w0, (f + 1) * .5), pt(w1, (f + 1) * .5), pt(w1, f * .5), pt(w0, f * .5), null, b[f]); } }
   /* bolardos de piedra del parque y carros parqueados del ramal y la 85 */
   for (let s = 122; s < S85 - 6; s += 3.2) { const p = RAM.at(s, 8.7), g = z(p); cyl(Y, p, g, .17, .15, .62, O.M.piedra, 8, false); }
-  for (let s = 44; s < 98; s += 6.4) if (R() < .8) { const p = RAM.at(s, 4.1), d = RAM.dir(s); poner(p, d, z(p) + .09, { taxi: R() < .15 }); }
+  for (let s = 44; s < 98; s += 6.4) if (R() < .8) { const p = RAM.at(s, 2.9), d = RAM.dir(s); poner(p, d, z(p) + .09, { taxi: R() < .15 }); }
   for (let s = 136; s < S85 - 10; s += 7) if (R() < .5) { const p = RAM.at(s, 4.3), d = RAM.dir(s); poner(p, d, z(p) + .09, {}); }
   for (let k = 0; k < 7; k++) { const p = [-3356 + k * 4.6 * .81, 2634 + k * 4.6 * .585]; if (R() < .8) poner(p, [-.585, .81], z(p) + .09, {}); }
   for (const [s, o] of [[74, 4.6], [128, 3], [226, 5]]) { const p = T(s, med(s) - 1.3 - o + 1.4); poner(p, [-UX, -UY], z(p) + .09, {}); } for (const [s, o] of [[58, 3.2], [204, 6.2]]) { const p = T(s, med(s) + 1.3 + o - 1.2); poner(p, NS, z(p) + .09, { taxi: s < 100 }); }

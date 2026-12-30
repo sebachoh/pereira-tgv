@@ -4,26 +4,32 @@ import { $, clamp, fmt, TAU } from '../util.js';
 import { W, M, RSZ, gz } from '../world.js';
 import { T, at, tunAt, gap } from '../track.js';
 import { S, LEN } from '../sim.js';
+import { barrioEn } from '../barrios.js';
 
 export const short = n => n.replace(' de Cabal', '');
 const P = {}, Pt = {};
 let mini, mctx, mbg, mk = 1, mox = 0, moy = 0, prof, pctx, pbg;
 const MS = 176, MX = x => (x - mox) * mk, MY = y => MS - (y - moy) * mk;
 
-/* por dónde va el tren: un túnel, un cruce con nombre, o el barrio o pueblo más cercano */
+/* el barrio de Pereira o Dosquebradas donde cae (x, y); fuera de ellas, o en su zona rural, el barrio o pueblo rotulado más cercano. [lugar, ciudad] */
+function lugar(x, y) {
+  const b = barrioEn(x, y); if (b && b.n) return [b.n, b.c];
+  let bn = null, bd = 1400, cn = null, cd = 1e9;
+  for (const l of M.labels) { if (l[3] > 1) continue; const d = Math.hypot(l[1] - x, l[2] - y); if (l[3] === 0) { if (d < cd) { cd = d; cn = l; } } else if (d < bd) { bd = d; bn = l; } }
+  if (b) return bn ? [bn[0], b.c] : [b.c, 'zona rural'];
+  return bn ? [bn[0], cn && cd < 9000 ? short(cn[0]) : ''] : cn ? [short(cn[0]), cd > 2500 ? 'a ' + (cd / 1000).toFixed(1).replace('.', ',') + ' km' : ''] : ['', ''];
+}
+/* por dónde va el tren: un túnel, un cruce con nombre, o el barrio */
 function whereNow() {
   const i = S.s / 10;
   if (tunAt(S.s)) return ['Túnel', ''];
   for (const c of M.cross || []) { const di = (i - c[0]) * S.dir; if (di > -9 && di < 24) return [c[1], c[2] === 2 ? 'cruzando' : c[2] === 1 ? 'junto a la vía' : 'cruce']; }
-  at(S.s, P); let bn = null, bd = 1400, cn = null, cd = 1e9;
-  for (const l of M.labels) { if (l[3] > 1) continue; const d = Math.hypot(l[1] - P.x, l[2] - P.y); if (l[3] === 0) { if (d < cd) { cd = d; cn = l; } } else if (d < bd) { bd = d; bn = l; } }
-  return bn ? [bn[0], cn && cd < 9000 ? short(cn[0]) : ''] : cn ? [short(cn[0]), cd > 2500 ? 'a ' + (cd / 1000).toFixed(1).replace('.', ',') + ' km' : ''] : ['', ''];
+  at(S.s, P); return lugar(P.x, P.y);
 }
-/* lo mismo para la cámara suelta del modo libre: la calle con nombre más cercana, o el barrio, o la ciudad */
+/* a pie o con la cámara suelta: [barrio, ciudad, calle con nombre a menos de 70 m] */
 export function whereAt(x, y) {
-  let bn = null, bd = 1400, cn = null, cd = 1e9, sn = null, sd = 70;
-  for (const l of M.labels) { const d = Math.hypot(l[1] - x, l[2] - y); if (l[3] === 0) { if (d < cd) { cd = d; cn = l; } } else if (l[3] === 1) { if (d < bd) { bd = d; bn = l; } } else if (l[3] === 4 && d < sd) { sd = d; sn = l; } }
-  return sn ? [sn[0], bn ? bn[0] : cn && cd < 9000 ? short(cn[0]) : ''] : bn ? [bn[0], cn && cd < 9000 ? short(cn[0]) : ''] : cn ? [short(cn[0]), cd > 2500 ? 'a ' + (cd / 1000).toFixed(1).replace('.', ',') + ' km' : ''] : ['', ''];
+  let sn = '', sd = 70; for (const l of M.labels) if (l[3] === 4) { const d = Math.hypot(l[1] - x, l[2] - y); if (d < sd) { sd = d; sn = l[0]; } }
+  return [...lugar(x, y), sn];
 }
 /* libre: la cámara del modo libre ({ x, y, z, v, pie }) o nada; con ella el velocímetro, la altitud y el lugar son los suyos, no los del tren */
 export function updateHud(warp, libre) {
@@ -38,7 +44,7 @@ export function updateHud(warp, libre) {
   $('#pwr').style.height = Math.round((S.thr || 0) * 100) + '%'; $('#brk').style.height = Math.round((S.emer ? 1 : S.brk || 0) * 100) + '%';
   $('#mode').textContent = libre ? (libre.pie ? 'Modo libre · a pie' : 'Modo libre · volando') : (S.auto ? 'Piloto automático' : S.over ? 'Exceso de velocidad: frenando' : 'Conduces tú') + (warp > 1 ? ' · ×' + warp : '');
   $('#mode').classList.toggle('warn', !libre && !S.auto && !!S.over); $('#btnAuto').setAttribute('aria-pressed', S.auto);
-  const wn = libre ? whereAt(libre.x, libre.y) : whereNow(); $('#place').innerHTML = (wn[0] || '—') + (wn[1] ? '<small> ' + wn[1] + '</small>' : '');
+  const wn = libre ? whereAt(libre.x, libre.y) : whereNow(); $('#place').innerHTML = (wn[0] || '—') + (wn[1] ? '<small> ' + (wn[2] ? wn[2] + ' · ' : '') + wn[1] + '</small>' : '');
   const st = S.atStation; $('#banner').hidden = !st; if (st) { $('#bnName').textContent = st.n; $('#bnSub').textContent = st.sub + ' · ' + fmt(st.z) + ' m'; }
   $('#dirTxt').textContent = 'hacia ' + short(T.ST[S.dir > 0 ? T.ST.length - 1 : 0].n);
 }

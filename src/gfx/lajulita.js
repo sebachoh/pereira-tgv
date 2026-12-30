@@ -93,15 +93,18 @@ const BOSQUES = [[AE([[0, 290], [60, 390], [130, 415], [200, 410], [240, 380], [
 const antih = P => (areaP(P) < 0 ? P.slice().reverse() : P), horar = P => (areaP(P) > 0 ? P.slice().reverse() : P);
 
 /* ───────── antes de levantar la ciudad ───────── */
+/* la calzada de este módulo empieza en x = 3 524: el cruce de la punta occidental lo sigue poniendo la ciudad */
+const oeste = (x, y) => x < 3525 && x > 3480 && y > 1905 && y < 1970;
 export function prepLaJulita() {
   if (!LJU.pad || !W.roads || !W.cellPT) return; const gancho = (Q, k, f) => { const pv = Q[k]; Q[k] = (x, y) => (pv && pv(x, y)) || f(x, y); };
-  const mia = m => (x, y) => enMia(x, y, m);
+  { const pv = W.pisa; W.pisa = (x, y) => (pv && pv(x, y)) || (x > 3524 && x < 3545 && enMia(x, y, .5)); }
+  const mia = m => (x, y) => !oeste(x, y) && enMia(x, y, m);
   W.roads.forEach(r => { const Q = r.P; if (Q.rio || Q.lju || r.cls === 3 || r.cls === 4) return; let n = 0, t = 0; const N = Q.length / 2; for (let k = 0; k < N; k++) { const x = Q[k * 2], y = Q[k * 2 + 1], u = k ? Q[k * 2 - 2] : x, v = k ? Q[k * 2 - 1] : y, L = Math.hypot(x - u, y - v); if (L > 900 || (!enCaja(x, y) && !enCaja(u, v))) { t++; continue; } const m = Math.max(1, Math.ceil(L / 4)); for (let i = 1; i <= m; i++) { t++; if (enMia(lerp(u, x, i / m), lerp(v, y, i / m), .5)) n++; } } if (!n) return; Q.lju = true;
     if (n === t) { Q.covered = true; for (const h of ['sinCalzada', 'sinAnden', 'sinPoste', 'sinFarola']) gancho(Q, h, () => true); return; }   /* las que van enteras por aquí las pone este módulo, con sus tableros y rampas */
     if (r.cls === 5) return; gancho(Q, 'sinCalzada', mia(.8)); gancho(Q, 'sinAnden', mia(3.4)); gancho(Q, 'sinPoste', mia(7)); gancho(Q, 'sinFarola', mia(7)); });
   /* dos callecitas del mapa que atraviesan casas del conjunto del oriente */
   { const C3 = D.edif.filter(e => e[0] === 8416 || e[0] === 7169 || e[0] === 7187), en = (x, y) => C3.some(e => dentro(x, y, e[3]) || dlinea(x, y, e[3], true) < 1.5); W.roads.forEach(r => { const Q = r.P; let ok = false; for (let k = 0; k < Q.length; k += 2) if (Q[k] > 4070 && Q[k] < 4190 && Q[k + 1] > 1860 && Q[k + 1] < 2000) ok = true; if (ok) for (const h of ['sinCalzada', 'sinAnden', 'sinPoste', 'sinFarola']) gancho(Q, h, en); }); }
-  if (W.junc) for (const J of W.junc) if (enMia(J.x, J.y, 2)) { J.sinAnden = true; J.lift = -3; }   /* el disco del cruce se entierra: la placa va encima */
+  if (W.junc) for (const J of W.junc) if (!oeste(J.x, J.y) && enMia(J.x, J.y, 2)) { J.sinAnden = true; J.lift = -3; }   /* el disco del cruce se entierra: la placa va encima */
   { const pv = W.sinSenal; W.sinSenal = (x, y) => (pv && pv(x, y)) || enMia(x, y, 2); }
   /* las dos cajas que el mapa traía en el barrio: la torre de 27 pisos, de tres, y un bloque macizo donde hay torre y zócalo */
   for (let b = 0; b < W.nb; b++) { const x = W.bCx[b], y = W.bCy[b]; if (x < 3790 || x > 4230 || y < 1870 || y > 2200 || W.bHide[b]) continue; if (dentro(x, y, ARTM)) { W.bHide[b] = 1; LJU.ocultos++; continue; } if (x < 3840 || y > 2180) continue; if (D.edif.some(e => dentro(x, y, e[3])) || ring(b).some(p => D.edif.some(e => dentro(p[0], p[1], e[3])))) { W.bHide[b] = 1; LJU.ocultos++; } }

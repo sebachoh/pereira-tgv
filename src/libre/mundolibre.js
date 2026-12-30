@@ -16,6 +16,7 @@ import { Snd } from '../ui/sound.js';
 import { COL, preparaCol, recoge, piso, empuja, empujaCaja, techo, rayo, rayoCaja } from './colision.js';
 import { TRA, autosCerca } from './trafico.js';
 import { preparaCarro, buscaCarro, pasoCarro, miraCarro, teclaCarro, movimientoSueltos, cierraCarro } from './conducir.js';
+import { accionHiper } from '../gfx/carrefour.js';
 import { ofreceHelado, sueltaPostura, llevaHelado, manoEnPrimeraPersona } from './helado.js';
 import { PER, cargaPersona, animaPersona, ponPersona } from './persona.js';
 import { preparaBus, pasoBus, accionBus, chocaBus, dejaBus, paradas } from './megabus.js';
@@ -136,7 +137,7 @@ function buscaSitio() {
   }
   const st = estTren(); if (st) for (let k = 0; k < cars.length; k++) { if (cars[k].power) continue; const q = puerta(k, 2.1); if (Math.abs(q.x - YO.x) < 2.4 && Math.abs(q.y - YO.y) < 2.4 && Math.hypot(q.x - YO.x, q.y - YO.y) < 2.2 && Math.abs(q.z - YO.z) < 1.3) return accion('Subir al TGV', 'Hacia ' + destino(), () => pasa(() => { YO.modo = 'tren'; PER.group.visible = false; parada = S.atStation; YO.sale = parada; S.wait = 6; D.rig.az = 0; D.rig.el = 0; D.rig.zoom = 1; D.vista('seat'); })); }
   for (const q of T.ST) { if (Math.abs(q.s - S.s) < 400 || Math.abs(T.X[q.i] - YO.x) > 130 || Math.abs(T.Y[q.i] - YO.y) > 130) continue; const o = enAnden(q); if (o) return accion('Llamar al TGV', 'Andén de ' + short(q.n), () => pasa(() => { place(q, q === T.ST[T.ST.length - 1] ? -1 : 1); S.auto = true; S.wait = 12; })); }
-  accionBus() || accionMision();
+  accionBus() || accionMision() || accionHiper(YO.x, YO.y, accion);
 }
 function enAnden(q) { at(q.s, P); const a = (YO.x - P.x) * Math.sin(P.yaw) + (YO.y - P.y) * Math.cos(P.yaw); if (Math.abs(a) > 112) return false; at(q.s + a, P); const o = (YO.x - P.x) * Math.cos(P.yaw) - (YO.y - P.y) * Math.sin(P.yaw); return o > 1.6 && o < 8.4 && Math.abs(YO.z - (P.z + PH)) < 1; }
 
@@ -189,19 +190,26 @@ export function miraYo(dt, pos, tgt, up, cam) {
   let x = YO.dx, y = YO.dy, z = YO.dz + 1.52, d = dist; const cab = SENTADO.has(YO.modo), prim = dist === 0;
   if (prim) { z = YO.dz + (cab ? 1.2 : 1.68); if (!cab) { x += Math.sin(YO.h) * .12; y += Math.cos(YO.h) * .12; } else { x += Math.sin(YO.h) * .12; y += Math.cos(YO.h) * .12; } if (YO.otro && YO.otro.ojo) [x, y, z] = YO.otro.ojo(); }
   else { if (cab) { x = lerp(x, YO.centro.x, .6); y = lerp(y, YO.centro.y, .6); z = YO.centro.z + .1; } else { const la = Math.min(.36, Math.max(0, rayo(x, y, z, rx, ry, 0, .7) - .3)); x += rx * la; y += ry * la; }
-    d = Math.max(.35, Math.min(dist, tope(x, y, z, -fx, -fy, -fz, dist + .3) - .28)); }
-  C.d = d < C.d ? lerp(C.d, d, 1 - Math.exp(-dt * 30)) : lerp(C.d, d, 1 - Math.exp(-dt * 5)); if (dt === 0 || fundido) C.d = d; if (prim) C.d = 0; else if (C.d > d + .4) C.d = d;
+    d = Math.min(dist, tope(x, y, z, -fx, -fy, -fz, dist + .3) - .28);
+    /* desde la cabina se mira también lo que viene y lo que acaba de pasar: así la cámara se recoge poco a poco al cruzar una pilona, sin salto */
+    if (YO.modo === 'cabina') { const u = {}, t0 = reloj(), T = .4 / clamp(Math.hypot(cabinaEn(YO.c, t0 + .1, u).x - oc.x, u.y - oc.y) * 10, .4, 6);   /* segundos por cada 40 cm de recorrido */
+      for (let q = -14; q <= 14; q++) if (q) { cabinaEn(YO.c, t0 + q * T, u); const g = angDiff(Math.PI / 2 - u.yaw, YO.h), cg = Math.cos(g), sg = Math.sin(g); d = Math.min(d, rayo(x + u.x - oc.x, y + u.y - oc.y, z + u.z - oc.z, -fx * cg - fy * sg, -fy * cg + fx * sg, -fz, dist + .3) - .28 + Math.max(0, Math.abs(q) * .4 - .5) * dist * .11); } }
+    d = Math.max(.35, d);
+    /* si detrás no hay sitio (la boca de una estación), en vez de pegarse al vidrio la vista pasa al asiento, y vuelve afuera cuando se despeja */
+    if (YO.modo === 'cabina') { C.asiento = d < (C.asiento ? 2.9 : 2.1); C.dentro = clamp((C.dentro || 0) + (C.asiento ? dt : -dt) * 2.6, 0, 1); const f = C.dentro * C.dentro * (3 - 2 * C.dentro); if (f) { x = lerp(x, YO.dx + Math.sin(YO.h) * .12, f); y = lerp(y, YO.dy + Math.cos(YO.h) * .12, f); z = lerp(z, YO.dz + 1.2, f); d *= 1 - f; } } }
+  if (YO.modo !== 'cabina' || prim) { C.dentro = 0; C.asiento = false; }
+  C.d = d < C.d ? lerp(C.d, d, 1 - Math.exp(-dt * 30)) : lerp(C.d, d, 1 - Math.exp(-dt * 5)); if (dt === 0 || fundido) C.d = d; if (prim || C.dentro === 1) C.d = 0; else if (C.d > d + .4) C.d = d;
   let X = x - fx * C.d, Y = y - fy * C.d, Zc = z - fz * C.d; const g = gzDraw(X, Y); if (!prim && YO.z > gzDraw(YO.x, YO.y) - 1) Zc = Math.max(Zc, g + .28);
-  PER.group.visible = !prim || cab; if (PER.group.visible && !cab && C.d < .55) PER.group.visible = false; if (prim && PER.cabeza) PER.cabeza.scale.setScalar(.001); else if (PER.cabeza) PER.cabeza.scale.setScalar(1);
+  PER.group.visible = !prim || cab; if (PER.group.visible && !cab && C.d < .55) PER.group.visible = false; if ((prim || C.dentro > .6) && PER.cabeza) PER.cabeza.scale.setScalar(.001); else if (PER.cabeza) PER.cabeza.scale.setScalar(1);
   if (prim && !cab && manoEnPrimeraPersona()) PER.group.visible = true;
   pos.set(X, Zc, -Y); tgt.set(X + fx * 20, Zc + fz * 20, -(Y + fy * 20)); up.set(0, 1, 0); cam.x = X; cam.y = Y; cam.z = Zc; cam.yaw = C.yaw;
-  C.fov += ((YO.otro && YO.otro.fov || (prim ? 68 : 58)) + clamp((YO.v - 3) * 2.2, 0, 7) - C.fov) * (1 - Math.exp(-dt * 5)); const c = G.camera, nr = prim || cab ? .12 : .35; if (c.near !== nr) { c.near = nr; c.updateProjectionMatrix(); } return C.fov;
+  C.fov += ((YO.otro && YO.otro.fov || (prim ? 68 : 58)) + clamp((YO.v - 3) * 2.2, 0, 7) - C.fov) * (1 - Math.exp(-dt * 5)); const c = G.camera, nr = prim || (cab && C.d < 1.6) ? .12 : .35; if (c.near !== nr) { c.near = nr; c.updateProjectionMatrix(); } return C.fov;
 }
 export function giraYo(dx, dy) { const C = YO.cam; C.yaw += dx * .0027; C.pitch -= dy * .0023; C.quieta = 0; }
 
 /* ───────── teclas ───────── devuelve true si la tecla era suya */
 export function teclaYo(c) {
-  if (c === 'KeyN' || c === 'KeyM' || c === 'KeyH' || c === 'KeyF') return false;
+  if (c === 'KeyM' || c === 'KeyH' || c === 'KeyF') return false;
   if (c === 'KeyV') { D.sale(); return true; } if (fundido) return true;
   if (YO.modo === 'carro' && c !== 'KeyL') { teclaCarro(c); return true; }
   if (YO.otro && YO.otro.tecla(c)) return true;
@@ -254,5 +262,10 @@ export function radarYo(cam) {
   c.restore(); const cs = Math.cos(cam.yaw), sn = Math.sin(cam.yaw), punto = (x, y, t, col, siempre) => { const dx = x - X, dy = y - Y; let u = (dx * cs - dy * sn) * esc, w = (dx * sn + dy * cs) * esc; const l = Math.max(Math.abs(u), Math.abs(w)); if (l > 78) { if (!siempre) return; u *= 78 / l; w *= 78 / l; } c.beginPath(); c.arc(M + u, M - w, 8, 0, TAU); c.fillStyle = col; c.fill(); c.lineWidth = 1.4; c.strokeStyle = '#0a1210'; c.stroke(); c.fillStyle = '#0a1210'; c.font = '800 10px "Barlow Condensed","Arial Narrow",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, M + u, M - w + .5); };
   let bt = null, bm = null, d1 = 1e9, d2 = 1e9; for (const s of T.ST) { const d = Math.hypot(T.X[s.i] - X, T.Y[s.i] - Y); if (d < d1) { d1 = d; bt = s; } } for (const e of CABLE.est) { const d = Math.hypot(e.calle.x - X, e.calle.y - Y); if (d < d2) { d2 = d; bm = e; } } if (bt) punto(T.X[bt.i], T.Y[bt.i], 'T', '#ffc02e', true); for (const q of paradas()) punto(q.x, q.y, 'B', '#a5e06a'); { const q = destinoMision(); if (q) punto(q.x, q.y, '★', '#ffffff', true); } if (bm) punto(bm.calle.x, bm.calle.y, 'M', '#33e08a', true); punto(X + sn * 0 - 0, Y + 1e5, 'N', '#f6f1e2', true);
   c.save(); c.translate(M, M); c.rotate(angDiff(YO.h, cam.yaw)); c.beginPath(); c.moveTo(0, -8); c.lineTo(5.5, 6.5); c.lineTo(0, 3.5); c.lineTo(-5.5, 6.5); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#0a1210'; c.stroke(); c.restore(); c.textAlign = 'left';
-  const w = sitioDe(X, Y) || whereAt(X, Y), h = Math.floor(G.tod), mi = Math.floor(G.tod % 1 * 60); el.sb.textContent = w[0] || 'Pereira'; el.ss.textContent = (w[1] ? w[1] + ' · ' : '') + String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0');
+  letrero(sitioDe(X, Y), whereAt(X, Y));
+}
+/* el letrero bajo el radar: el barrio en grande; debajo, el sitio o la calle, la ciudad y la hora (de cinco en cinco minutos). Al entrar a otro barrio, resalta un momento */
+let ub = '', us = ''; function letrero(sitio, w) {
+  const m = Math.floor(G.tod * 12 + 1e-6) * 5, h = Math.floor(m / 60) % 24, b = w[0] || (sitio ? sitio[0] : 'Pereira'), donde = sitio && sitio[0] !== b ? sitio[0] : w[2], s = [donde, w[1], String(h).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')].filter(Boolean).join(' · ');
+  if (b !== ub) { el.sb.textContent = b; if (ub) { el.sb.classList.remove('nuevo'); void el.sb.offsetWidth; el.sb.classList.add('nuevo'); } ub = b; } if (s !== us) el.ss.textContent = us = s;
 }

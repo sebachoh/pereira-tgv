@@ -4,6 +4,7 @@ import { ARBOLES, ESPECIE } from './gfx/arbolesdata.js';
 import { clamp, hash2, vnoise, lerp } from './util.js';
 import { BRIDGE_INFO, BRIDGE_NAMES, ROAD_TUNNELS } from './gfx/bridgedata.js';
 import { MEGABUS } from './gfx/megabusdata.js';
+import { soldar, allanar } from './malla.js';
 import { COMBIA } from './gfx/combiadata.js';
 /* global PMETA, PBLOB, PIGAC, PEXTRA, PCOTAS, PPUENTES */
 export const W = { ready: false };
@@ -65,6 +66,14 @@ export function gzDraw(x, y) {
   const c = W.cor; if (!c || x < 0 || y < 0 || !c[clamp((y / CHUNK) | 0, 0, W.gy - 1) * W.gx + clamp((x / CHUNK) | 0, 0, W.gx - 1)]) return gzBare(x, y);
   const i = Math.floor(x / 6), j = Math.floor(y / 6), u = x / 6 - i, v = y / 6 - j, a = gzBare(i * 6, j * 6), d = gzBare(i * 6 + 6, j * 6 + 6);
   if (u >= v) { const b = gzBare(i * 6 + 6, j * 6); return a + (b - a) * u + (d - b) * v; } const e = gzBare(i * 6, j * 6 + 6); return a + (d - e) * u + (e - a) * v;
+}
+/* lo mismo que gzDraw, para quien pregunta millones de veces seguidas (city.js): guarda los nudos de la malla de 6 m y, fuera de ella, se salta las explanadas que no tocan
+   el recuadro de trabajo. const g = gzRapido(); g.zona(x0, y0, x1, y1); g.z(x, y) */
+export function gzRapido() {
+  const N = new Map(), nudo = (i, j) => { const k = j * 65536 + i; let z = N.get(k); if (z === undefined) N.set(k, z = gzBare(i * 6, j * 6)); return z; }; let libre = false;
+  return { zona(x0, y0, x1, y1) { libre = !(W.pads || []).some(p => x1 > p.x0 && x0 < p.x1 && y1 > p.y0 && y0 < p.y1); },
+    z(x, y) { const c = W.cor; if (!c || x < 0 || y < 0 || !c[clamp((y / CHUNK) | 0, 0, W.gy - 1) * W.gx + clamp((x / CHUNK) | 0, 0, W.gx - 1)]) return libre ? gzVia(x, y) : gzBare(x, y);
+      const i = Math.floor(x / 6), j = Math.floor(y / 6), u = x / 6 - i, v = y / 6 - j, a = nudo(i, j), d = nudo(i + 1, j + 1); if (u >= v) { const b = nudo(i + 1, j); return a + (b - a) * u + (d - b) * v; } const e = nudo(i, j + 1); return a + (d - e) * u + (e - a) * v; } };
 }
 /* ¿cae (x, y) en una trinchera de la vía? (el terreno explanado queda más de 3 m por debajo del natural: ahí no caben calles, casas ni farolas;
    un paso a nivel nunca baja tanto) */
@@ -136,7 +145,7 @@ export async function loadWorld(say, mid, cauces) {
   if (!W.bridgeLabels) { W.bridgeLabels = true; for (const b of BRIDGE_NAMES) if (/^(Puente|Viaducto)/.test(b[0]) && !/eatonal$/.test(b[0]) && !M.labels.some(l => l[0] === b[0])) M.labels.push([b[0], b[1], b[2], 2]); }
   /* nudos de la red: los puntos que comparten varias vías (para cruces y para propagar las rampas de los puentes) */
   const nodeId = new Map(), NX = [], NA = [], NH = [], NCL = [];
-  const nid = (x, y, hw, cls, arms) => { const k = x * 65536 + y; let id = nodeId.get(k); if (id === undefined) { id = NA.length; nodeId.set(k, id); NX.push(x, y); NA.push(0); NH.push(0); NCL.push(9); } NA[id] += arms; if (hw > NH[id]) NH[id] = hw; if (cls < NCL[id]) NCL[id] = cls; return id; };
+  const nid = (x, y, hw, cls, arms) => { const k = Math.round(x * 4) * 200000 + Math.round(y * 4); let id = nodeId.get(k); if (id === undefined) { id = NA.length; nodeId.set(k, id); NX.push(x, y); NA.push(0); NH.push(0); NCL.push(9); } NA[id] += arms; if (hw > NH[id]) NH[id] = hw; if (cls < NCL[id]) NCL[id] = cls; return id; };
   /* Carriles exclusivos del Megabús en el Centro: el mapa los trae como vías de servicio de 3,5 m y sin andenes, pero son calles enteras
      (la Carrera 6 frente a la estación Central, en Street View). Las que pasan por una estación y no corren por el separador de una
      avenida (ninguna otra calzada paralela a menos de 16 m), y su continuación en línea recta, se tratan como calle con sus andenes. */
@@ -153,12 +162,28 @@ export async function loadWorld(say, mid, cauces) {
     const q = C6.filter(w => nearSt(w) && !median(w)); for (const w of q) BUSW.add(w.at);
     for (let h = 0; h < q.length; h++) { const w = q[h]; for (const e of [0, w.n - 1]) { const L = ends.get(w.p[e * 2] * 65536 + w.p[e * 2 + 1]), d0 = dirAt(w, e); for (let k = 0; k < L.length; k += 2) { const v = L[k]; if (BUSW.has(v.at) || median(v)) continue; const d1 = dirAt(v, L[k + 1]); if (d0[0] * d1[0] + d0[1] * d1[1] < -.82) { BUSW.add(v.at); q.push(v); } } } }
     W.busways = BUSW.size; }
+  /* se leen todas las vías y se les devuelven los nudos que el mapa perdió al simplificarse (malla.js) */
+  const VIAS = [], PUNTA = [];
   for (let o = 0; o < roads.length;) {
-    const bus = BUSW.has(o), cls = bus ? 1 : roads[o], hw = bus ? 3.3 : roads[o + 1] / 4, fl = bus ? roads[o + 2] | 1 : roads[o + 2], ni = dv.getUint16(o + 3, true), n0 = dv.getUint16(o + 5, true); o += 7;
-    const water = cls === 3 || cls === 4; let R = [], N = [];
-    for (let k = 0; k < n0; k++, o += 4) { const x = dv.getUint16(o, true), y = dv.getUint16(o + 2, true); R.push(x, y); N.push(water || cls === 5 ? -1 : nid(x, y, hw, cls, k === 0 || k === n0 - 1 ? 1 : 2)); }
-    const info = water ? null : bFind(R[0], R[1], R[n0 * 2 - 2], R[n0 * 2 - 1]);
-    if (!water && W.railFix) { const f = W.railFix(R, N, hw, fl, cls); R = f.R; N = f.N; for (let k = 0; k < N.length; k++) if (N[k] >= 0) { NX[N[k] * 2] = R[k * 2]; NX[N[k] * 2 + 1] = R[k * 2 + 1]; } }
+    const bus = BUSW.has(o), cls = bus ? 1 : roads[o], hw = bus ? 3.3 : roads[o + 1] / 4, fl = bus ? roads[o + 2] | 1 : roads[o + 2], ni = dv.getUint16(o + 3, true), n0 = dv.getUint16(o + 5, true), p = []; o += 7;
+    for (let k = 0; k < n0; k++, o += 4) p.push(dv.getUint16(o, true), dv.getUint16(o + 2, true));
+    const water = cls === 3 || cls === 4, info = water ? null : bFind(p[0], p[1], p[n0 * 2 - 2], p[n0 * 2 - 1]); VIAS.push({ p, bus, cls, hw, fl, ni, water, info, libre: !(fl & 2) && !(info && info[5] === 2), capa: info ? info[4] : 0 });
+  }
+  W.soldado = soldar(VIAS.filter(v => !v.water && v.cls !== 5));
+  for (const v of VIAS) {
+    const { cls, hw, fl, water } = v, n0 = v.p.length / 2; let R = v.p, N = []; for (let k = 0; k < n0; k++) N.push(water || cls === 5 ? -1 : nid(R[k * 2], R[k * 2 + 1], hw, cls, k === 0 || k === n0 - 1 ? 1 : 2));
+    /* la vía del tren aparta las calzadas que corren a su lado; el nudo que se corre con ellas se lleva a las demás calles que llegan a él */
+    if (!water && W.railFix) { const f = W.railFix(R, N, hw, fl, cls); R = f.R; N = f.N; for (let k = 0; k < N.length; k++) if (N[k] >= 0) { const i = N[k] * 2, d = Math.hypot(R[k * 2] - NX[i], R[k * 2 + 1] - NX[i + 1]); if (d > .05 && d > (PUNTA[N[k]] ? PUNTA[N[k]][2] : 0)) PUNTA[N[k]] = [R[k * 2], R[k * 2 + 1], d]; } }
+    v.R = R; v.N = N;
+  }
+  /* la rasante: el relieve cede donde una calle salía con una cuesta imposible */
+  { const fijo = new Uint8Array(W.nx * W.ny), pon = (x0, y0, x1, y1) => { for (let j = Math.max(0, Math.floor(y0 / 30)); j <= Math.min(W.ny - 1, Math.ceil(y1 / 30)); j++) for (let i = Math.max(0, Math.floor(x0 / 30)); i <= Math.min(W.nx - 1, Math.ceil(x1 / 30)); i++) fijo[j * W.nx + i] = 1; };
+    if (W.gm) for (let c = 0; c < W.gm.length; c++) if (W.gm[c]) { const i = c % W.lx, j = (c / W.lx) | 0; pon(i * CELL, j * CELL, i * CELL + CELL, j * CELL + CELL); }
+    for (const p of W.pads || []) pon(p.x0, p.y0, p.x1, p.y1);
+    W.rasante = allanar(VIAS.filter(v => v.libre && v.cls <= 2), W.H, W.nx, W.ny, k => { const i = k % W.nx, j = (k / W.nx) | 0; return fijo[k] || i < 2 || j < 2 || i > W.nx - 3 || j > W.ny - 3; }); }   /* el borde del mapa no se mueve: ahí cose el relieve lejano y el de Combia */
+  PUNTA.forEach((q, i) => { NX[i * 2] = q[0]; NX[i * 2 + 1] = q[1]; });
+  for (const v of VIAS) {
+    const { bus, cls, hw, fl, ni, water, info } = v; let R = v.R, N = v.N; if (!(fl & 2)) for (let k = 0; k < N.length; k++) if (N[k] >= 0 && PUNTA[N[k]]) { R[k * 2] = NX[N[k] * 2]; R[k * 2 + 1] = NX[N[k] * 2 + 1]; }
     /* puente largo con perfil a mano (PERFILES): se parte en los puntos del perfil para que el tablero pueda hacer la joroba */
     let hand = null; if ((fl & 2) && !water) for (const H of PERFILES) { const m = R.length / 2; if (Math.hypot(R[0] - H.a[0], R[1] - H.a[1]) > 3 || Math.hypot(R[m * 2 - 2] - H.b[0], R[m * 2 - 1] - H.b[1]) > 3) continue;
       const D = [0]; for (let k = 1; k < m; k++) D.push(D[k - 1] + Math.hypot(R[k * 2] - R[k * 2 - 2], R[k * 2 + 1] - R[k * 2 - 1])); const tot = D[m - 1], R2 = [], N2 = []; let e = 2;
@@ -404,18 +429,23 @@ function liftBridges(nn) {
     for (const S of W.sunk) if (S.D < 5.1 && waysCross(P, S.P)) need = Math.max(need, 5.9 - S.D);   /* deprimido poco hondo: el resto del gálibo lo pone el puente */
     P.over = what === 3 || need > 3; if (need < .2) continue; P.lift.fill(need); q.push(P, 0, P, n - 1);
   }
+  /* ¿la vía P2 sale de lado de la rampa PP, y no la continúa? Entonces baja más fuerte (hasta el 18 %) para llegar al suelo antes del siguiente cruce: la rampa de un puente no levanta la calle de atrás */
+  const LADO = new Set(), dir = (P, k, d, o) => { const n = P.length / 2, j = k + d; if (j < 0 || j >= n) return false; const x = P[j * 2] - P[k * 2], y = P[j * 2 + 1] - P[k * 2 + 1], l = Math.hypot(x, y) || 1; o[0] = x / l; o[1] = y / l; return true; }, oa = [0, 0], ob = [0, 0];
+  const deLado = (PP, kk, P2, k2) => { for (const a of [-1, 1]) for (const b of [-1, 1]) if (dir(PP, kk, a, oa) && dir(P2, k2, b, ob) && oa[0] * ob[0] + oa[1] * ob[1] < -.8) return false; return true; };
   while (q.length) {
-    const k0 = q.pop(), P = q.pop(), L = P.lift[k0], n = P.length / 2, spread = (PP, kk, val) => { const N = PP.nid[kk]; if (N < 0) return; const A = at[N]; for (let e = 0; e < A.length; e += 2) { const P2 = A[e], k2 = A[e + 1]; if (P2 !== PP && !(P2.fl & 2) && P2.lift[k2] < val - .02) { P2.lift[k2] = val; q.push(P2, k2); } } };
+    const k0 = q.pop(), P = q.pop(), L = P.lift[k0], n = P.length / 2, spread = (PP, kk, val) => { const N = PP.nid[kk]; if (N < 0) return; const A = at[N]; for (let e = 0; e < A.length; e += 2) { const P2 = A[e], k2 = A[e + 1]; if (P2 !== PP && !(P2.fl & 2) && P2.lift[k2] < val - .02) { P2.lift[k2] = val; if (deLado(PP, kk, P2, k2)) LADO.add(P2); q.push(P2, k2); } } };
     spread(P, k0, L); if (P.fl & 2) continue;
     const sl = P.layer >= 1 && P.kind === 4 ? 0 : SL;
-    for (const dk of [-1, 1]) { let cur = L, pk = k0; for (let k = k0 + dk; k >= 0 && k < n; k += dk) { cur -= sl * Math.hypot(P[k * 2] - P[pk * 2], P[k * 2 + 1] - P[pk * 2 + 1]); if (cur < .12 || cur <= P.lift[k] + .01) break; P.lift[k] = cur; spread(P, k, cur); pk = k; } }
+    for (const dk of [-1, 1]) { let cur = L, pk = k0, s2 = sl;
+      if (sl && LADO.has(P)) { let d = 0; for (let k = k0 + dk; k >= 0 && k < n; k += dk) { d += Math.hypot(P[k * 2] - P[(k - dk) * 2], P[k * 2 + 1] - P[(k - dk) * 2 + 1]); if (P.nid[k] >= 0 && at[P.nid[k]].length > 2) break; } if (d > 0) s2 = clamp(L / d * 1.02, sl, .18); }
+      for (let k = k0 + dk; k >= 0 && k < n; k += dk) { cur -= s2 * Math.hypot(P[k * 2] - P[pk * 2], P[k * 2 + 1] - P[pk * 2 + 1]); if (cur < .12 || cur <= P.lift[k] + .01) break; P.lift[k] = cur; spread(P, k, cur); pk = k; } }
   }
 }
 /* cruces de calles: nudos con tres o más brazos */
 function junctions(NX, NA, NH, NCL) {
   const J = W.junc = [], grid = W.juncGrid = new Map(), lift = new Float32Array(NA.length), mask = W.juncMask = new Uint8Array(W.lx * W.ly);
   for (const P of W.ways) { const N = P.nid; for (let k = 0; k < N.length; k++) if (N[k] >= 0 && P.lift[k] > lift[N[k]]) lift[N[k]] = P.lift[k]; }
-  for (let i = 0; i < NA.length; i++) { if (NA[i] < 3 || NH[i] < 1.2) continue; const x = NX[i * 2], y = NX[i * 2 + 1], k = ((x / 40) | 0) * 4096 + ((y / 40) | 0); J.push({ x, y, r: NH[i] + .4, lift: lift[i], cls: NCL[i], arms: NA[i] }); (grid.get(k) || grid.set(k, []).get(k)).push(J.length - 1);
+  for (let i = 0; i < NA.length; i++) { if (NA[i] < 3 || NH[i] < 1.2) continue; const x = NX[i * 2], y = NX[i * 2 + 1], k = ((x / 40) | 0) * 4096 + ((y / 40) | 0); J.push({ x, y, r: NH[i] + .4, lift: lift[i], cls: NCL[i], arms: NA[i], nid: i }); (grid.get(k) || grid.set(k, []).get(k)).push(J.length - 1);
     for (let b = Math.max(0, ((y / CELL) | 0) - 1); b <= Math.min(W.ly - 1, ((y / CELL) | 0) + 1); b++) for (let a2 = Math.max(0, ((x / CELL) | 0) - 1); a2 <= Math.min(W.lx - 1, ((x / CELL) | 0) + 1); a2++) mask[b * W.lx + a2] = 1; }
 }
 /* distancia de un punto al borde del cruce más cercano (negativa dentro); deja el cruce en juncNear.j */

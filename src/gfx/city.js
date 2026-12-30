@@ -2,11 +2,12 @@
    y los 69 000 edificios en volumen sencillo (los cercanos se sustituyen por los detallados, ver near.js). */
 import * as THREE from 'three';
 import { clamp, lerp, hash2 } from '../util.js';
-import { W, gz, gzRaw, gzDraw, M, CHUNK, CELL, juncNear, nearRoad, sinkAt, inRoad, enTrinchera, rebajeVia } from '../world.js';
+import { W, gz, gzRaw, gzRapido, M, CHUNK, CELL, juncNear, nearRoad, sinkAt, inRoad, enTrinchera, rebajeVia } from '../world.js';
 import { T, nearest, near as railNear, RAIL, atGrade, CLR, dFoso } from '../track.js';
 import { G } from './scene.js';
 import { lin, wallStyle, roofStyle } from './style.js';
 import { buildRoadTunnels } from './roadtunnels.js';
+import { prepCruces, tiendeCruces } from './cruces.js';
 import { orthoPatch } from './ortho.js';
 import { aguaLejos } from './rios.js';
 
@@ -67,20 +68,22 @@ function buildRoads(group) {
   const UC = k => [(COL[k][0] + 5) / RW, (COL[k][0] + COL[k][1] - 5) / RW], PLAIN = UC('res'), PLAINA = [(COL.main[0] + COL.main[1] * .1) / RW, (COL.main[0] + COL.main[1] * .42) / RW], WALK = UC('walk'), keyOf = (x, y) => clamp((y / BIG) | 0, 0, 999) * bcx + clamp((x / BIG) | 0, 0, bcx - 1);
   const urbanAt = (x, y) => { const lc = W.LC[clamp((y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((x / CELL) | 0, 0, W.lx - 1)]; return lc === 2 || lc === 3; };
   let acc = 0, zA = 0, zB = 0, tot = 0; const SUSP = [];
+  prepCruces(urbanAt); const GD = gzRapido(), DQN = new Map(), VUELTA = [];   /* DQN: lo que sube la calzada en cada nudo: lo mismo para todas las calles que llegan a él */
   W.roads.forEach((r, id) => {
     const P = r.P, np = P.length / 2, LF = P.lift; if (P.covered || P.park || P.rio) return;   /* P.rio: un río con cauce, que pone gfx/rios.js */   /* tramo cubierto de un paso deprimido: va bajo tierra */
     if ((r.fl & 2) && onViaduct(P, r.cls >= 5)) return;   /* las calzadas del viaducto César Gaviria las pone su propio modelo */
     if (r.a === 0) { acc = 0; if (r.fl & 2) { tot = 0; for (let k = 1; k < np; k++) tot += Math.hypot(P[k * 2] - P[k * 2 - 2], P[k * 2 + 1] - P[k * 2 - 1]); zA = gz(P[0], P[1]); zB = gz(P[np * 2 - 2], P[np * 2 - 1]); } }
-    const water = r.cls === 3 || r.cls === 4, mid = (r.a + r.b) >> 1, mx = P[mid * 2], my = P[mid * 2 + 1], key = keyOf(mx, my), urban = urbanAt(mx, my);
+    const water = r.cls === 3 || r.cls === 4, mid = (r.a + r.b) >> 1, mx = P[mid * 2], my = P[mid * 2 + 1], key = keyOf(mx, my), urban = r.urb === undefined ? urbanAt(mx, my) : r.urb;
     const bridge = (r.fl & 2) && !water, ck = water ? null : (r.fl & 8) ? 'dirt' : r.cls === 0 ? ((r.fl & 1) ? 'one' : 'av') : r.cls === 1 ? ((r.fl & 1) ? 'one' : 'main') : r.cls === 2 ? 'res' : r.cls === 5 ? 'foot' : 'srv';
     const layer = water ? 3 : (ck === 'av' || ck === 'main' || ck === 'one') ? 2 : 1, hw = Math.max(r.hw, water ? 1.5 : 1.1), lf = water ? .3 : .06 + hash2(r.ni + .5, r.a + mx * .01) * .03 + (layer === 2 ? .03 : 0);
     /* puntos cada 10 m como mucho: x, y, tangente, distancia desde el origen de la vía, subida de rampa */
-    const pts = [], tg = (q, o) => { const q0 = Math.max(0, q - 1), q1 = Math.min(np - 1, q + 1), tx = P[q1 * 2] - P[q0 * 2], ty = P[q1 * 2 + 1] - P[q0 * 2 + 1], l = Math.hypot(tx, ty) || 1; o[0] = tx / l; o[1] = ty / l; }, t0 = [0, 0], t1 = [0, 0]; let d = acc; const acc0 = acc; let maxL = 0;
+    const VK = [], pts = [], FIJO = new Set(), tg = (q, o) => { if (P.puntas && (q === 0 ? P.puntas[0] : q === np - 1 ? P.puntas[1] : null)) { const t = P.puntas[q ? 1 : 0]; o[0] = t[0]; o[1] = t[1]; return; } const q0 = Math.max(0, q - 1), q1 = Math.min(np - 1, q + 1), tx = P[q1 * 2] - P[q0 * 2], ty = P[q1 * 2 + 1] - P[q0 * 2 + 1], l = Math.hypot(tx, ty) || 1; o[0] = tx / l; o[1] = ty / l; }, t0 = [0, 0], t1 = [0, 0]; let d = acc; const acc0 = acc; let maxL = 0;
     for (let k = r.a; k <= r.b; k++) {
-      if (k > r.a) { const x0 = P[k * 2 - 2], y0 = P[k * 2 - 1], x1 = P[k * 2], y1 = P[k * 2 + 1], len = Math.hypot(x1 - x0, y1 - y0), m = Math.max(1, Math.ceil(len / (P.sinks ? 2.5 : 10))); tg(k - 1, t0); tg(k, t1);
-        for (let q = 1; q <= m; q++) { const f = q / m; let tx = lerp(t0[0], t1[0], f), ty = lerp(t0[1], t1[1], f); const l = Math.hypot(tx, ty) || 1; pts.push(lerp(x0, x1, f), lerp(y0, y1, f), tx / l, ty / l, d + len * f, lerp(LF[k - 1], LF[k], f)); } d += len;
+      if (k > r.a) { const x0 = P[k * 2 - 2], y0 = P[k * 2 - 1], x1 = P[k * 2], y1 = P[k * 2 + 1], len = Math.hypot(x1 - x0, y1 - y0), m = Math.max(1, Math.ceil(len / (P.sinks || P.sinCalzada && [0, .25, .5, .75, 1].some(f => P.sinCalzada(lerp(x0, x1, f), lerp(y0, y1, f))) ? 2.5 : 10))); tg(k - 1, t0); tg(k, t1);
+        const FR = []; for (let q = 1; q <= m; q++) FR.push(q / m); if (P.sinCalzada && m > 1) { const S = f => !!P.sinCalzada(lerp(x0, x1, f), lerp(y0, y1, f)); let s0 = S(0); for (let q = 1; q <= m; q++) { const s1 = S(q / m); if (s0 !== s1) { let a = (q - 1) / m, b = q / m; for (let i = 0; i < 7; i++) { const c = (a + b) / 2; if (S(c) === s0) a = c; else b = c; } const f = s0 ? a : b; if (f > 1e-3 && f < q / m - 1e-3 && f > (q - 1) / m + 1e-3) FR.push(f); } s0 = s1; } FR.sort((a, b) => a - b); }   /* el borde de la calzada que tiende otro módulo: se corta justo ahí */ if (P.cortes && len > .5) { for (const c of P.cortes) if (c > d + .2 && c < d + len - .2) { const f = (c - d) / len; let j = -1; for (let i = 0; i < FR.length - 1; i++) if (Math.abs(FR[i] - f) * len < .6) j = i; if (j >= 0 && !FIJO.has(FR[j])) FR[j] = f; else FR.push(f); FIJO.add(f); } FR.sort((a, b) => a - b); FIJO.clear(); }
+        for (const f of FR) { let tx = lerp(t0[0], t1[0], f), ty = lerp(t0[1], t1[1], f); const l = Math.hypot(tx, ty) || 1; pts.push(lerp(x0, x1, f), lerp(y0, y1, f), tx / l, ty / l, d + len * f, lerp(LF[k - 1], LF[k], f)); } d += len;
       } else { tg(k, t0); pts.push(P[k * 2], P[k * 2 + 1], t0[0], t0[1], d, LF[k]); }
-      if (LF[k] > maxL) maxL = LF[k];
+      if (LF[k] > maxL) maxL = LF[k]; if (P.nid[k] >= 0) VK.push(P.nid[k], pts.length / 6 - 1);
     }
     acc = d; const n = pts.length / 6;
     /* rampa de un paso deprimido: la calzada baja bajo el terreno */
@@ -93,8 +96,8 @@ function buildRoads(group) {
       for (let q = 0; q < n - 1; q++) { if (dFoso((pts[q * 6] + pts[q * 6 + 6]) / 2, (pts[q * 6 + 1] + pts[q * 6 + 7]) / 2) < 4.5 + (pts[q * 6 + 10] - pts[q * 6 + 4]) / 2) continue;   /* bajo el foso de la vía va en tubo */
         const a = base + q * 3; b.idx.push(a, a + 1, a + 4, a, a + 4, a + 3, a + 1, a + 2, a + 5, a + 1, a + 5, a + 4); } return; }
     /* por punto: distancia al cruce más cercano; si cae en el corredor de la vía (se corta); de qué lado queda la vía */
-    const jd = new Float32Array(n), cut = new Uint8Array(n), rs = new Int8Array(n);
-    for (let q = 0; q < n; q++) { const x = pts[q * 6], y = pts[q * 6 + 1]; jd[q] = juncNear(x, y);
+    const jd = new Float32Array(n), jn = new Uint8Array(n), cerca = new Uint8Array(n), cut = new Uint8Array(n), rs = new Int8Array(n);
+    for (let q = 0; q < n; q++) { const x = pts[q * 6], y = pts[q * 6 + 1]; jd[q] = juncNear(x, y); if (juncNear.j && (juncNear.j.nuevo || juncNear.j.menor)) { jn[q] = 1; if (jd[q] < 45) cerca[q] = 1; jd[q] = 99; } else if (jd[q] < 45) cerca[q] = 1;
       if (bridge && pts[q * 6 + 5] > 2 && enTablero(x, y, lerp(zA, zB, tot ? pts[q * 6 + 4] / tot : 0) + .35 + pts[q * 6 + 5])) { cut[q] = 2; continue; }
       if (!W.gm[clamp((y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((x / CELL) | 0, 0, W.lx - 1)]) continue; const high = bridge || pts[q * 6 + 5] > 1.5;
       if (!high && enTrinchera(x, y)) { cut[q] = 2; continue; }   /* la calle no baja a la trinchera de la vía: se corta en su borde (2: tampoco se dibuja el tramo que llega hasta ese punto) */
@@ -106,37 +109,52 @@ function buildRoads(group) {
       if (par) { if (nr.d < hw + 2.7) cut[q] = 1; rs[q] = (T.X[nr.i] - x) * -pts[q * 6 + 3] + (T.Y[nr.i] - y) * pts[q * 6 + 2] > 0 ? 1 : -1; } else if (!high && nr.d < 3.8 && !T.keepRoad.has(id)) cut[q] = 1; }
     /* La calzada es un plano entre cada dos puntos y el terreno tiene quiebros en medio (bordes de triángulo, el talud de la vía):
        donde el terreno asomaría sobre el asfalto, ese tramo sube lo justo para taparlo. */
-    const dq = new Float32Array(n); let dqMax = 0;
+    const dq = new Float32Array(n); let dqMax = 0; const zA0 = zA, zB0 = zB, tot0 = tot;
     if (!bridge && !P.sinks) { const el = new Float32Array(n), er = new Float32Array(n), pk = new Float32Array(n);
       for (let q = 0; q < n; q++) { const x = pts[q * 6], y = pts[q * 6 + 1], lx = -pts[q * 6 + 3] * hw, ly = pts[q * 6 + 2] * hw; el[q] = gz(x + lx, y + ly); er[q] = gz(x - lx, y - ly); }
       for (let q = 0; q < n - 1; q++) { const L = Math.min(pts[q * 6 + 5], pts[q * 6 + 11]); if (L > 1.3) continue; const o0 = q * 6, o1 = o0 + 6; let p = 0;
-        for (let a = 0; a <= 1; a += .25) { const x = lerp(pts[o0], pts[o1], a), y = lerp(pts[o0 + 1], pts[o1 + 1], a), lx = -lerp(pts[o0 + 3], pts[o1 + 3], a) * hw, ly = lerp(pts[o0 + 2], pts[o1 + 2], a) * hw, zl = lerp(el[q], el[q + 1], a), zr = lerp(er[q], er[q + 1], a);
-          for (let b = -1; b <= 1; b += .5) { const d = gzDraw(x + lx * b, y + ly * b) - lerp(zr, zl, (b + 1) / 2); if (d > p) p = d; } }
-        pk[q] = clamp(p - Math.max(0, L), 0, 1.3); }
+        /* la cinta son dos triángulos, con la diagonal de la izquierda de este punto a la derecha del siguiente: se mide contra ellos, y más fino donde asoma algo */
+        const mira = pa => { for (let a = 0; a <= 1; a += pa) { const x = lerp(pts[o0], pts[o1], a), y = lerp(pts[o0 + 1], pts[o1 + 1], a), lx = -lerp(pts[o0 + 3], pts[o1 + 3], a) * hw, ly = lerp(pts[o0 + 2], pts[o1 + 2], a) * hw;
+          for (let b = -1; b <= 1; b += pa * 2) { const u = (1 - b) / 2, zc = u >= a ? el[q] + u * (er[q] - el[q]) + a * (er[q + 1] - er[q]) : el[q] + a * (el[q + 1] - el[q]) + u * (er[q + 1] - el[q + 1]), d = GD.z(x + lx * b, y + ly * b) - zc; if (d > p) p = d; } } };
+        { const m = hw + 1, X0 = pts[o0], X1 = pts[o1], Y0 = pts[o0 + 1], Y1 = pts[o1 + 1]; GD.zona(Math.min(X0, X1) - m, Math.min(Y0, Y1) - m, Math.max(X0, X1) + m, Math.max(Y0, Y1) + m); }
+        mira(.25); if (p > .03) mira(.0625);
+        pk[q] = clamp(p - Math.max(0, L), 0, 1.8); }
       for (let q = 0; q < n; q++) dq[q] = Math.max(q > 0 ? pk[q - 1] : 0, q < n - 1 ? pk[q] : 0);
       /* sobre un falso túnel con poca tierra encima, la calzada libra la bóveda (7,7 m sobre el carril) con un lomo suave */
       { const tn = new Float32Array(n); let any = false;
         for (let q = 0; q < n; q++) { const x = pts[q * 6], y = pts[q * 6 + 1]; if (!W.gm[clamp((y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((x / CELL) | 0, 0, W.lx - 1)]) continue; const nt = nearest(x, y, hw + 5.5); if (!nt || !nt.tun) continue; const need = nt.z + 7.7 - (Math.min(el[q], er[q], gz(x, y)) + lf + pts[q * 6 + 5]); if (need > 0) { tn[q] = Math.min(need, 3.2); any = true; } }
         if (any) { for (let pass = 0; pass < 6; pass++) for (let q = 0; q < n; q++) { const v = .78 * Math.max(q > 0 ? tn[q - 1] : 0, q < n - 1 ? tn[q + 1] : 0); if (v > tn[q]) tn[q] = v; } for (let q = 0; q < n; q++) dq[q] += tn[q]; } }
+      for (let k = 0; k < VK.length; k += 2) { const v = dq[VK[k + 1]]; if (v > (DQN.get(VK[k]) || 0)) DQN.set(VK[k], v); } }
+    /* el tablero de un puente va .35 sobre sus extremos: la calle que llega sube eso mismo, y no queda bordillo en la junta */
+    if (bridge) for (const k of [0, np - 1]) if (k >= r.a && k <= r.b && P.nid[k] >= 0 && (DQN.get(P.nid[k]) || 0) < .28) DQN.set(P.nid[k], .28);
+    VUELTA.push(() => { const alza = k => bridge && P.nid[k] >= 0 ? Math.max(0, (DQN.get(P.nid[k]) || 0) - .28) : 0, alA = alza(0), alB = alza(np - 1);
+    /* todas las calles llegan al nudo a la misma altura, y de ahí la subida se reparte en rampa suave (8 %) */
+    if (!bridge && !P.sinks) { for (let k = 0; k < VK.length; k += 2) dq[VK[k + 1]] = Math.max(dq[VK[k + 1]], DQN.get(VK[k]) || 0);
+      for (let q = 1; q < n; q++) dq[q] = Math.max(dq[q], dq[q - 1] - .08 * (pts[q * 6 + 4] - pts[q * 6 - 2])); for (let q = n - 2; q >= 0; q--) dq[q] = Math.max(dq[q], dq[q + 1] - .08 * (pts[q * 6 + 10] - pts[q * 6 + 4]));
       for (let q = 0; q < n; q++) if (dq[q] > dqMax) dqMax = dq[q];
       if (dqMax > .04) { const dd = new Float32Array(n); for (let q = 0; q < n; q++) dd[q] = pts[q * 6 + 4] - acc0; r.dq = { d: dd, v: dq }; } }
-    const zAt = (q, o) => { const x = pts[q * 6], y = pts[q * 6 + 1], L = pts[q * 6 + 5], ex = x - pts[q * 6 + 3] * o, ey = y + pts[q * 6 + 2] * o;
-      if (bridge) return Math.max(gz(ex, ey) + lf, lerp(zA, zB, tot ? pts[q * 6 + 4] / tot : 0) + .35 + L); return lerp(gz(ex, ey), gz(x, y), Math.min(1, Math.abs(L))) + L + lf + dq[q]; };
+    const mete = P.sinCalzada ? Uint8Array.from({ length: n }, (_, q) => (P.sinCalzada(pts[q * 6], pts[q * 6 + 1]) ? 1 : 0)) : null;   /* la punta que se mete bajo la calzada de otro módulo va 6 cm más baja: no pelea con ella */
+    const zAt = (q, o) => { const x = pts[q * 6], y = pts[q * 6 + 1], L = pts[q * 6 + 5] - (mete && mete[q] && Math.abs(o) <= hw + .01 ? .06 : 0), ex = x - pts[q * 6 + 3] * o, ey = y + pts[q * 6 + 2] * o;
+      if (bridge) return Math.max(gz(ex, ey) + lf, lerp(zA0, zB0, tot0 ? pts[q * 6 + 4] / tot0 : 0) + lerp(alA, alB, tot0 ? pts[q * 6 + 4] / tot0 : 0) + .35 + L); return lerp(gz(ex, ey), gz(x, y), Math.min(1, Math.abs(L))) + L + lf + dq[q]; };
     /* cinta entre dos desvíos laterales (izquierda > 0); cambia de textura por tramos sin compartir vértices en el cambio */
     const strip = (b, oL, oR, dzL, dzR, uOf, vs, skip) => { let prev = -1;
       const pair = (q, uv) => { const x = pts[q * 6], y = pts[q * 6 + 1], lx = -pts[q * 6 + 3], ly = pts[q * 6 + 2], v = pts[q * 6 + 4] / vs; b.pos.push(x + lx * oL, zAt(q, oL) + dzL(q), -(y + ly * oL), x + lx * oR, zAt(q, oR) + dzR(q), -(y + ly * oR)); b.uv.push(uv[0], v, uv[1], v); };
       for (let q = 0; q < n - 1; q++) { if (skip(q)) { prev = -1; continue; } const uv = uOf(q); if (uv[0] !== prev) { pair(q, uv); prev = uv[0]; } pair(q + 1, uv); const a = b.pos.length / 3 - 4; b.idx.push(a, a + 1, a + 3, a, a + 3, a + 2); } };
+    const EV = P.cruces || null, medio = q => (pts[q * 6 + 4] + pts[q * 6 + 10]) / 2;
     const zero = () => 0, own = P.uOwn || UC(ck), isCut = q => (cut[q] && cut[q + 1]) || cut[q] === 2 || cut[q + 1] === 2, anyCut = cut.some(v => v);
     const plain = ck === 'av' || ck === 'main' || ck === 'one' ? PLAINA : PLAIN;   /* junto al cruce, sin marcas: asfalto en las vías principales, concreto en las de barrio */
-    { const SC = P.sinCalzada;   /* la calzada de este tramo la tiende otro módulo con su propia sección (circunvalar.js) */
-      strip(buf(key, layer), hw, -hw, zero, zero, q => (jd[q] < 2.6 || jd[q + 1] < 2.6 ? plain : own), 12, SC ? q => isCut(q) || (SC(pts[q * 6], pts[q * 6 + 1]) && SC(pts[q * 6 + 6], pts[q * 6 + 7])) : isCut); }
+    { const SC0 = P.sinCalzada, SC = SC0;   /* la calzada de este tramo la tiende otro módulo con su propia sección (circunvalar.js) */
+      strip(buf(key, layer), hw, -hw, zero, zero, q => (jd[q] < 2.6 || jd[q + 1] < 2.6 || (EV && EV.liso(medio(q))) ? plain : own), 12, EV || SC ? q => isCut(q) || (EV && EV.topa(medio(q))) || (SC && SC(pts[q * 6], pts[q * 6 + 1]) && SC(pts[q * 6 + 6], pts[q * 6 + 7])) : isCut); }
     /* andenes: uno por lado, levantados sobre su bordillo y rebajados al llegar al cruce; ninguno del lado de la vía */
-    if (r.cls <= 2 && !bridge && urban && !(r.fl & 8) && maxL < .3) { const kerb = railNear(mx, my) < 320, b = buf(key, 0), rise = q => .04 + .13 * (jd[q] <= .5 ? 0 : jd[q] >= 3.5 ? 1 : (jd[q] - .5) / 3);
+    if (r.cls <= 2 && !bridge && urban && !(r.fl & 8) && maxL < .3) { const kerb = true, b = buf(key, 0), rise = q => .04 + .13 * (EV && EV.baja(pts[q * 6 + 4]) ? 0 : jd[q] <= .5 ? 0 : jd[q] >= 3.5 ? 1 : (jd[q] - .5) / 3);
       for (const sd of [1, -1]) { const ov = new Int8Array(n).fill(-1);   /* cerca de un cruce: ¿pisa este tramo de andén la calzada de otra calle? */
-        const over = q => { if (ov[q] < 0) { ov[q] = 0; if (jd[q] < 45 || jd[q + 1] < 45) { let tx = pts[q * 6 + 2] + pts[q * 6 + 8], ty = pts[q * 6 + 3] + pts[q * 6 + 9]; const l = Math.hypot(tx, ty) || 1, o = sd * (hw + .95); tx /= l; ty /= l; ov[q] = inRoad((pts[q * 6] + pts[q * 6 + 6]) / 2 - ty * o, (pts[q * 6 + 1] + pts[q * 6 + 7]) / 2 + tx * o) ? 1 : 0; } } return ov[q] === 1; };
-        const SA = r.P.sinAnden, SS = r.P.sinAndenSeg, sk = q => isCut(q) || (jd[q] < .3 && jd[q + 1] < .3) || rs[q] === sd || rs[q + 1] === sd || pts[q * 6 + 5] < -.1 || pts[q * 6 + 11] < -.1 || over(q) || (SA && SA(pts[q * 6], pts[q * 6 + 1])) || (SS && SS(pts[q * 6], pts[q * 6 + 1], pts[q * 6 + 6], pts[q * 6 + 7]));   /* SA: ramales entre muros (glorieta.js); SS: lo mismo mirando el tramo entero (carrera8.js) */
+        const over = q => { if (ov[q] < 0) { ov[q] = 0; if (cerca[q] || cerca[q + 1]) { let tx = pts[q * 6 + 2] + pts[q * 6 + 8], ty = pts[q * 6 + 3] + pts[q * 6 + 9]; const l = Math.hypot(tx, ty) || 1, o = sd * (hw + .95); tx /= l; ty /= l; const ax = (pts[q * 6] + pts[q * 6 + 6]) / 2 - ty * o, ay = (pts[q * 6 + 1] + pts[q * 6 + 7]) / 2 + tx * o; ov[q] = inRoad(ax, ay) || (W.pisa && W.pisa(ax, ay)) ? 1 : 0;   /* W.pisa: la calzada ancha de un módulo, que inRoad no conoce */ } } return ov[q] === 1; };
+        const SA = r.P.sinAnden, SS = r.P.sinAndenSeg, sk = q => isCut(q) || (EV && EV.esquina(medio(q), sd)) || (jd[q] < .3 && jd[q + 1] < .3) || rs[q] === sd || rs[q + 1] === sd || pts[q * 6 + 5] < -.1 || pts[q * 6 + 11] < -.1 || over(q) || (SA && SA(pts[q * 6], pts[q * 6 + 1])) || (SS && SS(pts[q * 6], pts[q * 6 + 1], pts[q * 6 + 6], pts[q * 6 + 7]));   /* SA: ramales entre muros (glorieta.js); SS: lo mismo mirando el tramo entero (carrera8.js) */
         strip(b, sd * (hw + (sd > 0 ? 1.9 : 0)), sd * (hw + (sd > 0 ? 0 : 1.9)), rise, rise, () => (sd > 0 ? [WALK[1], WALK[0]] : WALK), 12, sk);
         if (kerb) strip(b, sd * hw, sd * hw, sd > 0 ? rise : zero, sd > 0 ? zero : rise, () => [WALK[0], WALK[0] + .004], 12, sk); } }
+    if (EV && r.cls <= 2 && urban && hw >= 2.4 && maxL < .3 && !bridge) for (const c of EV.cebras) { if (c.s < acc0 || c.s >= pts[(n - 1) * 6 + 4]) continue; let q = 0; while (q < n - 2 && pts[q * 6 + 10] < c.s) q++; const f = clamp((c.s - pts[q * 6 + 4]) / (pts[q * 6 + 10] - pts[q * 6 + 4] || 1), 0, 1), cx = lerp(pts[q * 6], pts[q * 6 + 6], f), cy = lerp(pts[q * 6 + 1], pts[q * 6 + 7], f); if (cut[q] || cut[q + 1] || (P.sinAnden && P.sinAnden(cx, cy)) || (P.sinCalzada && P.sinCalzada(cx, cy))) continue;
+      const b = buf(key, 6), o = b.pos.length / 3, w = hw - .25; let tx = pts[q * 6 + 6] - pts[q * 6], ty = pts[q * 6 + 7] - pts[q * 6 + 1]; const l = Math.hypot(tx, ty) || 1, dz = lf + lerp(dq[q], dq[q + 1], f) + lerp(pts[q * 6 + 5], pts[q * 6 + 11], f) + .03; tx /= l; ty /= l;
+      for (const [a, s2] of [[-1.5, 1], [-1.5, -1], [1.5, -1], [1.5, 1]]) { const px = cx + tx * a - ty * w * s2, py = cy + ty * a + tx * w * s2; b.pos.push(px, gz(px, py) + dz, -py); b.uv.push(s2 > 0 ? 0 : w * 2, a > 0 ? 1 : 0); } b.idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
     /* cebras: donde la calle entra a un cruce con una vía principal */
     if (r.cls <= 2 && urban && hw >= 2.4 && maxL < .3 && !bridge) for (let q = 0; q < n - 1; q++) { if ((jd[q] >= 2.8) === (jd[q + 1] >= 2.8) || cut[q] || cut[q + 1] || (r.P.sinAnden && r.P.sinAnden(pts[q * 6], pts[q * 6 + 1]))) continue; const e = jd[q] >= 2.8 ? q : q + 1; juncNear(pts[e * 6], pts[e * 6 + 1]); const J = juncNear.j; if (!J || (J.cls > 1 && J.arms < 4) || J.lift > .3) continue;
       const b = buf(key, 6), x = pts[e * 6], y = pts[e * 6 + 1], tx = pts[e * 6 + 2], ty = pts[e * 6 + 3], w = hw - .25, o = b.pos.length / 3, sgn = e === q ? -1 : 1, cx = x + tx * sgn * .2, cy = y + ty * sgn * .2;
@@ -172,14 +190,16 @@ function buildRoads(group) {
       if (bridge && r.cls === 5 && maxL > 3 && !P.noStair) for (const [q, sg, on] of [[0, -1, r.a === 0], [n - 1, 1, r.b === np - 1]]) { if (!on) continue; const a = R[q], tx = pts[q * 6 + 2] * sg, ty = pts[q * 6 + 3] * sg, D = a[5] * 1.75, fx = a[7] + tx * D, fy = a[8] + ty * D, zf = gz(fx, fy) + .1, w = hw + .35, lx = -ty * w, ly = tx * w;
         Q([a[7] + lx, a[8] + ly, a[4]], [a[7] - lx, a[8] - ly, a[4]], [fx - lx, fy - ly, zf], [fx + lx, fy + ly, zf]); for (const s of [1, -1]) Q([a[7] + lx * s, a[8] + ly * s, a[9] - .4], [fx + lx * s, fy + ly * s, zf - .4], [fx + lx * s, fy + ly * s, zf + .95], [a[7] + lx * s, a[8] + ly * s, a[4] + .95]); }
       /* puente colgante: dos pórticos y los cables con sus péndolas */
-      if (bridge && P.struct === 1 && r.a === 0) { const e0 = [P[0], P[1]], e1 = [P[np * 2 - 2], P[np * 2 - 1]], dx = e1[0] - e0[0], dy = e1[1] - e0[1], L = Math.hypot(dx, dy) || 1, tx = dx / L, ty = dy / L, w = hw + .5, z0 = zA + .35 + LF[0], z1 = zB + .35 + LF[np - 1], TH = Math.max(5, L * .12);
+      if (bridge && P.struct === 1 && r.a === 0) { const e0 = [P[0], P[1]], e1 = [P[np * 2 - 2], P[np * 2 - 1]], dx = e1[0] - e0[0], dy = e1[1] - e0[1], L = Math.hypot(dx, dy) || 1, tx = dx / L, ty = dy / L, w = hw + .5, z0 = zA0 + .35 + LF[0], z1 = zB0 + .35 + LF[np - 1], TH = Math.max(5, L * .12);
         for (const s of [1, -1]) { const ox = -ty * w * s, oy = tx * w * s; for (const [e, zz] of [[e0, z0], [e1, z1]]) Q([e[0] + ox - tx * .25, e[1] + oy - ty * .25, gz(e[0], e[1]) - 1], [e[0] + ox + tx * .25, e[1] + oy + ty * .25, gz(e[0], e[1]) - 1], [e[0] + ox + tx * .25, e[1] + oy + ty * .25, zz + TH], [e[0] + ox - tx * .25, e[1] + oy - ty * .25, zz + TH]);
           const NS = Math.max(6, Math.round(L / 5)); let px = 0, py = 0, pz = 0; for (let k = 0; k <= NS; k++) { const f = k / NS, x = e0[0] + dx * f + ox, y = e0[1] + dy * f + oy, zd = lerp(z0, z1, f), zc = zd + 1 + (TH - 1) * (2 * f - 1) * (2 * f - 1); if (k) SUSP.push(px, pz, -py, x, zc, -y); if (k && k < NS) SUSP.push(x, zc, -y, x, zd + .9, -y); px = x; py = y; pz = zc; } } }
       if (bridge && !P.noPier) { let lastP = -99; for (let q = 1; q < n - 1; q++) { const a = R[q]; if (a[5] < 3.6 || a[6] - lastP < 22) continue; const nr = nearest(a[7], a[8], 7); if (nr && (!nr.tun || T.FOSO[nr.i])) continue;   /* ni junto a la vía ni sobre la losa del cajón */ const rd = nearRoad(a[7], a[8], 6, 12); if (rd && rd.d > .5 && rd.d < rd.hw + 1.5 && !(rd.d < .5)) { /* hay otra calzada debajo: la pila se salta */ continue; } lastP = a[6];
         const tx = pts[q * 6 + 2], ty = pts[q * 6 + 3], w = Math.min(hw * .8, 3.2), t2 = .6, c4 = [[a[7] - ty * w - tx * t2, a[8] + tx * w - ty * t2], [a[7] + ty * w - tx * t2, a[8] - tx * w - ty * t2], [a[7] + ty * w + tx * t2, a[8] - tx * w + ty * t2], [a[7] - ty * w + tx * t2, a[8] + tx * w + ty * t2]];
         for (let e = 0; e < 4; e++) { const p = c4[e], p2 = c4[(e + 1) % 4]; Q([p[0], p[1], a[9] - 1.5], [p2[0], p2[1], a[9] - 1.5], [p2[0], p2[1], a[4] - 1.05], [p[0], p[1], a[4] - 1.05]); } } }
     }
+    });
   });
+  for (const f of VUELTA) f();
   /* bocas de los pasos deprimidos: el muro frontal bajo la calzada de arriba, con su pretil, y el vano oscuro */
   const DARK = { pos: [], idx: [] };
   for (const pt of W.portals || []) { const b = buf(keyOf(pt.x, pt.y), 4), nx = -pt.ty, ny = pt.tx, Wo = pt.hw + .8, zg = gz(pt.x, pt.y), zf = zg - pt.D, top = Math.max(zg, gz(pt.x + nx * Wo, pt.y + ny * Wo), gz(pt.x - nx * Wo, pt.y - ny * Wo)) + .9;
@@ -187,10 +207,11 @@ function buildRoads(group) {
     Q4(b, at(Wo, 0, zf - .3), at(-Wo, 0, zf - .3), at(-Wo, 0, top), at(Wo, 0, top)); Q4(b, at(Wo, 0, top), at(-Wo, 0, top), at(-Wo, -.5, top), at(Wo, -.5, top)); Q4(b, at(Wo, -.5, top), at(-Wo, -.5, top), at(-Wo, -.5, zg - .3), at(Wo, -.5, zg - .3));
     const w = pt.hw - .05; Q4(DARK, at(w, .07, zf + .02), at(-w, .07, zf + .02), at(-w, .07, zg - .75), at(w, .07, zg - .75)); }
   /* cruces: una losa de asfalto liso que tapa los empalmes y, en ciudad, la corona de andén alrededor */
-  for (const J of W.junc) { const nr = W.gm[clamp((J.y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((J.x / CELL) | 0, 0, W.lx - 1)] ? nearest(J.x, J.y, J.r + 3.5) : null; if (nr && atGrade(nr.i)) continue;
+  tiendeCruces({ buf, keyOf, dqn: DQN, PLAIN, PLAINA, WALK, dFoso, hayFoso: !!T.foso });
+  for (const J of W.junc) { if (J.nuevo || J.menor) continue; const nr = W.gm[clamp((J.y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((J.x / CELL) | 0, 0, W.lx - 1)] ? nearest(J.x, J.y, J.r + 3.5) : null; if (nr && atGrade(nr.i)) continue;
     /* junto al foso de la vía, losa y corona se recortan en su muro en vez de descolgarse dentro */
     const fos = T.foso ? dFoso(J.x, J.y) : 99; if (fos < 4.3) continue; const saca = fos > J.r + 7.2 ? null : p => { for (let it = 0; it < 10 && dFoso(p[0], p[1]) < 3.95; it++) { p[0] = lerp(p[0], J.x, .18); p[1] = lerp(p[1], J.y, .18); } return p; };
-    const key = keyOf(J.x, J.y), b = buf(key, 5), R1 = J.r + 1.1, NS = 14, o = b.pos.length / 3, zc = gz(J.x, J.y), zOf = (x, y) => (J.lift > .5 || J.plano ? zc : gz(x, y)) + J.lift + .1;   /* J.plano: cruce al pie de un muro (nudo.js): el disco no trepa por él */
+    const key = keyOf(J.x, J.y), b = buf(key, 5), R1 = J.r + 1.1, NS = 14, o = b.pos.length / 3, zc = gz(J.x, J.y), zOf = (x, y) => (J.lift > .5 || J.plano ? zc : gz(x, y)) + J.lift + .1 + (J.lift > -1 && J.lift < .5 ? DQN.get(J.nid) || 0 : 0);   /* J.plano: cruce al pie de un muro (nudo.js): el disco no trepa por él */
     const PJ = J.cls <= 1 ? PLAINA : PLAIN; b.pos.push(J.x, zOf(J.x, J.y), -J.y); b.uv.push((PJ[0] + PJ[1]) / 2, J.y / 12);
     for (let k = 0; k < NS; k++) { const a = k / NS * Math.PI * 2, p = [J.x + Math.cos(a) * R1, J.y + Math.sin(a) * R1]; if (saca) saca(p); const x = p[0], y = p[1]; b.pos.push(x, zOf(x, y), -y); b.uv.push(lerp(PJ[0], PJ[1], .5 + Math.cos(a) * .5), y / 12); }
     for (let k = 0; k < NS; k++) b.idx.push(o, o + 1 + k, o + 1 + (k + 1) % NS);

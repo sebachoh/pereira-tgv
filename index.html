@@ -10,7 +10,7 @@
 </head>
 <body>
 <div class="stage" id="stage">
-  <canvas id="view" tabindex="0" role="application" aria-label="Vista 3D de la línea Pereira–Manizales con un tren TGV M. W o flecha arriba acelera, S o flecha abajo frena, espacio freno de emergencia, flechas izquierda y derecha giran la cámara, Q y E la inclinan, Z y X acercan y alejan, C cambia de cámara, V suelta la cámara del tren para recorrer el mapa en modo libre (W A S D mueven, Q y E suben y bajan, las flechas giran, G a pie), R invierte la marcha, T cambia el ritmo, N la hora, M los nombres, P piloto automático, B bocina, H ayuda."></canvas>
+  <canvas id="view" tabindex="0" role="application" aria-label="Vista 3D de la línea Pereira–Manizales con un tren TGV M. W o flecha arriba acelera, S o flecha abajo frena, espacio freno de emergencia, flechas izquierda y derecha giran la cámara, Q y E la inclinan, Z y X acercan y alejan, C cambia de cámara, V suelta la cámara del tren para recorrer el mapa en modo libre (W A S D mueven, Q y E suben y bajan, las flechas giran, G a pie), R invierte la marcha, T cambia el ritmo, M los nombres, P piloto automático, B bocina, H ayuda."></canvas>
   <canvas id="overlay" aria-hidden="true"></canvas>
   <div id="loading"><div class="ld"><p class="kicker">Ferrocarril de Caldas · Risaralda y Caldas</p><h1>Pereira en <em>TGV&nbsp;M</em></h1><p id="loadMsg">Cargando el mapa…</p><div class="bar"><i id="loadBar"></i></div></div></div>
 
@@ -19,7 +19,6 @@
       <button type="button" data-v="chase" aria-pressed="true">Detrás</button><button type="button" data-v="cab" aria-pressed="false">Cabina</button><button type="button" data-v="aerial" aria-pressed="false">Aérea</button><button type="button" data-v="side" aria-pressed="false">Lateral</button><button type="button" data-v="seat" aria-pressed="false">Pasajero</button><button type="button" data-v="free" aria-pressed="false" title="Suelta la cámara del tren y recorre el mapa volando o a pie (tecla V)">Libre</button>
     </div>
     <button type="button" class="hchip" id="btnYo" aria-pressed="false" title="Baja a la calle y recorre la ciudad a pie (tecla U)">Mundo Libre</button>
-    <button type="button" class="hchip" id="btnTod"><span>Mañana</span></button>
     <button type="button" class="hchip" id="btnNames" aria-pressed="true">Nombres</button>
     <button type="button" class="hchip" id="btnAuto" aria-pressed="true" title="Piloto automático">Autopiloto</button>
     <div class="seg" id="warp" role="group" aria-label="Ritmo del viaje">
@@ -82,7 +81,7 @@
       <div class="sub"><dt><kbd>V</kbd></dt><dd>Salir de Mundo Libre</dd></div>
       <div><dt><kbd>L</kbd></dt><dd>Ver los lugares de Pereira, uno tras otro</dd></div>
       <div><dt><kbd>T</kbd></dt><dd>Ritmo del viaje ×1 a ×4</dd></div>
-      <div><dt><kbd>N</kbd><kbd>M</kbd><kbd>B</kbd><kbd>P</kbd></dt><dd>Hora, nombres, bocina, piloto automático</dd></div>
+      <div><dt><kbd>M</kbd><kbd>B</kbd><kbd>P</kbd></dt><dd>Nombres, bocina, piloto automático</dd></div>
       <div><dt><kbd>F</kbd></dt><dd>Foto aérea real de Pereira (pide tu clave la primera vez)</dd></div>
       <div><dt><kbd>H</kbd></dt><dd>Mostrar u ocultar esta ayuda</dd></div>
     </dl>
@@ -104,6 +103,7 @@
 <script src="data/pereira-cotas.js"></script>
 <script src="data/pereira-puentes.js"></script>
 <script src="data/pereira-igac.js"></script>
+<script src="data/pereira-barrios.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
