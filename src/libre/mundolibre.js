@@ -153,7 +153,7 @@ function abordo(dt) {
    el ritmo elegido; si se vuelve a pulsar dentro de la estación, también esa parada pasa deprisa */
 const prisa = () => (YO.calma >= 0 ? 1 : YO.ritmo);
 function ponRitmo(n) { if (YO.modo !== 'cabina') return; YO.ritmo = n; YO.calma = -1; }
-function sube(c) { YO.ritmo = 1; YO.calma = -1; YO.parada = null; desde = { x: YO.x, y: YO.y, z: YO.zv, t: 0 }; YO.c = c; YO.desdeEst = oc.st; YO.modo = 'cabina'; YO.vx = YO.vy = YO.v = 0; YO.aire = false; YO.cam.n = 0; YO.cy = null; Snd.paso(2); { const a = aveDe(c); D.flash('Cabina d' + (a.art === 'el' ? 'el ' : 'e la ') + a.n[0].toLowerCase() + a.n.slice(1)); } }
+function sube(c) { cabinaEn(c, reloj(), oc); YO.ritmo = 1; YO.calma = -1; YO.parada = null; desde = { x: YO.x, y: YO.y, z: YO.zv, t: 0 }; YO.c = c; YO.desdeEst = oc.st; YO.modo = 'cabina'; YO.vx = YO.vy = YO.v = 0; YO.aire = false; YO.cam.n = 0; YO.cy = null; Snd.paso(2); { const a = aveDe(c); D.flash('Cabina d' + (a.art === 'el' ? 'el ' : 'e la ') + a.n[0].toLowerCase() + a.n.slice(1)); } }
 function enCabina(dt) {
   prep = preparaCol(YO.x, YO.y, oc.st >= 0 ? 6 : 2); recoge(YO.x, YO.y); cabinaEn(YO.c, reloj(), oc); const tx = Math.cos(oc.yaw), ty = Math.sin(oc.yaw), h = Math.atan2(tx, ty);
   if (YO.cy != null) YO.cam.yaw += angDiff(h, YO.cy); YO.cy = h; YO.h = h; YO.lado = 0;   /* la cámara gira con la cabina */
