@@ -198,7 +198,7 @@ export function buildRebeca() {
     ARB.lista = ARB.lista.filter(a => a.esp === 'mata' || a.h < 1.4 || !(zona(a.x, a.y) || dentro(a.x, a.y, PLAZA) || dentro(a.x, a.y, PARQ) || (a.x > 4366 && a.x < 4408 && a.y > 2852 && a.y < 2888))); REBE.quitados = n0 - ARB.lista.length;
     const pon = (x, y, h, e, dz, o) => { arbol(x, y, h, e, Object.assign({ z: zs([x, y]) + (dz === undefined ? Z0 : dz) }, o || {})); REBE.arboles++; };
     for (const [x, y, h] of CLA) pon(x, y, h, 'saman'); pon(4401.4, 2846.4, 14.1, 'saman'); pon(4394.6, 2845.4, 5, 'almendro'); pon(4412.4, 2844.8, 5.5, 'almendro'); pon(4406.6, 2844.4, 4.6, 'rosado'); pon(4384, 2834.4, 7, 'mango');
-    for (const [x, y, e, h] of D.arboles) if (e === 'real') pon(x < 4372 ? x + .8 : x, y, h, 'cera', .24);   /* palmas zanconas: estipe delgado, como el de la palma de cera */
+    for (const [x, y, e, h] of D.arboles) if (e === 'real') pon(x < 4372 ? x + .8 : x, y, h, 'plumosa', .24);   /* palmas zanconas */
      for (const [x, y, h] of [[4402.4, 2823.8, 5.6], [4404, 2825.4, 6.4], [4409.4, 2830.4, 5]]) pon(x, y, h, 'plumosa');
     for (const [x, y, h] of [[4386.4, 2836.6, 2.4], [4388.8, 2834.2, 2], [4383, 2829.6, 2.6], [4386.6, 2826.6, 2.2], [4384.8, 2823.4, 1.9], [4387.4, 2815.6, 2], [4381.4, 2838, 1.8], [4391.4, 2836.4, 1.7], [4399, 2824.6, 1.8], [4406.8, 2832, 1.6]]) pon(x, y, h, hash(x) < .5 ? 'arbusto' : 'mango'); for (let k = 0; k < 11; k++) pon(4418.4 + k * 1.05, 2838.9 + k * .27, 1.5 + hash(k) * .4, k % 3 ? 'arbusto' : 'flor'); for (let k = 0; k < 8; k++) pon(4414 + k * 1.7, 2843.7 + (k % 2) * .5, 1.2 + hash(k * 7) * .5, k % 2 ? 'flor' : 'duranta');
     /* el samán podado: tronco grueso, dos brazos cortados y los rebrotes, con la malla de luces enrollada */

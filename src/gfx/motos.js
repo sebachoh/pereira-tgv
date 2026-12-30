@@ -22,10 +22,10 @@ export const fichaMoto = () => { let q = Math.random() * 12, k = 0; while (k < M
 const PIN = [1, .28, .15], PLA = [0, .72, 0], GOM = [0, .92, 0], CRO = [0, .18, .95], ALU = [0, .42, .8], NEGM = [0, .38, .5], CUE = [0, .82, 0], VID = [0, .1, .2];
 const hx = c => new THREE.Color(c), v = (x, y, z = 0) => new THREE.Vector3(x, y, z), UP = v(0, 1, 0);
 class Taller {
-  constructor(q) { this.q = q; this.L = []; }
+  constructor(q) { this.q = q; this.L = []; this.gira = null; }
   pon(g, c, a, m) {
     if (m) g.applyMatrix4(m); g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-    const n = g.attributes.position.count, C = new Float32Array(n * 3), A = new Float32Array(n * 3), t = hx(c); for (let i = 0; i < n; i++) { C.set([t.r, t.g, t.b], i * 3); A.set(a, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(A, 3)); this.L.push(g); return this;
+    const n = g.attributes.position.count, C = new Float32Array(n * 3), A = new Float32Array(n * 3), t = hx(c); for (let i = 0; i < n; i++) { C.set([t.r, t.g, t.b], i * 3); A.set(a, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(A, 3)); { const R = new Float32Array(n * 2); if (this.gira) for (let i = 0; i < n; i++) R.set(this.gira, i * 2); g.setAttribute('aRueda', new THREE.BufferAttribute(R, 2)); } this.L.push(g); return this;
   }
   barra(p, q, r, c, a, r2 = r, n = 10) { const d = q.clone().sub(p), l = d.length(), g = new THREE.CylinderGeometry(r2, r, l, Math.max(5, Math.round(n * this.q))); return this.pon(g, c, a, new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), v(1, 1, 1))); }
   tubo(P, r, c, a, cerr) { return this.pon(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P, cerr, 'catmullrom', .5), Math.max(4, Math.round(P.length * 5 * this.q)), r, Math.max(4, Math.round(8 * this.q))), c, a); }
@@ -40,7 +40,9 @@ class Taller {
     for (const [i, s] of [[0, 1], [m - 1, -1]]) { const c0 = P.length / 3; P.push(R[i][0], R[i][1], dz); for (let k = 0; k < n; k++) { const a0 = i * n + k, a1 = i * n + (k + 1) % n; s > 0 ? I.push(c0, a0, a1) : I.push(c0, a1, a0); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); /* que mire hacia fuera */ const N = g.attributes.normal, q = Math.round(m / 2) * n; if (N.getZ(q) * 1 < 0) { for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } g.setIndex(I); g.computeVertexNormals(); } return this.pon(g, c, a);
   }
-  rueda(x, r, ge, radios) {
+  /* la rueda: todo lo que se ponga aquí rueda alrededor de su eje, (x, r) */
+  rueda(x, r, ge, radios) { this.gira = [x, r]; this.llanta(x, r, ge, radios); this.gira = null; return this; }
+  llanta(x, r, ge, radios) {
     const q = this.q; this.pon(new THREE.TorusGeometry(r - ge, ge, Math.max(6, Math.round(12 * q)), Math.max(14, Math.round(40 * q))), '#101113', GOM, new THREE.Matrix4().makeTranslation(x, r, 0)); this.pon(new THREE.TorusGeometry(r - ge * 1.75, ge * .42, 6, Math.max(14, Math.round(36 * q))), radios ? '#b9bdc0' : '#1b1c1f', radios ? CRO : NEGM, new THREE.Matrix4().compose(v(x, r), new THREE.Quaternion(), v(1, 1, 1.7)));
     this.barra(v(x, r, -.055), v(x, r, .055), .045, '#8b8f93', ALU); const R = r - ge * 1.8; if (q < .7 && radios) return this;
     if (radios) for (let i = 0; i < 28; i++) { const t = i / 28 * 6.283, s = i % 2 ? 1 : -1, d = t + (i % 4 < 2 ? .32 : -.32); this.barra(v(x + Math.cos(d) * .04, r + Math.sin(d) * .04, .035 * s), v(x + Math.cos(t) * R, r + Math.sin(t) * R), .0028, '#c4c8ca', CRO, .0028, 4); }
@@ -115,22 +117,22 @@ export function casco() { const T = new Taller(1); T.bola(v(0, 0), v(.142, .145,
 let grupo = null, R = null; const TOPE = 90, cT = new THREE.Color(), m4 = new THREE.Matrix4(), mg = new THREE.Matrix4(), mt = new THREE.Matrix4(), dir = new THREE.Vector3();
 export function materialMoto() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.1 });
-  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMat;\nvarying vec2 vAca;').replace('#include <color_vertex>', 'vColor = color;\n#ifdef USE_INSTANCING_COLOR\n\tvColor *= mix( vec3( 1. ), instanceColor, aMat.x );\n#endif\n\tvAca = aMat.yz;');
+  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMat;\nattribute vec2 aRueda;\nattribute float aRod;\nvarying vec2 vAca;\nvec2 rodar( vec2 p ) { float c = cos( aRod ), s = sin( aRod ); return vec2( p.x * c + p.y * s, p.y * c - p.x * s ); }').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tif ( aRueda.y > 0. ) objectNormal.xy = rodar( objectNormal.xy );').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tif ( aRueda.y > 0. ) transformed.xy = rodar( transformed.xy - aRueda ) + aRueda;').replace('#include <color_vertex>', 'vColor = color;\n#ifdef USE_INSTANCING_COLOR\n\tvColor *= mix( vec3( 1. ), instanceColor, aMat.x );\n#endif\n\tvAca = aMat.yz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAca;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vAca.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vAca.y;'); }; return m;
 }
-export const instancia = (geo, mat, n, nombre) => { const i = new THREE.InstancedMesh(geo, mat, n); i.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); i.instanceMatrix.setUsage(THREE.DynamicDrawUsage); i.count = 0; i.visible = false; i.frustumCulled = false; i.castShadow = true; i.receiveShadow = true; i.matrixAutoUpdate = false; i.userData.sinChoque = true; i.name = nombre; grupo.add(i); return i; };
+export const instancia = (geo, mat, n, nombre) => { const i = new THREE.InstancedMesh(geo, mat, n); if (geo.attributes.aRueda) geo.setAttribute('aRod', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); i.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); i.instanceMatrix.setUsage(THREE.DynamicDrawUsage); i.count = 0; i.visible = false; i.frustumCulled = false; i.castShadow = true; i.receiveShadow = true; i.matrixAutoUpdate = false; i.userData.sinChoque = true; i.name = nombre; grupo.add(i); return i; };
 function prepara() {
   grupo = new THREE.Group(); grupo.name = 'motos'; grupo.userData.sinChoque = true; const mat = materialMoto(); R = { mat, niv: [1, .42].map((q, n) => MOTOS.map(m => ({ c: instancia(cuerpoMoto(m, q), mat, n ? TOPE : 24, 'moto-' + m.id), d: instancia(direccion(m, q), mat, n ? TOPE : 24, 'moto-dir-' + m.id), eje: EJE(m) }))), bulto: instancia(bulto(), mat, TOPE, 'motorista'), casco: instancia(casco(), mat, 40, 'casco'), jin: null }; G.scene.add(grupo);
 }
 /* jinete.js avisa cuando tiene la figura de verdad: mallas ya en postura, en el marco de la moto, y dónde queda la cabeza */
 export function ponJinete(mallas, cabeza) { if (!grupo) prepara(); R.jin = { L: mallas.map(([g, m, ropa]) => ({ im: instancia(g, m, 24, 'motorista-3d'), ropa })), cabeza }; }
-const mete = (im, m, c) => { if (im.count >= im.instanceMatrix.count) return false; im.setMatrixAt(im.count, m); if (Array.isArray(c)) cT.setRGB(...c); else cT.setHex(c); im.setColorAt(im.count++, cT); return true; };
+const mete = (im, m, c, rod) => { if (im.count >= im.instanceMatrix.count) return false; im.setMatrixAt(im.count, m); if (Array.isArray(c)) cT.setRGB(...c); else cT.setHex(c); { const a = im.geometry.attributes.aRod; if (a) a.array[im.count] = rod || 0; } im.setColorAt(im.count++, cT); return true; };
 export function updateMotos(cam, L, mio) {
   if (!grupo) { if (!L.length && !mio) return; prepara(); } const T = grupo.children; for (const i of T) i.count = 0; const px = cam.position.x, py = cam.position.y, pz = cam.position.z; cam.getWorldDirection(dir);
-  const una = c => { const E = c.m.elements, dx = E[12] - px, dy = E[13] - py, dz = E[14] - pz, d = Math.hypot(dx, dy, dz); if (d > 420 || (d > 30 && dx * dir.x + dy * dir.y + dz * dir.z < d * .2 - 10)) return; const n = d < 32 ? 0 : 1; let q = R.niv[n][c.k]; if (!mete(q.c, c.m, c.col)) { q = R.niv[1][c.k]; if (!mete(q.c, c.m, c.col)) return; }
-    const [p, e] = q.eje; mg.makeTranslation(p.x, p.y, p.z).multiply(mt.makeRotationAxis(e, -(c.giro || 0))).multiply(mt.makeTranslation(-p.x, -p.y, -p.z)); mete(q.d, m4.multiplyMatrices(c.m, mg), c.col);
+  const una = c => { const E = c.m.elements, dx = E[12] - px, dy = E[13] - py, dz = E[14] - pz, d = Math.hypot(dx, dy, dz); if (d > 420 || (d > 30 && dx * dir.x + dy * dir.y + dz * dir.z < d * .2 - 10)) return; const n = d < 32 ? 0 : 1; let q = R.niv[n][c.k]; if (!mete(q.c, c.m, c.col, c.rod)) { q = R.niv[1][c.k]; if (!mete(q.c, c.m, c.col, c.rod)) return; }
+    const [p, e] = q.eje; mg.makeTranslation(p.x, p.y, p.z).multiply(mt.makeRotationAxis(e, -(c.giro || 0))).multiply(mt.makeTranslation(-p.x, -p.y, -p.z)); mete(q.d, m4.multiplyMatrices(c.m, mg), c.col, c.rod);
     if (!c.e && c !== mio) return; if (c === mio) { if (!c.capo && R.jin) mete(R.casco, m4.multiplyMatrices(c.m, R.jin.cabeza), c.casco || 0x101114); return; }
     if (R.jin && d < 42 && mete(R.casco, m4.multiplyMatrices(c.m, R.jin.cabeza), c.casco)) { for (const { im, ropa } of R.jin.L) mete(im, c.m, ropa ? c.ropa : 0xffffff); } else mete(R.bulto, c.m, c.casco); };
   for (const c of L) if (c.moto) una(c); if (mio && mio.moto) una(mio);
-  for (const i of T) { i.visible = i.count > 0; if (i.visible) for (const a of [i.instanceMatrix, i.instanceColor]) { a.clearUpdateRanges(); a.addUpdateRange(0, i.count * a.itemSize); a.needsUpdate = true; } }
+  for (const i of T) { i.visible = i.count > 0; if (i.visible) for (const a of [i.instanceMatrix, i.instanceColor, i.geometry.attributes.aRod]) { if (!a) continue; a.clearUpdateRanges(); a.addUpdateRange(0, i.count * a.itemSize); a.needsUpdate = true; } }
 }
