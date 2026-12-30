@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { clamp, lerp } from '../util.js';
 import { W, M as META, gz } from '../world.js';
 import { G } from './scene.js';
+import { caraSem } from './semaforos.js';
 import { TRK } from './trackgfx.js';
 import { mergeStatic } from './merge.js';
 import { tex } from './landmarks.js';
@@ -352,7 +353,7 @@ export function buildPradera() {
     if (s > 130 && np % 2) { const e = [p[0] - nr[0] * 1.5, p[1] - nr[1] * 1.5]; beam(O.parts, [p[0], p[1], z + 7.6], [e[0], e[1], z + 8], .06, .06, M.galv, false); cabezal(e, z + 7.9, [d[2], d[3]]); LUCES.push([e[0] - nr[0] * .8, e[1] - nr[1] * .8, Pz(s) + ZC, 7]); }
     const H = [[-.75, 8.98, .012], [0, 9.05, .012], [.75, 8.98, .012], [-.14, 6.9, .03], [-.14, 6.4, .035], [-.14, 5.95, .022]], cab = H.map(([v, h, gr]) => [p[0] + nr[0] * v, p[1] + nr[1] * v, z + h, gr]); if (ant) cab.forEach((q, i) => cinta(ant[i], q, .35 + i * .08, q[3])); ant = cab; } }
   const caraS = (c, nr, z0) => { const dx = -nr[1], dy = nr[0], w = .16; Bw.quad([c[0] - dx * w, c[1] - dy * w, z0], [c[0] + dx * w, c[1] + dy * w, z0], [c[0] + dx * w, c[1] + dy * w, z0 + .98], [c[0] - dx * w, c[1] - dy * w, z0 + .98], K.uv('semaforo'), BL3); };
-  const cabeza = (p, z, dir, mira) => { box(O.parts, p, z, .26, .36, 1.02, dir, M.negro); const f = [dir[0] * mira, dir[1] * mira]; caraS([p[0] + f[0] * .14, p[1] + f[1] * .14], f, z + .02); };
+  const cabeza = (p, z, dir, mira) => { box(O.parts, p, z, .26, .36, 1.02, dir, M.negro); const f = [dir[0] * mira, dir[1] * mira]; caraS([p[0] + f[0] * .14, p[1] + f[1] * .14], f, z + .02); caraSem(p[0] + f[0] * .15, p[1] + f[1] * .15, [z + .82, z + .51, z + .2], f[0], f[1], .112); };
   /* ménsula amarilla con el pie a franjas negras: mira −1 hacia quien sube (costado sur), +1 hacia quien baja */
   const semaforo = (s, g, oB, mira) => { const oP = g * (eK(s, g) + .5), p = pt(s, oP), dir = dirDe(s), z = Pz(s) + ZA, h = 5.7, e = pt(s, oB); cyl(O.parts, p, z, .12, .1, h + .2, M.amar, 8); for (const u of [.15, .75, 1.35, 1.95]) cyl(O.parts, p, z + u, .13, .13, .3, M.negro, 8, false); beam(O.parts, [p[0], p[1], z + h], [e[0], e[1], z + h + .15], .12, .12, M.amar); cabeza(e, z + h - 1.05, dir, mira); cabeza(pt(s, oP - g * .34), z + 2.5, dir, mira); };
   semaforo(12.6, -1, -2.4, -1); semaforo(12.8, 1, 5.6, 1); semaforo(259, -1, -3.2, -1); semaforo(272.4, 1, 3.8, 1); semaforo(272.6, -1, -3.6, -1); semaforo(563.4, -1, -3, -1); semaforo(577.6, 1, 2.6, 1); semaforo(577.6, -1, -3, -1);
