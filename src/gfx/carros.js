@@ -268,6 +268,9 @@ CARROS.todos = () => [...celdas.values()].flat();
 /* carros quietos a menos de r metros, para los choques: z es el piso bajo las ruedas y (fx, fy) hacia dónde mira. También queda en W.carrosCerca */
 export const carrosCerca = (x, y, r) => { const L = []; for (const c of cerca(x, y, r)) if (Math.hypot(c.x - x, c.y - y) < r) L.push({ x: c.x, y: c.y, z: c.z, fx: c.dx, fy: c.dy, largo: c.L, ancho: c.W, alto: MODELOS[c.k].H }); return L; };
 W.carrosCerca = carrosCerca;
+/* medidas de un modelo, y el carro quieto más cercano a un punto (la ficha que entiende quitar()), para poder robarlo */
+export const modelo = k => MODELOS[k];
+export function carroEn(x, y, r) { let b = null, bd = r; for (const c of cerca(x, y, r + 3)) { const dx = x - c.x, dy = y - c.y, d = Math.hypot(Math.max(0, Math.abs(dx * c.dx + dy * c.dy) - c.L / 2), Math.max(0, Math.abs(-dx * c.dy + dy * c.dx) - c.W / 2)); if (d < bd) { bd = d; b = c; } } return b; }
 /* los que se mueven: f(pon) se llama en cada cuadro y apunta con pon(matriz, modelo, color, taxi) los que haya que dibujar */
 export const vivo = f => { vivos.push(f); };
 

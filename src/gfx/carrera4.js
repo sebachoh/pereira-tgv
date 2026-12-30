@@ -12,6 +12,7 @@ import { W, CELL, gzRaw } from '../world.js';
 import { Buf } from './victoria.js';
 import { calle, K, CAL, gt, rgb, enF, marco, hex3, casa, relieve, caja, barra, tubo } from './calle.js';
 import { rnd, ringOf, edgeNear } from './pintadas.js';
+import { caraSem } from './semaforos.js';
 import { C4D as D } from './carrera4data.js';
 import { CASAS4, ESP4, S4, N4 } from './carrera4casas.js';
 
@@ -149,7 +150,7 @@ function piezas(o) { return T => {
   for (const [sd, a, b] of o.rampas || []) { const n = Math.max(3, Math.round((b - a) / .9)); for (let k = 0; k < n; k++) { const s = lerp(a, b, k / n); tira(s, s + (b - a) / n * .55, sd * (HW + .2), sd * (HW + 2.2), ZA + .025, ama); } }
   /* semáforos: poste a rayas al costado sur, antes de la esquina, con el brazo gris sobre la calzada */
   for (const s of o.semaforos || []) { const F = marcoEje(s, HW + .55), z = gt(F.a[0], F.a[1]) + ZA, g = rgb('#9a9d9c'); for (let k = 0; k < 6; k++) tubo(BL, F.a[0], F.a[1], z + k * .35 - (k ? 0 : .2), z + (k + 1) * .35, .085, .085, k % 2 ? [.78, .78, .75] : [.015, .015, .018], 8); tubo(BL, F.a[0], F.a[1], z + 2.1, z + 5.2, .08, .06, g, 8); const a = [F.a[0], F.a[1], z + 5.1], b = enF(F, 0, -HW - .6, z + 5.7); barra(BL, a, b, .05, g);
-    for (const [ob, zb] of [[-HW - .5, 5.05], [-.02, 2.5]]) { const p = enF(F, 0, ob, 0), G = { a: [p[0], p[1]], tx: F.tx, ty: F.ty, nx: F.nx, ny: F.ny }; caja(BL, G, -.15, .13, -.17, .17, z + zb - .5, z + zb + .5, [.02, .02, .025]); for (const [dz, c] of [[.2, [.85, .12, .1]], [-.1, [.85, .65, .1]], [-.4, [.15, .7, .3]]]) caja(BL, G, -.18, -.15, -.09, .09, z + zb + dz, z + zb + dz + .19, c); } }
+    for (const [ob, zb] of [[-HW - .5, 5.05], [-.02, 2.5]]) { const p = enF(F, 0, ob, 0), G = { a: [p[0], p[1]], tx: F.tx, ty: F.ty, nx: F.nx, ny: F.ny }; caja(BL, G, -.15, .13, -.17, .17, z + zb - .5, z + zb + .5, [.02, .02, .025]); const f = enF(G, -.155, 0, 0); caraSem(f[0], f[1], [z + zb + .3, z + zb, z + zb - .3], -G.tx, -G.ty); } }
   if (o.mas) o.mas(T, tira, cajaEn);
   const me = BT.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }), false, 3); if (me) { me.name = 'pintura'; grp.add(me); C.tri += BT.i.length / 3; } }; }
 const cajaEn = (T, s, o, l, a, h, col) => { const F = T.marcoEje(s - l / 2, o), z = gt(F.a[0], F.a[1]) + T.ZA; caja(T.BL, F, 0, l, -a / 2, a / 2, z - .3, z + h, col); return z; };
