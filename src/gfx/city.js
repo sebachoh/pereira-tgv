@@ -2,7 +2,7 @@
    y los 69 000 edificios en volumen sencillo (los cercanos se sustituyen por los detallados, ver near.js). */
 import * as THREE from 'three';
 import { clamp, lerp, hash2 } from '../util.js';
-import { W, gz, gzRaw, gzDraw, M, CHUNK, CELL, juncNear, nearRoad, sinkAt, inRoad, enTrinchera, rebajeVia } from '../world.js';
+import { W, gz, gzRaw, gzRapido, M, CHUNK, CELL, juncNear, nearRoad, sinkAt, inRoad, enTrinchera, rebajeVia } from '../world.js';
 import { T, nearest, near as railNear, RAIL, atGrade, CLR, dFoso } from '../track.js';
 import { G } from './scene.js';
 import { lin, wallStyle, roofStyle } from './style.js';
@@ -68,7 +68,7 @@ function buildRoads(group) {
   const UC = k => [(COL[k][0] + 5) / RW, (COL[k][0] + COL[k][1] - 5) / RW], PLAIN = UC('res'), PLAINA = [(COL.main[0] + COL.main[1] * .1) / RW, (COL.main[0] + COL.main[1] * .42) / RW], WALK = UC('walk'), keyOf = (x, y) => clamp((y / BIG) | 0, 0, 999) * bcx + clamp((x / BIG) | 0, 0, bcx - 1);
   const urbanAt = (x, y) => { const lc = W.LC[clamp((y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((x / CELL) | 0, 0, W.lx - 1)]; return lc === 2 || lc === 3; };
   let acc = 0, zA = 0, zB = 0, tot = 0; const SUSP = [];
-  prepCruces(urbanAt); const DQN = new Map(), VUELTA = [];   /* DQN: lo que sube la calzada en cada nudo: lo mismo para todas las calles que llegan a él */
+  prepCruces(urbanAt); const GD = gzRapido(), DQN = new Map(), VUELTA = [];   /* DQN: lo que sube la calzada en cada nudo: lo mismo para todas las calles que llegan a él */
   W.roads.forEach((r, id) => {
     const P = r.P, np = P.length / 2, LF = P.lift; if (P.covered || P.park || P.rio) return;   /* P.rio: un río con cauce, que pone gfx/rios.js */   /* tramo cubierto de un paso deprimido: va bajo tierra */
     if ((r.fl & 2) && onViaduct(P, r.cls >= 5)) return;   /* las calzadas del viaducto César Gaviria las pone su propio modelo */
@@ -115,7 +115,8 @@ function buildRoads(group) {
       for (let q = 0; q < n - 1; q++) { const L = Math.min(pts[q * 6 + 5], pts[q * 6 + 11]); if (L > 1.3) continue; const o0 = q * 6, o1 = o0 + 6; let p = 0;
         /* la cinta son dos triángulos, con la diagonal de la izquierda de este punto a la derecha del siguiente: se mide contra ellos, y más fino donde asoma algo */
         const mira = pa => { for (let a = 0; a <= 1; a += pa) { const x = lerp(pts[o0], pts[o1], a), y = lerp(pts[o0 + 1], pts[o1 + 1], a), lx = -lerp(pts[o0 + 3], pts[o1 + 3], a) * hw, ly = lerp(pts[o0 + 2], pts[o1 + 2], a) * hw;
-          for (let b = -1; b <= 1; b += pa * 2) { const u = (1 - b) / 2, zc = u >= a ? el[q] + u * (er[q] - el[q]) + a * (er[q + 1] - er[q]) : el[q] + a * (el[q + 1] - el[q]) + u * (er[q + 1] - el[q + 1]), d = gzDraw(x + lx * b, y + ly * b) - zc; if (d > p) p = d; } } };
+          for (let b = -1; b <= 1; b += pa * 2) { const u = (1 - b) / 2, zc = u >= a ? el[q] + u * (er[q] - el[q]) + a * (er[q + 1] - er[q]) : el[q] + a * (el[q + 1] - el[q]) + u * (er[q + 1] - el[q + 1]), d = GD.z(x + lx * b, y + ly * b) - zc; if (d > p) p = d; } } };
+        { const m = hw + 1, X0 = pts[o0], X1 = pts[o1], Y0 = pts[o0 + 1], Y1 = pts[o1 + 1]; GD.zona(Math.min(X0, X1) - m, Math.min(Y0, Y1) - m, Math.max(X0, X1) + m, Math.max(Y0, Y1) + m); }
         mira(.25); if (p > .03) mira(.0625);
         pk[q] = clamp(p - Math.max(0, L), 0, 1.8); }
       for (let q = 0; q < n; q++) dq[q] = Math.max(q > 0 ? pk[q - 1] : 0, q < n - 1 ? pk[q] : 0);

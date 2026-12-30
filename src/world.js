@@ -67,6 +67,14 @@ export function gzDraw(x, y) {
   const i = Math.floor(x / 6), j = Math.floor(y / 6), u = x / 6 - i, v = y / 6 - j, a = gzBare(i * 6, j * 6), d = gzBare(i * 6 + 6, j * 6 + 6);
   if (u >= v) { const b = gzBare(i * 6 + 6, j * 6); return a + (b - a) * u + (d - b) * v; } const e = gzBare(i * 6, j * 6 + 6); return a + (d - e) * u + (e - a) * v;
 }
+/* lo mismo que gzDraw, para quien pregunta millones de veces seguidas (city.js): guarda los nudos de la malla de 6 m y, fuera de ella, se salta las explanadas que no tocan
+   el recuadro de trabajo. const g = gzRapido(); g.zona(x0, y0, x1, y1); g.z(x, y) */
+export function gzRapido() {
+  const N = new Map(), nudo = (i, j) => { const k = j * 65536 + i; let z = N.get(k); if (z === undefined) N.set(k, z = gzBare(i * 6, j * 6)); return z; }; let libre = false;
+  return { zona(x0, y0, x1, y1) { libre = !(W.pads || []).some(p => x1 > p.x0 && x0 < p.x1 && y1 > p.y0 && y0 < p.y1); },
+    z(x, y) { const c = W.cor; if (!c || x < 0 || y < 0 || !c[clamp((y / CHUNK) | 0, 0, W.gy - 1) * W.gx + clamp((x / CHUNK) | 0, 0, W.gx - 1)]) return libre ? gzVia(x, y) : gzBare(x, y);
+      const i = Math.floor(x / 6), j = Math.floor(y / 6), u = x / 6 - i, v = y / 6 - j, a = nudo(i, j), d = nudo(i + 1, j + 1); if (u >= v) { const b = nudo(i + 1, j); return a + (b - a) * u + (d - b) * v; } const e = nudo(i, j + 1); return a + (d - e) * u + (e - a) * v; } };
+}
 /* ¿cae (x, y) en una trinchera de la vía? (el terreno explanado queda más de 3 m por debajo del natural: ahí no caben calles, casas ni farolas;
    un paso a nivel nunca baja tanto) */
 /* una explanada que rebaja el terreno para sus propias calles (calles: true; el intercambiador de la calle 17, glorieta.js) no cuenta */
