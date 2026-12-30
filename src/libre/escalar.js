@@ -53,12 +53,12 @@ export function pasoEscala(YO, dt, m, salta) {
 }
 
 /* ───────── la postura ───────── */
-const HU = {}, v = Array.from({ length: 9 }, () => new THREE.Vector3()), q = Array.from({ length: 5 }, () => new THREE.Quaternion());
-function huesos() { if (HU.listo) return HU.ok; HU.listo = true; PER.modelo.traverse(o => { if (o.isBone) HU[o.name.replace(/^Bip01[ _]?/, '').replace(/[ _]/g, '')] = o; }); return HU.ok = !!(HU.LUpperArm && HU.LForearm && HU.LHand && HU.LThigh && HU.LCalf && HU.LFoot && HU.Spine1); }
+export const HU = {}; const v = Array.from({ length: 9 }, () => new THREE.Vector3()), q = Array.from({ length: 5 }, () => new THREE.Quaternion());
+export function huesos() { if (HU.listo) return HU.ok; HU.listo = true; PER.modelo.traverse(o => { if (o.isBone) HU[o.name.replace(/^Bip01[ _]?/, '').replace(/[ _]/g, '')] = o; }); return HU.ok = !!(HU.LUpperArm && HU.LForearm && HU.LHand && HU.LThigh && HU.LCalf && HU.LFoot && HU.Spine1); }
 /* gira el hueso A para que el punto P, que cuelga de él, mire hacia D; w, cuánto */
 function apunta(A, P, D, w) { A.getWorldPosition(v[0]); v[1].copy(P).sub(v[0]).normalize(); v[2].copy(D).sub(v[0]).normalize(); q[0].setFromUnitVectors(v[1], v[2]); A.getWorldQuaternion(q[1]); A.parent.getWorldQuaternion(q[2]).invert(); q[3].copy(q[2]).multiply(q[0]).multiply(q[1]); A.quaternion.slerp(q[3], w); A.updateWorldMatrix(false, true); }
 /* dobla la extremidad A–B–C para que C llegue a T con la articulación hacia `polo` */
-function dobla(A, B, C, T, polo, w) {
+export function dobla(A, B, C, T, polo, w) {
   if (w < .01) return; const a = A.getWorldPosition(v[3]), b = B.getWorldPosition(v[4]), c = C.getWorldPosition(v[5]), l1 = a.distanceTo(b), l2 = b.distanceTo(c), n = v[6].copy(T).sub(a), d = clamp(n.length(), Math.abs(l1 - l2) + .02, l1 + l2 - .004); n.normalize();
   const p = v[7].copy(polo).addScaledVector(n, -polo.dot(n)).normalize(), co = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), codo = v[8].copy(a).addScaledVector(n, l1 * co).addScaledVector(p, l1 * Math.sqrt(1 - co * co)); apunta(A, b, codo, w); apunta(B, C.getWorldPosition(v[5]), T, w);
 }

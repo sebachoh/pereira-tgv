@@ -138,6 +138,21 @@ export function rayo(ox, oy, oz, dx, dy, dz, len) {
     const f = 1 / a, sx = ox - ax, sy = oy - ay, sz = oz - az, u = f * (sx * hx + sy * hy + sz * hz); if (u < 0 || u > 1) continue; const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, w = f * (dx * qx + dy * qy + dz * qz); if (w < 0 || u + w > 1) continue; const t = f * (e2x * qx + e2y * qy + e2z * qz); if (t > .02 && t < best) best = t; }
   return best;
 }
+/* lo mismo que rayo(), en cualquier sitio con la baldosa preparada y con la normal de lo que toca: para lo que se lanza (golpe.js). El tramo es corto. Devuelve { t, n } o null */
+export function rayoEn(x, y, z, dx, dy, dz, len) {
+  let best = len, n = null; const X = x + dx * len, Y = y + dy * len;
+  for (let j = Math.floor(Math.min(y, Y) / BN); j <= Math.floor(Math.max(y, Y) / BN); j++) for (let i = Math.floor(Math.min(x, X) / BN); i <= Math.floor(Math.max(x, X) / BN); i++) {
+    const a = Math.floor(i / NB), b = Math.floor(j / NB), R = COL.reg.get(a * 4096 + b); if (!R || !R.listo) continue; const T = R.T, c = (j - b * NB) * NB + i - a * NB;
+    for (let q = R.S[c]; q < R.S[c + 1]; q++) { const o = R.X[q] * 9, ax = T[o], ay = T[o + 1], az = T[o + 2], e1x = T[o + 3] - ax, e1y = T[o + 4] - ay, e1z = T[o + 5] - az, e2x = T[o + 6] - ax, e2y = T[o + 7] - ay, e2z = T[o + 8] - az, hx = dy * e2z - dz * e2y, hy = dz * e2x - dx * e2z, hz = dx * e2y - dy * e2x, d = e1x * hx + e1y * hy + e1z * hz; if (Math.abs(d) < 1e-9) continue;
+      const f = 1 / d, sx = x - ax, sy = y - ay, sz = z - az, u = f * (sx * hx + sy * hy + sz * hz); if (u < 0 || u > 1) continue; const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, w = f * (dx * qx + dy * qy + dz * qz); if (w < 0 || u + w > 1) continue; const t = f * (e2x * qx + e2y * qy + e2z * qz); if (t < 0 || t >= best) continue;
+      const nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x, l = (nx * dx + ny * dy + nz * dz > 0 ? -1 : 1) / Math.hypot(nx, ny, nz); best = t; n = [nx * l, ny * l, nz * l]; } }
+  /* el relieve, salvo donde lo abre una calle deprimida o si ya se va por debajo */
+  const g = gzDraw(X, Y); if (z + dz * len < g && z > gzDraw(x, y) - .5) { const R = COL.reg.get(Math.floor(X / RG) * 4096 + Math.floor(Y / RG)); let hueco = false; if (R && R.listo) for (let q = 0; q < R.H.length && !hueco; q += 6) hueco = enTri(X, Y, R.H[q], R.H[q + 1], R.H[q + 2], R.H[q + 3], R.H[q + 4], R.H[q + 5]);
+    if (!hueco) { const g0 = gzDraw(x, y), a = Math.max(0, z - g0), b = g - (z + dz * len), t = len * a / (a + b || 1); if (t < best) { best = t; const e = .5, gx = (gzDraw(X + e, Y) - gzDraw(X - e, Y)) / (2 * e), gy = (gzDraw(X, Y + e) - gzDraw(X, Y - e)) / (2 * e), l = Math.hypot(gx, gy, 1); n = [-gx / l, -gy / l, 1 / l]; } } }
+  return n ? { t: best, n } : null;
+}
+/* los troncos a menos de r metros, como cilindros */
+export function troncosCerca(x, y, r) { const L = []; for (const B of ARB.B.values()) for (const t of B.T) if (Math.abs(t.x - x) < r && Math.abs(t.y - y) < r && t.gr.S.tipo !== 'm') { const e = t.m, al = Math.hypot(e[4], e[5], e[6]); L.push({ x: t.x, y: t.y, z: e[13] - .5, r: t.gr.S.tipo === 'g' ? .4 : clamp(al * .28, .12, .55) * .8, alto: 4 }); } return L; }
 /* saca a p de una caja orientada (un coche del tren, una cabina): centro, adelante unitario en planta, medio largo, medio ancho */
 export function empujaCaja(p, r, cx, cy, fx, fy, ml, ma) { const dx = p.x - cx, dy = p.y - cy, a = dx * fx + dy * fy, b = -dx * fy + dy * fx, ea = ml + r - Math.abs(a), eb = ma + r - Math.abs(b); if (ea <= 0 || eb <= 0) return false; if (ea < eb) { const s = a < 0 ? -1 : 1; p.x += fx * ea * s; p.y += fy * ea * s; } else { const s = b < 0 ? -1 : 1; p.x += -fy * eb * s; p.y += fx * eb * s; } return true; }
 /* lo mismo contra una caja orientada en planta: centro, adelante unitario, medios largo, ancho y alto */
