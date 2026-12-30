@@ -16,6 +16,7 @@ import { Snd } from '../ui/sound.js';
 import { COL, preparaCol, recoge, piso, empuja, empujaCaja, techo, rayo, rayoCaja } from './colision.js';
 import { TRA, autosCerca } from './trafico.js';
 import { preparaCarro, buscaCarro, pasoCarro, miraCarro, teclaCarro, movimientoSueltos, cierraCarro } from './conducir.js';
+import { accionHiper } from '../gfx/carrefour.js';
 import { ofreceHelado, sueltaPostura, llevaHelado, manoEnPrimeraPersona } from './helado.js';
 import { PER, cargaPersona, animaPersona, ponPersona } from './persona.js';
 import { preparaBus, pasoBus, accionBus, chocaBus, dejaBus, paradas } from './megabus.js';
@@ -136,7 +137,7 @@ function buscaSitio() {
   }
   const st = estTren(); if (st) for (let k = 0; k < cars.length; k++) { if (cars[k].power) continue; const q = puerta(k, 2.1); if (Math.abs(q.x - YO.x) < 2.4 && Math.abs(q.y - YO.y) < 2.4 && Math.hypot(q.x - YO.x, q.y - YO.y) < 2.2 && Math.abs(q.z - YO.z) < 1.3) return accion('Subir al TGV', 'Hacia ' + destino(), () => pasa(() => { YO.modo = 'tren'; PER.group.visible = false; parada = S.atStation; YO.sale = parada; S.wait = 6; D.rig.az = 0; D.rig.el = 0; D.rig.zoom = 1; D.vista('seat'); })); }
   for (const q of T.ST) { if (Math.abs(q.s - S.s) < 400 || Math.abs(T.X[q.i] - YO.x) > 130 || Math.abs(T.Y[q.i] - YO.y) > 130) continue; const o = enAnden(q); if (o) return accion('Llamar al TGV', 'Andén de ' + short(q.n), () => pasa(() => { place(q, q === T.ST[T.ST.length - 1] ? -1 : 1); S.auto = true; S.wait = 12; })); }
-  accionBus() || accionMision();
+  accionBus() || accionMision() || accionHiper(YO.x, YO.y, accion);
 }
 function enAnden(q) { at(q.s, P); const a = (YO.x - P.x) * Math.sin(P.yaw) + (YO.y - P.y) * Math.cos(P.yaw); if (Math.abs(a) > 112) return false; at(q.s + a, P); const o = (YO.x - P.x) * Math.cos(P.yaw) - (YO.y - P.y) * Math.sin(P.yaw); return o > 1.6 && o < 8.4 && Math.abs(YO.z - (P.z + PH)) < 1; }
 
