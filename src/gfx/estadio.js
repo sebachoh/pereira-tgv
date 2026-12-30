@@ -49,6 +49,7 @@ const VELO = D.constr['32935'] || [];
 
 /* cota del recuadro: la de la malla que se dibuja (cuadros de 10 m con la diagonal de suroeste a noreste) */
 export function sueloEst(x, y) {
+  if (MAT.fino) { const z = MAT.fino(x, y); if (z !== undefined) return z; }   /* la avenida al estadio trae su propia malla (avestadio.js) */
   const H = EST.H, fx = clamp((x - X0) / PS, 0, NX - 1.0001), fy = clamp((y - Y0) / PS, 0, NY - 1.0001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * NX + i, a = H[k], d = H[k + NX + 1];
   return u >= v ? a + (H[k + 1] - a) * u + (d - H[k + 1]) * v : a + (d - H[k + NX]) * u + (H[k + NX] - a) * v;
 }
@@ -143,7 +144,7 @@ function mallaSuelo(root) {
 function bosque(root) {
   const H = EST.H, U = EST.U, T = [], h = (i, j) => H[clamp(j, 0, NY - 1) * NX + clamp(i, 0, NX - 1)];
   for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = j * NX + i, u = U[k]; if (u > 1) continue; const sl = Math.hypot(h(i + 1, j) - h(i - 1, j), h(i, j + 1) - h(i, j - 1)) / (2 * PS), r = hash2(i * 1.31 + 9, j * 2.17);
-    if (!(u === 1 ? r < .78 : sl > .5 ? r < .6 : sl > .36 ? r < .25 : r < .012)) continue; const x = X0 + (i + hash2(i * 3.1, j + 7) - .5) * PS, y = Y0 + (j + hash2(i, j * 4.7 + 3) - .5) * PS; if (dentro(x, y, D.recinto)) continue; T.push([x, y, 3.6 + hash2(i * .7, j * .3) * 3.4, hash2(i * 5.3, j * 1.9)]); }
+    if (!(u === 1 ? r < .78 : sl > .5 ? r < .6 : sl > .36 ? r < .25 : r < .012)) continue; const x = X0 + (i + hash2(i * 3.1, j + 7) - .5) * PS, y = Y0 + (j + hash2(i, j * 4.7 + 3) - .5) * PS; if (dentro(x, y, D.recinto) || (EST.sinMonte && EST.sinMonte(x, y))) continue; T.push([x, y, 3.6 + hash2(i * .7, j * .3) * 3.4, hash2(i * 5.3, j * 1.9)]); }
   copas(root, T, sueloEst); EST.monte = T.length; EST.tri += T.length * 20;
 }
 
@@ -189,7 +190,7 @@ function villa(root) {
   for (const id in D.duras) { const rs = D.duras[id].map(sinCierre), c = centroP(rs[0]), r = Math.hypot(c[0] - C[0], c[1] - C[1]);
     if (id === '11956' || id === '12277' || id === '13566' || id === '13567' || id === '12259' || id === '12260' || id === '14194') continue;      /* pista, banquillos y canchas: van por su cuenta */
     if (rs[0].length < 3) continue; const pat = id === '12310', pl = id === '13563';
-    try { tiende(O.bs(pat ? mPat : pl ? O.S.ado : O.S.con), rs[0], rs.slice(1).filter(h => h.length > 2), pat ? .1 : r < 125 ? .09 : .07, (x, y) => [x / 4, y / 4], sueloEst); } catch (_) { /* un anillo degenerado no detiene el resto */ } }
+    try { tiende(O.bs(pat ? mPat : pl ? O.S.ado : O.S.con), rs[0], rs.slice(1).filter(h => h.length > 2), pat ? .1 : r < 125 ? .09 : .07, (x, y) => [x / 4, y / 4], sueloEst, pl ? 2.5 : 0); } catch (_) { /* un anillo degenerado no detiene el resto */ } }
 
   /* ── canchas: ocho de baloncesto y dos de voleibol en la terraza del occidente; trece de tenis en las del suroccidente ── */
   { const mats = {}, mc = t => mats[t] || (mats[t] = cancha(t));
@@ -245,7 +246,7 @@ function villa(root) {
     for (const y of [-AE / 3, AE / 3]) beam(O.parts, P(r0, y, zt + .9), P(r1, y, zb + .9), .07, .07, O.M.poste, false); }
 
   /* ── obelisco: aguja lisa de 35 m sobre su pedestal, en la plaza del norte ── */
-  { const p = D.obelisco, z = zs(p), g = new THREE.Group(), base = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.8, 1.2, 4, 1), mBase), fuste = new THREE.Mesh(new THREE.CylinderGeometry(.55, 1.9, p[2] - 3.4, 4, 1), mAguja), punta = new THREE.Mesh(new THREE.ConeGeometry(.78, 2.2, 4, 1), mAguja);
+  if (!EST.sinObelisco) { const p = D.obelisco, z = zs(p), g = new THREE.Group(), base = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.8, 1.2, 4, 1), mBase), fuste = new THREE.Mesh(new THREE.CylinderGeometry(.55, 1.9, p[2] - 3.4, 4, 1), mAguja), punta = new THREE.Mesh(new THREE.ConeGeometry(.78, 2.2, 4, 1), mAguja);
     base.position.set(p[0], z + .5, -p[1]); fuste.position.set(p[0], z + 1.1 + (p[2] - 3.4) / 2, -p[1]); punta.position.set(p[0], z + 1.1 + p[2] - 3.4 + 1.1, -p[1]);
     for (const m of [base, fuste, punta]) { m.rotation.y = PI / 4; m.castShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; g.add(m); } g.name = 'obelisco'; g.userData.lejos = 9000; g.traverse(o => { o.userData.lejos = 9000; }); O.extra.push(g); LUCES.push([p[0], p[1], z, 14]); }
 
@@ -265,7 +266,7 @@ export function buildEstadio() {
   if (!EST.listo) return;
   const root = new THREE.Group(); root.name = 'estadio-hrv';
   mallaSuelo(root);
-  tiendeVias(root, D.vias.filter(v => !EST.sinVia.has(v[4])), sueloEst, { nombre: '-estadio' });
+  tiendeVias(root, D.vias.filter(v => !EST.sinVia.has(v[4])), sueloEst, { nombre: '-estadio', corta: EST.corta });
   { const O = new Obra('casas-estadio'); EST.casas = levantaCasas(O, D.casas) + manzanas(O); const g = O.fin(); g.traverse(o => { if (o.isMesh) o.userData.lejos = 6500; }); EST.tri += O.tri; root.add(g); }
   bosque(root);
   villa(root);
