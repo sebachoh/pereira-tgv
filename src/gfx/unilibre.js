@@ -35,6 +35,7 @@ export const UNI = { ready: false, listo: false, group: null, H: null, U: null, 
 const lin = v => Math.pow(clamp(v, 0, 1), 2.2);
 const b64 = s => { const b = atob(s), a = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); return a; };
 const cotas = (s, d) => { const u = b64(s), v = new DataView(u.buffer), o = new Float32Array(u.length / 2); for (let k = 0; k < o.length; k++) o[k] = 1000 + v.getUint16(k * 2, true) / d; return o; };
+for (const id of [528225100, 528225046, 1011680344]) { const k = D.vias.findIndex(v => v[4] === id); if (k >= 0) D.vias.splice(k, 1); }      /* las entradas del campus van con las vías internas del plano */
 const AC = 3.7;      /* media calzada de la avenida */
 
 /* cota del recuadro: la de la malla que se dibuja (cuadros de 10 m con la diagonal de suroeste a noreste) */
