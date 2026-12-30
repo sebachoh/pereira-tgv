@@ -155,6 +155,11 @@ const texCalzada = () => una('calzada', () => {   /* una losa de 4 × 3,5 m: con
     c.strokeStyle = 'rgba(34,34,36,.4)'; c.lineWidth = 1; c.beginPath(); let x = 150, y = 40; c.moveTo(x, y); while (y < 200) { x += (R() - .5) * 30; y += 8 + R() * 16; c.lineTo(x, y); } c.stroke();
     c.fillStyle = 'rgba(40,40,42,.5)'; c.fillRect(0, 0, w, 1.6); c.fillRect(0, 0, 1.6, w); c.fillRect(128, 0, 1.2, w); }));
 });
+/* 4 × 3,5 m de adoquín gris en espina de pez, como el de las carreras 7.ª y 8.ª en el Centro (cfg.piso: 'adoquin') */
+const texAdoquin = () => una('adoquin', () => repetida(tex(512, 448, (c, w, h) => { h = h || 448; const R = rnd(67), a = 25.6, b = 12.8; c.fillStyle = '#5f5d58'; c.fillRect(0, 0, w, h);
+  for (let j = 0; j < h / b; j++) for (let i = 0; i < w / a; i++) { const v = 128 + R() * 34 | 0, vert = (((i * a / 51.2) | 0) + ((j * b / 51.2) | 0)) & 1; c.fillStyle = `rgb(${v},${v - 3},${v - 10})`; const x = i * a, y = j * b; if (vert) { const X = ((x / 25.6) | 0) * 25.6, Y = ((y / 25.6) | 0) * 25.6, k = ((y - Y) / 12.8) | 0; c.fillRect(X + k * 12.8 + .7, Y + .7, 11.4, 24.2); } else c.fillRect(x + .7, y + .7, a - 1.4, b - 1.4); }
+  for (let k = 0; k < 7000; k++) { c.fillStyle = k % 3 ? 'rgba(40,38,34,.1)' : 'rgba(235,230,218,.1)'; c.fillRect(R() * w, R() * h, 1 + R() * 3, 1 + R() * 1.5); }
+  for (let k = 0; k < 8; k++) { const x = R() * w, y = R() * h, r = 20 + R() * 50, g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, 'rgba(34,32,30,.2)'); g.addColorStop(1, 'rgba(34,32,30,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); } })));
 export const CAL = { cra: [0, 0, 768, 160], cl4: [0, 176, 768, 336], reja: [784, 0, 912, 256], tapa: [784, 272, 912, 400], raya: [928, 0, 1008, 256], flecha: [0, 352, 320, 512], peaton: [336, 352, 496, 512], sentido: [516, 356, 764, 444] };
 function texCalcos(cra, cl) {   /* lo pintado y lo empotrado en la calzada, con transparencia */
   const t = tex(1024, 512, c => { const R = rnd(29), letra = (s, x, y) => { c.font = '900 150px Arial, Helvetica, sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillStyle = 'rgba(238,236,226,.92)'; c.fillText(s, x, y + 6); };
@@ -277,8 +282,8 @@ export function calle(cfg) {
   /* los lotes: el muro de cada edificio que mira a la calle */
   function lotes() {
     const L = [], sA = cfg.lot0 === undefined ? S0 + 1.4 : cfg.lot0, sB = cfg.lot1 === undefined ? S1 - 5.8 : cfg.lot1;
-    for (let b = 0; b < W.nb; b++) { const cx = W.bCx[b], cy = W.bCy[b]; if (!en(cx, cy, HW + 40) || W.bHide[b]) continue;
-      const c = st(cx, cy); if (c[0] < sA || c[0] > sB || Math.abs(c[1]) > HW + 30) continue;
+    for (let b = 0; b < W.nb; b++) { const cx = W.bCx[b], cy = W.bCy[b]; if (!en(cx, cy, HW + (cfg.hondo || 30) + 10) || W.bHide[b]) continue;
+      const c = st(cx, cy); if (c[0] < sA || c[0] > sB || Math.abs(c[1]) > HW + (cfg.hondo || 30)) continue;
       const P = ringOf(b).P, n = P.length, E = []; let best = null;
       for (let k = 0; k < n; k++) { const p = P[k], q = P[(k + 1) % n], len = Math.hypot(q[0] - p[0], q[1] - p[1]); if (len < 1.5) continue; const a = st(p[0], p[1]), e = st(q[0], q[1]); if (Math.abs(a[0] - e[0]) / len < .8 || a[1] * e[1] <= 0) continue;
         const off = (Math.abs(a[1]) + Math.abs(e[1])) / 2, m = { b, k, s0: Math.min(a[0], e[0]), s1: Math.max(a[0], e[0]), off, sd: a[1] > 0 ? 1 : -1 }; E.push(m); if (!best || off < best.off) best = m; }
@@ -337,7 +342,7 @@ export function calle(cfg) {
   function build() {
     if (!C.listo || C.ready || !W.cellR) return; const grp = new THREE.Group(); grp.name = cfg.id; C.group = grp;
     const CR = C.cruces, CC = cfg.cierra ? [...CR, C.L] : CR.slice(), FIN = CC[CC.length - 1], DS = THREE.DoubleSide, off = f => ({ polygonOffset: true, polygonOffsetFactor: -f, polygonOffsetUnits: -2 * f });
-    const mPiso = una('mPiso', () => new THREE.MeshStandardMaterial(Object.assign({ map: texPiso(), vertexColors: true, roughness: .95, side: DS }, off(2)))), mCalz = una('mCalz', () => new THREE.MeshStandardMaterial(Object.assign({ map: texCalzada(), vertexColors: true, roughness: .93, side: DS }, off(1.6))));
+    const mPiso = una('mPiso', () => new THREE.MeshStandardMaterial(Object.assign({ map: texPiso(), vertexColors: true, roughness: .95, side: DS }, off(2)))), mCalz = una('mCalz', () => new THREE.MeshStandardMaterial(Object.assign({ map: texCalzada(), vertexColors: true, roughness: .93, side: DS }, off(1.6)))), mAdoq = cfg.piso === 'adoquin' ? una('mAdoq', () => new THREE.MeshStandardMaterial(Object.assign({ map: texAdoquin(), vertexColors: true, roughness: .94, side: DS }, off(1.6)))) : null;
     const mCalco = new THREE.MeshStandardMaterial(Object.assign({ map: texCalcos(cfg.rotulo, cfg.rotulo2), transparent: true, depthWrite: false, roughness: .9, side: DS }, off(5))), mLiso = una('mLiso', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: DS })), mMalla = una('mMalla', () => new THREE.MeshStandardMaterial({ map: texMalla(), alphaTest: .4, roughness: .7, metalness: .3, side: DS }));
     const BP = new Buf(), BC = new Buf(), BK = new Buf(), BL = new Buf(), BM = new Buf(), BG = new Buf(), L = C.lotes, QN = [], QS = [];
     /* 1. fachadas: cada lote cuelga la suya (o las suyas, si el mapa juntó dos casas en un solo edificio) y, si hace esquina, también el costado */
@@ -430,7 +435,7 @@ export function calle(cfg) {
     const AT = [atlas(QN, ...LZ), atlas(QS, ...LZ)]; for (const a of AT) grp.add(a.mesh);
     if (hilo.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(hilo, 3)); wg.computeBoundingSphere(); const ln = new THREE.LineSegments(wg, PROPS.mWire); ln.matrixAutoUpdate = false; grp.add(ln); }
     const add = (B, m, cast, ord, name) => { const me = B.mesh(m, cast, ord); if (me) { me.name = name; grp.add(me); C.tri += B.i.length / 3; } };
-    add(BC, mCalz, false, 1, 'calzada'); add(BP, mPiso, false, 2, 'andenes'); add(BK, mCalco, false, 3, 'calcos'); add(BL, mLiso, true, 0, 'relieve'); add(BM, mMalla, false, 0, 'malla'); if (BG.i.length) add(BG, una('mPrado', () => new THREE.MeshStandardMaterial(Object.assign({ map: texPrado(), vertexColors: true, roughness: 1, side: DS }, off(2)))), false, 2, 'prado');
+    add(BC, mAdoq || mCalz, false, 1, 'calzada'); add(BP, mPiso, false, 2, 'andenes'); add(BK, mCalco, false, 3, 'calcos'); add(BL, mLiso, true, 0, 'relieve'); add(BM, mMalla, false, 0, 'malla'); if (BG.i.length) add(BG, una('mPrado', () => new THREE.MeshStandardMaterial(Object.assign({ map: texPrado(), vertexColors: true, roughness: 1, side: DS }, off(2)))), false, 2, 'prado');
     TRK.nightMats = (TRK.nightMats || []).concat(AT.map(a => a.mat)); G.scene.add(grp); C.n = QN.length + QS.length; C.scale = AT.map(a => a.scale); C.ready = true;
   }
   return { C, prep, build, ctx };

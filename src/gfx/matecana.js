@@ -88,7 +88,7 @@ function mallaSuelo(root) {
   }
   /* faldón del borde: tapa las rendijas con el relieve lejano y con las piezas gruesas del mapa */
   { const pos = [], no = [], co = [], idx = [], ring = []; for (let i = 0; i < NX; i++) ring.push(i); for (let j = 1; j < NY; j++) ring.push(j * NX + NX - 1); for (let i = NX - 2; i >= 0; i--) ring.push((NY - 1) * NX + i); for (let j = NY - 2; j > 0; j--) ring.push(j * NX);
-    ring.forEach((k, q) => { const x = X0 + (k % NX) * PS, y = Y0 + ((k / NX) | 0) * PS; for (const dz of [0, -90]) { pos.push(x, H[k] + dz, -y); no.push(0, 1, 0); co.push(col[k * 3], col[k * 3 + 1], col[k * 3 + 2]); } const a = q * 2, b = ((q + 1) % ring.length) * 2; idx.push(a, b, b + 1, a, b + 1, a + 1, a, b + 1, b, a, a + 1, b + 1); });
+    ring.forEach((k, q) => { const x = X0 + (k % NX) * PS, y = Y0 + ((k / NX) | 0) * PS; for (const dz of [0, -90]) { pos.push(x, H[k] + dz, -y); no.push(0, 1, 0); co.push(col[k * 3], col[k * 3 + 1], col[k * 3 + 2]); } const a = q * 2, b = ((q + 1) % ring.length) * 2, k2 = ring[(q + 1) % ring.length]; if (MAT.sinFalda && MAT.sinFalda((x + X0 + (k2 % NX) * PS) / 2, (y + Y0 + ((k2 / NX) | 0) * PS) / 2)) return; idx.push(a, b, b + 1, a, b + 1, a + 1, a, b + 1, b, a, a + 1, b + 1); });
     const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3)); ge.setAttribute('color', new THREE.Float32BufferAttribute(co, 3)); ge.setIndex(idx); const m = new THREE.Mesh(ge, TERR.mat); m.matrixAutoUpdate = false; m.userData.lejos = 0; g.add(m); }
   root.add(g);
 }
@@ -194,7 +194,7 @@ function rios(root) {
   const B = new Buf();
   for (const r of D.rios) { if (r[0] !== 0) continue; const S = muestreo(dmP(r, 1), 8), hw = 9, Z = S.map(p => Math.min(sueloMat(p[0], p[1]), sueloMat(p[0] - p[4] * hw, p[1] + p[3] * hw), sueloMat(p[0] + p[4] * hw, p[1] - p[3] * hw)) + .45);
     for (let it = 0; it < 3; it++) for (let k = 1; k < Z.length - 1; k++) Z[k] = (Z[k - 1] + Z[k] * 2 + Z[k + 1]) / 4;
-    for (let k = 1; k < S.length; k++) { const a = S[k - 1], b = S[k]; B.quad([a[0] + a[4] * hw, a[1] - a[3] * hw, Z[k - 1]], [b[0] + b[4] * hw, b[1] - b[3] * hw, Z[k]], [b[0] - b[4] * hw, b[1] + b[3] * hw, Z[k]], [a[0] - a[4] * hw, a[1] + a[3] * hw, Z[k - 1]]); } }
+    for (let k = 1; k < S.length; k++) { const a = S[k - 1], b = S[k]; if (MAT.otroRio && MAT.otroRio(b[0], b[1])) continue; B.quad([a[0] + a[4] * hw, a[1] - a[3] * hw, Z[k - 1]], [b[0] + b[4] * hw, b[1] - b[3] * hw, Z[k]], [b[0] - b[4] * hw, b[1] + b[3] * hw, Z[k]], [a[0] - a[4] * hw, a[1] + a[3] * hw, Z[k - 1]]); } }
   const m = B.mesh(new THREE.MeshStandardMaterial({ color: 0x5d7d76, roughness: .18, metalness: .1, envMapIntensity: 1.1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), false, 1); if (m) { m.name = 'rio-otun'; m.userData.lejos = 7000; root.add(m); }
 }
 
