@@ -15,6 +15,7 @@ import { W, CELL, gzRaw } from '../world.js';
 import { TRK } from './trackgfx.js';
 import { tex } from './landmarks.js';
 import { Buf } from './victoria.js';
+import { caraSem } from './semaforos.js';
 import { calle, K, N, S, CAL, rgb, enF, casa, caja, barra, tubo, disco, suelta, PROPIO, gt } from './calle.js';
 import { EJE, CRUCES } from './carrera10data.js';
 
@@ -391,7 +392,7 @@ function piezas(X) {
   /* 6. bolardos de tapa dorada en las esquinas y semáforos de la calle 21 a la 17 */
   CC.forEach((c, i) => { for (const sd of [1, -1]) for (const ds of [-(BOCA + 1), -(BOCA + 2.3), BOCA + 1, BOCA + 2.3]) { if (c + ds < S0 + 1 || c + ds > S1 - 1) continue; const p = p3(c + ds, sd * (HW + .42), ZA); tubo(BL, p[0], p[1], p[2] - .1, p[2] + .55, .12, .11, [.62, .61, .58], 8); tubo(BL, p[0], p[1], p[2] + .55, p[2] + .66, .13, .1, [.78, .6, .2], 8); }
     if (i < 1) return; const F = marcoEje(c + BOCA + 1.6, -(HW + .5)); if (c + BOCA + 1.6 > S1 - .5) return; const z = gt(F.a[0], F.a[1]) + ZA; tubo(BL, F.a[0], F.a[1], z - .2, z + 5.6, .09, .07, [.75, .72, .2], 8); barra(BL, enF(F, 0, 0, z + 5.5), enF(F, 0, 3.4, z + 5.7), .05, [.75, .72, .2]);
-    for (const [o, zz] of [[3.3, 4.7], [0, 2.7]]) { caja(BL, F, -.32, -.06, o - .17, o + .17, z + zz, z + zz + .98, ne); for (const [dz, cl] of [[.7, [.85, .12, .1]], [.4, [.9, .7, .1]], [.1, [.15, .75, .3]]]) caja(BL, F, -.36, -.32, o - .09, o + .09, z + zz + dz, z + zz + dz + .19, cl); } });
+    for (const [o, zz] of [[3.3, 4.7], [0, 2.7]]) { caja(BL, F, -.32, -.06, o - .17, o + .17, z + zz, z + zz + .98, ne); const f = enF(F, -.325, o, 0); caraSem(f[0], f[1], [z + zz + .79, z + zz + .49, z + zz + .19], -F.tx, -F.ty); } });
 
   /* 7. muros y casas que el mapa no trae */
   muro(N, 290.8, 313.2, 2.9, pAzul, .25, [.16, .16, .18]); for (let k = 0; k < 46; k++) { const s = 291.5 + hash2(k, 1) * 21, F = marcoEje(s, Fd(1, s) + .2), z = gt(F.a[0], F.a[1]) + ZA + 2.55 + hash2(k, 2) * .5, r = .25 + hash2(k, 3) * .35, g = .75 + hash2(k, 4) * .4; caja(BL, F, -r, r, -.35, .3, z, z + r * 1.1, [.24 * g, .36 * g, .15 * g]); }   /* la enredadera */
