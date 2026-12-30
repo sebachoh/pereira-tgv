@@ -85,7 +85,7 @@ const bDe = (x, y) => { let r = -1, rd = 1e9; for (let b = 0; b < W.nb; b++) { i
 export function prepAvenida30() {
   if (!A30.pad || !W.ways || !W.roads) return;
   /* las vías del mapa que caen enteras en la calzada las tiende este módulo; las demás se cortan en su borde */
-  const mias = [], otras = [], gancho = (Q, k, f) => { const pv = Q[k]; Q[k] = (x, y) => (pv && pv(x, y)) || f(x, y); }, si = () => true, enPav = (x, y) => en(x, y, 3.1) > 0, enAnd = (x, y) => en(x, y, 3.6) > 0;
+  const mias = [], otras = [], gancho = (Q, k, f) => { const pv = Q[k]; Q[k] = (x, y) => (pv && pv(x, y)) || f(x, y); }, si = () => true, enPav = (x, y) => en(x, y, .3) > 0 && en(x + 2, y, .3) > 0 && en(x - 2, y, .3) > 0, enAnd = (x, y) => en(x, y, 3.6) > 0;
   for (const Q of W.ways) { const n = Q.length / 2; if (n < 2 || Q.rio || Q.covered || !(Q.cls <= 2 || Q.cls === 6)) continue; let toca = 0, den = 0;
     for (let k = 0; k < n; k++) { const x = Q[k * 2], y = Q[k * 2 + 1]; if (en(x, y, 1.6)) den++; if (k) { const px = Q[k * 2 - 2], py = Q[k * 2 - 1], m = Math.ceil(Math.hypot(x - px, y - py) / 4); for (let i = 0; i <= m && !toca; i++) if (en(lerp(px, x, i / m), lerp(py, y, i / m), 4)) toca = 1; } } if (!toca) continue;
     if (den === n) { Q.park = 1; mias.push(Q); if (Q.lift) Q.lift.fill(0); for (const k of ['sinAnden', 'sinPoste', 'sinFarola', 'sinCalzada']) gancho(Q, k, si); continue; }
@@ -193,7 +193,7 @@ export function buildAvenida30() {
       cinta(E, 'asf', s0, s1, k0, d0 + sg * .17, k1, d1 + sg * .17, ZC, 12, null); { const p = E.pt(s0, d0 + sg * .17), q = E.pt(s1, d1 + sg * .17), r = E.pt(s1, m1), u = E.pt(s0, m0), V = [0, s0 / 7.2, 0, s1 / 7.2, 1, s1 / 7.2, 1, s0 / 7.2], B = bz('bus', p[0]); if (sg > 0) B.quad(at3(p, ZC), at3(q, ZC), at3(r, ZC), at3(u, ZC), V); else B.quad(at3(u, ZC), at3(r, ZC), at3(q, ZC), at3(p, ZC), V); }
       /* lado de las fachadas */
       const bo = dBoca(id + 'k', sc) < 0, [h0, f0] = DP[j], [h1, f1] = DP[j + 1], esq = dBoca(id + 'k', sc) < 2.4;
-      if (bo) { cinta(E, 'asf', s0, s1, k0, k0 - sg * 3.4, k1, k1 - sg * 3.4, ZC - .004, 12, null); if (ant) testa(E, s0, k0, k0 - sg * h0, -.2, ZA, AMA); ant = 0; }
+      if (bo) { cinta(E, 'asf', s0, s1, k0, k0 - sg * 3.4, k1, k1 - sg * 3.4, ZC + .045, 12, null); if (ant) testa(E, s0, k0, k0 - sg * h0, -.2, ZA, AMA); ant = 0; }
       else { if (!ant) testa(E, s0, k0, k0 - sg * h0, -.2, ZA, AMA); ant = 1; const cs = esq && ((s0 * .8) | 0) % 2 === 0 ? AMA : GRIS; cara(E, s0, s1, k0, k1, ZC - .03, ZA, cs); cinta(E, 'con', s0, s1, k0, k0 - sg * .18, k1, k1 - sg * .18, ZA, 3, cs);
         const a0 = Math.min(3, h0), a1 = Math.min(3, h1); cinta(E, 'ado', s0, s1, k0 - sg * .18, k0 - sg * a0, k1 - sg * .18, k1 - sg * a1, ZA, 2, null); if (h0 > 3 && h1 > 3) for (let u = 0, n = Math.ceil((Math.max(h0, h1) - 3) / 4); u < n; u++) cinta(E, f0 || f1 ? 'losa' : 'ado', s0, s1, k0 - sg * lerp(3, h0, u / n), k0 - sg * lerp(3, h0, (u + 1) / n), k1 - sg * lerp(3, h1, u / n), k1 - sg * lerp(3, h1, (u + 1) / n), ZA - .02, f0 || f1 ? 6 : 2, null); cara(E, s0, s1, k0 - sg * h0, k1 - sg * h1, -.4, ZA - (h0 > 3 ? .02 : 0), GRIS); }
       /* lado del Megabús, donde no hay separador angosto: al sur, el andén del parque; al norte, un cordón y el prado */
