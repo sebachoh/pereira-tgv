@@ -2,11 +2,11 @@
    con resplandor («bloom») de lo que brilla más que el blanco —el disco del Sol, sus destellos en el agua, el vidrio y la lámina,
    y de noche faroles, ventanas y reflectores—, un punto más de saturación, viñeta suave y tramado para que el cielo no haga bandas.
    El resplandor es de filtro doble (Kawase): se reduce cuatro veces a la mitad y se vuelve a ampliar sumando, 9 pasadas baratas.
-   Si el equipo no da medios flotantes, o el regulador de main.js ve que va justo, se apaga y se dibuja directo a pantalla como antes. */
+   Va siempre encendido; solo si el equipo no da medios flotantes se dibuja directo a pantalla como antes. */
 import * as THREE from 'three';
 import { lerp } from '../util.js';
 
-export const POST = { on: false, ok: false, forzado: false, rt: null, D: [], U: [], w: 0, h: 0, N: 4 };
+export const POST = { on: false, ok: false, rt: null, D: [], U: [], w: 0, h: 0, N: 4 };
 const VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 /* lo que pasa del umbral, con rodilla suave; se acota para que un píxel suelto muy brillante no parpadee */
 const FS_BRILLO = `uniform sampler2D tA; uniform vec2 uPx; uniform float uThr; varying vec2 vUv;
@@ -63,7 +63,7 @@ export function postEnd(noche, t) {
   mFin.uniforms.tA.value = POST.rt.texture; mFin.uniforms.tB.value = U[0].texture; mFin.uniforms.uBloom.value = lerp(.22, .5, noche); mFin.uniforms.uTime.value = t; pasa(mFin, null);
   R.autoClear = ac; R.shadowMap.needsUpdate = sa;
 }
-export function setPost(on, forzado) { POST.on = !!on && POST.ok; if (forzado !== undefined) POST.forzado = forzado; if (!POST.on && R) R.setRenderTarget(null); }
+export function setPost(on) { POST.on = !!on && POST.ok; if (!POST.on && R) R.setRenderTarget(null); }
 
 /* Agua viva: a un material estándar de agua en calma (lagos, estanques, piscinas) le riza la normal con ondas que corren en coordenadas
    del mundo —tres trenes de onda cruzados y un rizo fino—, de modo que el reflejo del cielo tiembla y el Sol deja un reguero de destellos

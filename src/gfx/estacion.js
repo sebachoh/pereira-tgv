@@ -94,7 +94,7 @@ function pantallas(min) {
   c.fillStyle = '#fff1d2'; c.fillRect(98, 468, 30, 42);
 }
 export function updateEstacion() {
-  if (!EST.tx) return; const tod = (((G.tod || 0) % 24) + 24) % 24, min = Math.floor(tod * 12) * 5, c = G.camera.position;   /* un minuto del juego son dos décimas: las pantallas van de cinco en cinco, y solo si hay alguien cerca para leerlas */
+  if (!EST.tx) return; const tod = (((G.tod || 0) % 24) + 24) % 24, min = Math.floor(tod * 12) * 5, c = G.camera.position;   /* un minuto del juego es un tercio de segundo: las pantallas van de cinco en cinco, y solo si hay alguien cerca para leerlas */
   for (const r of EST.relojes) { r.h.rotation.z = -(tod % 12) / 12 * Math.PI * 2; r.m.rotation.z = -(tod * 60 % 60) / 60 * Math.PI * 2; }
   if (min !== EST.min && (EST.min < 0 || Math.hypot(c.x - T.X[I0], -c.z - T.Y[I0]) < 900)) { EST.min = min; pantallas(min); EST.tx.needsUpdate = true; }
 }
