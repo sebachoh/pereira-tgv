@@ -28,6 +28,8 @@ export function prepCruces(urbano) {
   { const F = new Map(); for (const P of W.ways) { if (!usa(P) || !P.nid) continue; const n = P.length / 2; for (let k = 0; k < n; k++) { const i = P.nid[k]; if (i < 0 || JN.has(i)) continue; if (k === 0 || k === n - 1) (F.get(i) || F.set(i, []).get(i)).push(P, k); else F.set(i, [0, 0, 0, 0, 0, 0]); } }
     for (const L of F.values()) { if (L.length !== 4) continue; const D = [0, 2].map(o => { const P = L[o], k = L[o + 1], q = k ? k - 1 : 1, x = P[q * 2] - P[k * 2], y = P[q * 2 + 1] - P[k * 2 + 1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; }), tx = D[1][0] - D[0][0], ty = D[1][1] - D[0][1], l = Math.hypot(tx, ty); if (l < 1.2) continue;
       for (const o of [0, 2]) { const P = L[o], k = L[o + 1], d = D[o / 2], s = (d[0] * tx + d[1] * ty) * (k ? -1 : 1) > 0 ? 1 : -1; (P.puntas || (P.puntas = [null, null]))[k ? 1 : 0] = [tx / l * s, ty / l * s]; } } }
+  /* cuánto del brazo puede ocupar el cruce: hasta media cuadra si al otro lado hay otro; el paso corto entre dos calzadas gemelas es todo cruce */
+  const parte = b => (!b.otroJ ? .9 : b.L < 14 ? .62 : .49);
   const pone = (b, f) => { const P = b.P; if (!P.cruces) { P.cortes = []; P.EV = []; P.cruces = vista(P.EV); } f(P.cortes, P.EV); };
   for (const J of W.junc) {
     const B = J.br.sort((p, q) => p.a - q.a), n = B.length; if (n < 2 || J.lift < -1) continue;
@@ -42,11 +44,12 @@ export function prepCruces(urbano) {
     if (n < 3 || n > 6) { CRUCES.redondos++; continue; }
     let bien = true; const Q = [];
     for (let i = 0; i < n && bien; i++) { const p = B[i], q = B[(i + 1) % n]; let g = q.a - p.a; if (i === n - 1) g += TAU;
-      if (g < .55) { bien = false; break; }
+      if (g < .2) { bien = false; break; }
       if (g > 2.85) { Q.push({ g, a: 0, b: 0, recto: true }); continue; }
       /* corte de los dos bordes: el izquierdo de p y el derecho de q */
-      const sn = Math.sin(g), co = Math.cos(g), a = (q.hw + p.hw * co) / sn, b = (p.hw + q.hw * co) / sn; let ro = p.cls === 6 || q.cls === 6 ? 2.2 : Math.max(p.cls, q.cls) <= 1 ? 5 : 3.6, t = ro / Math.tan(g / 2);
-      const cabe = Math.min(p.L * (p.otroJ ? .47 : .9) - a, q.L * (q.otroJ ? .47 : .9) - b); if (cabe < .4) { bien = false; break; } if (t > cabe) { t = cabe; ro = t * Math.tan(g / 2); }
+      const sn = Math.sin(g), co = Math.cos(g), a = (q.hw + p.hw * co) / sn, b = (p.hw + q.hw * co) / sn; let ro = p.cls === 6 || q.cls === 6 ? 2.2 : Math.max(p.cls, q.cls) <= 1 ? 5 : 3.6; if (g < .55) ro = .7;   /* bifurcación: la punta entre las dos calzadas va afilada */
+      let t = ro / Math.tan(g / 2);
+      const cabe = Math.min(p.L * parte(p) - a, q.L * parte(q) - b); if (cabe < .05) { bien = false; break; } if (t > cabe) { t = cabe; ro = t * Math.tan(g / 2); }
       Q.push({ g, a: a + t, b: b + t, ro, a0: a, b0: b }); }
     if (!bien) { CRUCES.redondos++; continue; }
     for (const b of B) b.urb = enCiudad(b);
