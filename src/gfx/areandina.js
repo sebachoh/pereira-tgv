@@ -166,9 +166,11 @@ export function buildAreandina() {
   /* ── 1. la plazoleta ── */
   pl(mBal, -4.6, 20.5, UM, VN, ZP + .02, 3.2);
   for (const v of [32.4, 35.4]) pl(mTac, -4.6, v, UM, v + .28, ZP + .03, 1);
-  { const L = PL([[-10.9, 1.4], [-.15, 1.4], [-.15, 20.6], [-4.5, 20.6], [-4.5, 88], [-10.9, 88]]), Lo = PL([[-18.5, 1.4], [-15.9, 1.4], [-15.9, 88], [-18.7, 88]]); O.losa(L, null, .1, mAdo, 1.6, null, 2.5); O.losa(Lo, null, .1, mAdo, 1.6, null, 2.5);
-    for (const u of [-10.95, -15.85]) for (let v = 2; v < 87; v += 5) { const a = P(u, v), b = P(u, Math.min(87, v + 5)); O.buf(mGri).wall(a, b, suelo(...a) + .16, suelo(...b) + .16, suelo(...a) - .3, suelo(...b) - .3, .2, 2); }
-    O.losa(PL([[-15.8, 3], [-11, 3], [-11, 88], [-15.8, 88]]), null, .06, SL.asf, 4, null, 2.5);
+  { const L = PL([[-10.9, -.9], [.1, -.75], [.1, 1.4], [-.15, 20.6], [-4.5, 20.6], [-4.5, 88], [-10.9, 88]]), Lo = PL([[-18.5, -1.1], [-15.9, -1], [-15.9, 88], [-18.7, 88]]); O.losa(L, null, .1, mAdo, 1.6, null, 2.5); O.losa(Lo, null, .1, mAdo, 1.6, null, 2.5);
+    for (const u of [-10.95, -15.85]) for (let v = -.8; v < 87; v += 5) { const a = P(u, v), b = P(u, Math.min(87, v + 5)); O.buf(mGri).wall(a, b, suelo(...a) + .16, suelo(...b) + .16, suelo(...a) - .3, suelo(...b) - .3, .2, 2); }
+    O.losa(PL([[-15.8, -1], [-11, -1], [-11, 88], [-15.8, 88]]), null, .06, SL.asf, 4, null, 2.5);
+    /* carrera 9.ª: el retiro entre el andén y las fachadas, en concreto */
+    O.losa(PL([[.1, -.75], [UL, -.75], [UL, 1.95], [.1, 1.95]]), null, .1, SL.con, 3, null, 2.5); O.losa(PL([[UL, -.75], [UN, -.45], [UN, .35], [UL, .05]]), null, .1, SL.con, 3, null, 2.5);
     for (let v = 5; v < 20; v += 2.6) { const p = P(-10.4, v); cyl(O.parts, p, suelo(...p), .09, .09, .75, mOsc, 8); } }
   /* la jardinera larga de ladrillo, entre el andén y la plazoleta */
   { const J = [[-4.6, 20.6], [-4.6, 31.2], [-2.2, 31.2], [-2.2, 20.6]], z = ZP + .55, B = O.buf(mLad), M = Od.buf(mMat, false); for (let k = 0; k < 3; k++) { const a = P(...J[k]), b = P(...J[k + 1]); B.wall(a, b, z, z, suelo(...a) - .8, suelo(...b) - .8, .22, 1.92); } pl(SL.tie, -4.6, 20.6, -2.2, 31.2, z - .08, 3);
@@ -262,14 +264,15 @@ export function buildAreandina() {
     /* fachada de lamas, con su cinta de piedra arriba */
     { const s0 = .4, s1 = Ln.L - .5, z1 = ZN - .7; O.buf(mLam).quad(p3(Ln.pt(s0, .06), zM), p3(Ln.pt(s1, .06), zM), p3(Ln.pt(s1, .06), z1), p3(Ln.pt(s0, .06), z1), [0, 0, 16, 0, 16, (z1 - zM) / 2, 0, (z1 - zM) / 2]); cara(mPiG, Ln.a, Ln.b, zM, ZN, [[s0, s1, zM, z1, null, 0]], 4.8); for (let s = s0; s <= s1 + .1; s += (s1 - s0) / 5) tubo(Ln.pt(s, .1), zM, Ln.pt(s, .1), z1, .05, mGri); }
     /* pórticos: piso, cielo y fondo con la vitrina y las puertas verdes */
-    for (const [i, [a, b]] of VA.entries()) { const z = zp((a + b) / 2) + .06, F0 = Ln.pt(a, -2.28), F1 = Ln.pt(b, -2.28); pano(O.buf(mGri), F0, F1, 1406, zD, zD); O.buf(SL.con).quad(p3(Ln.pt(a, 0), zp(a) + .06), p3(Ln.pt(b, 0), zp(b) + .06), p3(F1, zp(b) + .06), p3(F0, zp(a) + .06), [a / 3, 0, b / 3, 0, b / 3, .8, a / 3, .8]); O.buf(mBla).quad(p3(Ln.pt(a, 0), zD - .02), p3(Ln.pt(b, 0), zD - .02), p3(F1, zD - .02), p3(F0, zD - .02)); blo(O.M.luz, UL + (a + b) / 2 - .4, 1, UL + (a + b) / 2 + .4, 1.25, zD - .08, zD - .02, false, Od); LUCES.push([...Ln.pt((a + b) / 2, .3), z - .3, 3.6]);
+    for (const [i, [a, b]] of VA.entries()) { const z = zp((a + b) / 2) + .06, F0 = Ln.pt(a, -2.28), F1 = Ln.pt(b, -2.28); pano(O.buf(mGri), F0, F1, 1406, zD, zD); O.losa([Ln.pt(a, .05), Ln.pt(b, .05), Ln.pt(b, -2.4), Ln.pt(a, -2.4)], null, .1, SL.con, 3, null, 1.5); O.buf(mBla).quad(p3(Ln.pt(a, 0), zD - .02), p3(Ln.pt(b, 0), zD - .02), p3(F1, zD - .02), p3(F0, zD - .02)); blo(O.M.luz, UL + (a + b) / 2 - .4, 1, UL + (a + b) / 2 + .4, 1.25, zD - .08, zD - .02, false, Od); LUCES.push([...Ln.pt((a + b) / 2, .3), z - .3, 3.6]);
       if (i === 1) calca('vsim', Ln, (a + b) / 2, z + .75, -2.24); if (i === 2) { calca('psim', Ln, a + 2, z, -2.24); calca('wb', Ln, a + 5.3, z + 1, -2.24); } if (i === 0) calca('wb', Ln, (a + b) / 2, z + 1, -2.24); if (i === 3) calca('psim', Ln, (a + b) / 2, z, -2.24); }
     pano(O.buf(mBla), P(UN, .3), P(UN, VF), 1406, ZN, ZN); pano(O.buf(mBla), P(UN, VF), P(UL, VF), 1406, ZN, ZN); pl(mTec, UL, .1, UN, VF, ZN - .5, 6);
     /* la nave de atrás, de cubierta gris */
     const Q = [[2493.6, 3449.2], [2514.6, 3446], [2532, 3444], [2534, 3464.5], [2505.5, 3468], [2496, 3469]]; for (let k = 0; k < 6; k++) pano(O.buf(mGri), Q[k], Q[(k + 1) % 6], 1406, 1417, 1417); plano(mTec, Q, 1417, 6); }
 
   /* ═════════ SEDE B: Oasis ═════════ */
-  { const L = lado(B0, B1), z = suelo(...L.pt(5, .4)) + .06, zl = z + 3.05, ze = z + 6.35, w = L.L;
+  { O.losa([at(B0, BFO, -2.2), at(B0, BFO, .1), at(B1, BFO, .1), at(B1, BFO, -2.2)], null, .1, SL.con, 3, null, 1.5);
+    const L = lado(B0, B1), z = suelo(...L.pt(5, .4)) + .06, zl = z + 3.05, ze = z + 6.35, w = L.L;
     cara(mBla, B0, B1, z - 1, zl, [[.8, 3.15, z, z + 2.45, null, 1.6], [3.55, 7, z, zl - .12, null, .5], [7.25, 9.55, z, z + 2.6, 'oasis', .12]], 3);
     /* entrada: hoja abierta y zaguán; el portal verde limón con tres puertas de vidrio */
     { const e = -1.58; pano(O.buf(mCar), L.pt(.8, e), L.pt(3.15, e), z, z + 2.45, z + 2.45); calca('pvid', L, 1.4, z, e + .03); calca('pvid', L, 2.5, z, e + .03); O.buf(mPor).quad(p3(L.pt(.8, 0), z), p3(L.pt(3.15, 0), z), p3(L.pt(3.15, e), z), p3(L.pt(.8, e), z)); const f = -.48; pano(O.buf(mLim), L.pt(3.55, f), L.pt(7, f), z, zl - .12, zl - .12); for (const s of [3.62, 6.93, 4.72, 5.83]) box(O.parts, L.pt(s, -.3), z, .16, .5, zl - .12 - z, L.d, mLim, false); for (const s of [4.17, 5.28, 6.38]) calca('pvid', L, s, z, f + .04, .96, 2.45); }
