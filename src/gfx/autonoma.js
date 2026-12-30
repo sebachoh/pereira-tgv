@@ -16,7 +16,7 @@ import { W } from '../world.js';
 import { G } from './scene.js';
 import { TRK } from './trackgfx.js';
 import { tex } from './landmarks.js';
-import { beam, box, cyl } from './victoria.js';
+import { drape, beam, box, cyl } from './victoria.js';
 import { Obra, dentro, dlinea, bbox, rnd, suelo, corrido, caja as rect, areaP } from './bloques.js';
 import { kit } from './plazasol.js';
 import { arbol } from './arboles.js';
@@ -119,7 +119,7 @@ export function buildAutonoma() {
     O.losa([[-1.5, -1.5], [LU + 2, -1.5], [LU + 2, LV + 3], [-1.5, LV + 3]].map(q => P(...q)), null, .09, mAnd, 1.8, null, 8);
     O.losa(CANCHA, null, .09, mCes, 4, null, 8);
     /* la entrada de carros, de la calle 98 al parqueadero */
-    O.cinta([[-4564, 2697.6], [-4571, 2702.4], [-4580, 2710], [-4587, 2718]], 3.4, .12, SL.asf, 4); O.cinta([[-4569.4, 2697.2], [-4573.6, 2699.6]], .14, .16, mPin, 4);
+    { /* entrada: rampa del 14 % que salva el escalón del lote */ const zr = (x, y) => { let z = suelo(x, y); for (let k = 0; k < 8; k++) for (let r = .4; r < 3.7; r += .4) z = Math.max(z, suelo(x + r * Math.cos(k * .7854), y + r * Math.sin(k * .7854)) - .14 * r); return z; }; drape(O.bs(SL.asf), [[-4561.6, 2701.6], [-4565.6, 2694.2], [-4569.8, 2697.4], [-4575.2, 2700.8], [-4585, 2710.4], [-4590, 2718], [-4583, 2719], [-4578.3, 2710], [-4574.9, 2706.8], [-4570.4, 2711.7], [-4567.4, 2708.6]], [], .13, (x, y) => [x / 2, y / 2], 1.3, zr); }
     /* rayas de la cancha */
     { const m = (s, t) => mix(mix(CANCHA[0], CANCHA[1], s), mix(CANCHA[3], CANCHA[2], s), t); for (const [a, b] of [[[.05, .07], [.95, .07]], [[.95, .07], [.95, .93]], [[.95, .93], [.05, .93]], [[.05, .93], [.05, .07]], [[.5, .07], [.5, .93]]]) O.cinta([m(...a), m(...b)], .06, .12, mPin, 4); const c = m(.5, .5), Q = []; for (let k = 0; k <= 24; k++) Q.push([c[0] + 2.6 * Math.cos(k * .2618), c[1] + 2.6 * Math.sin(k * .2618)]); O.cinta(Q, .06, .12, mPin, 4);
       for (const s of [.05, .95]) { const a = m(s, .4), b = m(s, .6); for (const p of [a, b]) cyl(O.parts, p, Z0, .06, .06, 2.1, O.M.blanco, 8); beam(O.parts, p3(a, Z0 + 2.1), p3(b, Z0 + 2.1), .1, .1, O.M.blanco); } } }
