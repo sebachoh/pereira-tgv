@@ -152,7 +152,7 @@ export function rayoEn(x, y, z, dx, dy, dz, len) {
   return n ? { t: best, n } : null;
 }
 /* los troncos a menos de r metros, como cilindros */
-export function troncosCerca(x, y, r) { const L = []; for (const B of ARB.B.values()) for (const t of B.T) if (Math.abs(t.x - x) < r && Math.abs(t.y - y) < r && t.gr.S.tipo !== 'm') { const e = t.m, al = Math.hypot(e[4], e[5], e[6]); L.push({ x: t.x, y: t.y, z: e[13] - .5, r: t.gr.S.tipo === 'g' ? .4 : clamp(al * .28, .12, .55) * .8, alto: Math.max(1.5, al * .35) }); } return L; }
+export function troncosCerca(x, y, r) { const L = []; for (const B of ARB.B.values()) for (const t of B.T) if (Math.abs(t.x - x) < r && Math.abs(t.y - y) < r && t.gr.S.tipo !== 'm') { const e = t.m, al = Math.hypot(e[4], e[5], e[6]); L.push({ x: t.x, y: t.y, z: e[13] - .5, r: t.gr.S.tipo === 'g' ? .4 : clamp(al * .28, .12, .55) * .8, alto: 4 }); } return L; }
 /* saca a p de una caja orientada (un coche del tren, una cabina): centro, adelante unitario en planta, medio largo, medio ancho */
 export function empujaCaja(p, r, cx, cy, fx, fy, ml, ma) { const dx = p.x - cx, dy = p.y - cy, a = dx * fx + dy * fy, b = -dx * fy + dy * fx, ea = ml + r - Math.abs(a), eb = ma + r - Math.abs(b); if (ea <= 0 || eb <= 0) return false; if (ea < eb) { const s = a < 0 ? -1 : 1; p.x += fx * ea * s; p.y += fy * ea * s; } else { const s = b < 0 ? -1 : 1; p.x += -fy * eb * s; p.y += fx * eb * s; } return true; }
 /* lo mismo contra una caja orientada en planta: centro, adelante unitario, medios largo, ancho y alto */
