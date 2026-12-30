@@ -303,7 +303,7 @@ function prep(X) {
 }
 
 /* ───────── los buses del Megabús: verdes, con su franja de ventanas oscuras; u hacia delante ───────── */
-function bus(B, art) {
+export function bus(B, art) {
   const F = PROPIO, v = [.16, .5, .2], v2 = [.12, .4, .16], vd = [.07, .1, .12], ne = [.05, .05, .055], na = [.93, .42, .1], am = [.95, .78, .16];
   const cuerpo = (a, b) => { caja(B, F, a, b, -1.25, 1.25, .38, 2.95, v); caja(B, F, a + .25, b - .25, -1.05, 1.05, 2.95, 3.12, v2); for (const s of [-1, 1]) { caja(B, F, a + .35, b - .45, s * 1.25 - .015, s * 1.25 + .015, 1.42, 2.45, vd); for (let u = a + 1.7; u < b - .8; u += 1.42) caja(B, F, u, u + .09, s * 1.27 - .015, s * 1.27 + .015, 1.42, 2.45, v); caja(B, F, (a + b) / 2 - .32, (a + b) / 2 + .02, s * 1.26 - .015, s * 1.26 + .015, .75, 1.09, na); caja(B, F, (a + b) / 2 - .06, (a + b) / 2 + .28, s * 1.26 - .015, s * 1.26 + .015, .95, 1.29, am); } };
   const rueda = u => { for (const s of [-1.27, .95]) disco(B, F, u, s, s + .32, .48, .48, ne, 10); };
