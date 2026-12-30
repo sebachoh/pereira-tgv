@@ -310,7 +310,7 @@ async function boot() {
   /* lo que no se mueve no se recorre en cada fotograma: miles de piezas fijas menos que revisar */
   for (const n of ['terreno', 'cordillera', 'via', 'ciudad', 'hitos', 'megacable', 'megabus', 'cerca', 'vegetacion']) { const o = G.scene.getObjectByName(n); if (o) { o.updateMatrixWorld(true); o.matrixWorldAutoUpdate = false; } }
   await say('Preparando los materiales', .99); camera(0); try { G.renderer.compile(G.scene, G.camera); } catch (_) { /* se compilarán al vuelo */ }
-  bind(); await say('Listo', 1); ready = true; last = performance.now(); entrada();   /* se empieza a pie en el Parque Olaya: el letrero se quita al empezar el vuelo de entrada */
+  bind(); await say('Listo', 1); ready = true; last = performance.now(); G.reloj = false; const h0 = G.tod; entrada().finally(() => { if (G.tod === h0) G.reloj = true; });   /* el reloj del día espera a que se quite el letrero de carga: el vuelo empieza a las 6 en punto */   /* se empieza a pie en el Parque Olaya: el letrero se quita al empezar el vuelo de entrada */
   try { cv.focus({ preventScroll: true }); } catch (_) { /* no pasa nada */ } hint();
 }
 /* módulos gráficos opcionales (ciudad, calles, vegetación): se registran aquí conforme existen */
