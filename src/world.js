@@ -3,6 +3,7 @@
 import { clamp, hash2, vnoise, lerp } from './util.js';
 import { BRIDGE_INFO, BRIDGE_NAMES, ROAD_TUNNELS } from './gfx/bridgedata.js';
 import { MEGABUS } from './gfx/megabusdata.js';
+import { COMBIA } from './gfx/combiadata.js';
 /* global PMETA, PBLOB, PIGAC, PEXTRA, PCOTAS, PPUENTES */
 export const W = { ready: false };
 export const CELL = 60, RSZ = 10, CHUNK = 240;
@@ -53,6 +54,7 @@ export function gzBare(x, y) {
   return z;
 }
 export function gzFar(x, y) {
+  const C = W.combia; if (C && x >= C.x0 && x <= 0 && y >= C.y0 && y <= C.y1) return C.z(x, y);   /* Combia tiene relieve propio, de 30 m (gfx/combia.js) */
   const fx = clamp((x - W.cx0) / W.cs, 0, W.cnx - 1.001), fy = clamp((y - W.cy0) / W.cs, 0, W.cny - 1.001);
   const i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * W.cnx + i, H = W.HF;
   return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + W.cnx] * (1 - u) + H[k + W.cnx + 1] * u) * v;
@@ -75,6 +77,17 @@ const QH = [[0, 2.9], [.13, 3.5], [.29, 5], [.54, 7], [.74, 9.5], [.89, 12.5], [
 export const cellAt = (x, y) => clamp((y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((x / CELL) | 0, 0, W.lx - 1);
 /* usos del suelo: 0 campo · 1 bosque · 2 urbano · 3 industrial · 4 parque · 5 agua · 6 cultivo */
 const RWD = [9, 7, 5.8, 16, 4];
+
+/* el relieve de Combia, al occidente del mapa: se funde con el lejano en 300 m por fuera y con el del mapa en x = 0 */
+async function cargaCombia() {
+  /* una aguja de 250 m del modelo de elevación en la ladera de Dosquebradas (x ≈ 4 380, y ≈ 9 030): se rellena entre sus bordes */
+  { const i0 = 141, i1 = 151, j0 = 296, j1 = 306, H = W.H, n = W.nx; for (let j = j0 + 1; j < j1; j++) for (let i = i0 + 1; i < i1; i++) { const u = (i - i0) / (i1 - i0), v = (j - j0) / (j1 - j0), a = lerp(H[j * n + i0], H[j * n + i1], u), b = lerp(H[j0 * n + i], H[j1 * n + i], v), wu = 1 / Math.min(u, 1 - u), wv = 1 / Math.min(v, 1 - v); H[j * n + i] = (a * wu + b * wv) / (wu + wv); } }
+  const { x0, y0, nx, ny } = COMBIA, q = new DataView((await inflate(COMBIA.H)).buffer), H = new Float32Array(nx * ny), U = await inflate(COMBIA.U), sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, y1 = y0 + (ny - 1) * 30;
+  for (let j = 0; j < ny; j++) { let a = 0; for (let i = 0; i < nx; i++) { a += q.getInt16((j * nx + i) * 2, true); const x = x0 + i * 30, y = y0 + j * 30, w = sm(0, 300, x - x0) * sm(0, 300, y - y0) * sm(0, 300, y1 - y); H[j * nx + i] = w < 1 ? lerp(gzFar(x, y), a / 4, w) : a / 4; }
+    const dz = W.H[Math.round(y0 / 30 + j) * W.nx] - H[j * nx + nx - 1]; for (let i = nx - 11; i < nx; i++) H[j * nx + i] += dz * (1 - sm(0, 300, (nx - 1 - i) * 30)); }
+  if (!M.combia) { M.combia = 1; M.labels.push(['Combia', -4044, 5362, 1], ['Alto El Nudo', 1266, 10046, 1], ['Alto El Eraso', 635, 7665, 1]); }
+  W.combia = { x0, y0, y1, nx, ny, H, U, cob: () => -1, z(x, y) { const fx = clamp((x - x0) / 30, 0, nx - 1.0001), fy = clamp((y - y0) / 30, 0, ny - 1.0001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * nx + i, a = H[k], d = H[k + nx + 1]; return u >= v ? a + (H[k + 1] - a) * u + (d - H[k + 1]) * v : a + (d - H[k + nx]) * u + (H[k + nx] - a) * v; } };
+}
 
 export async function loadWorld(say, mid, cauces) {
   say('Descomprimiendo el relieve');
@@ -102,6 +115,7 @@ export async function loadWorld(say, mid, cauces) {
        trazo) y otro tanto según las calzadas dobles de las dos cabeceras (a 0 y −9,5 m). Se corre 4,4 m antes de que nadie lo use. */
     { const V = M.viaducto; if (V && V.p && !V.corrido) { V.corrido = 1; const a = V.p[0], b = V.p[V.p.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = -(b[1] - a[1]) / l * 4.4, uy = (b[0] - a[0]) / l * 4.4; for (const q of V.p) { q[0] += ux; q[1] += uy; } } }
     const V = M.viaducto; if (V && V.p && !V.cota) { V.cota = 1; const n = V.p.length; V.za += cotaDelta(V.p[0][0], V.p[0][1]); V.zb += cotaDelta(V.p[n - 1][0], V.p[n - 1][1]); V.ground += cotaDelta(V.p[V.mid][0], V.p[V.mid][1]); } }
+  await cargaCombia();
   /* cota oficial del tablero del viaducto César Gaviria (la calzada va 10 cm por encima de la losa modelada) y del río bajo él */
   if (typeof PPUENTES !== 'undefined' && PPUENTES.viaducto && M.viaducto && !M.viaducto.real) { const V = M.viaducto; V.real = 1; V.za = PPUENTES.viaducto.za + .1; V.zb = PPUENTES.viaducto.zb + .1; V.ground = PPUENTES.viaducto.rio; }
   const lx = W.lx, ly = W.ly, NC = lx * ly;
