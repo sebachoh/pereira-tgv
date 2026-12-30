@@ -90,6 +90,7 @@ data/pereira-igac.js  altura real de los edificios de Pereira (IGAC 1:1.000)
 data/pereira-extra.js edificios y calles que completan Pereira (OpenStreetMap)
 data/pereira-cotas.js corrección del relieve de Pereira con las cotas de las calles (IGAC 1:1.000)
 data/pereira-puentes.js cota real del tablero de los puentes de Pereira (IGAC 1:1.000)
+data/pereira-barrios.js barrios de Pereira y Dosquebradas: límites (OpenStreetMap) y puntos (IGAC)
 servidor.py           servidor local sin caché
 tools/                utilidades de datos en Python (no hacen falta para jugar)
 src/
@@ -97,6 +98,7 @@ src/
   world.js            descompresión del mapa, altura del suelo, consultas espaciales
   track.js            trazado, peralte y explanación (terraplenes y trincheras)
   rios.js            cauce de los ríos que se ven desde el tren: eje asentado en la vaguada, cota del agua siempre cuesta abajo, excavación del relieve
+  barrios.js          en qué barrio de Pereira o Dosquebradas cae un punto (el letrero de «dónde estamos»)
   sim.js              física del tren, composición articulada (cajas y bogies) y piloto automático
   util.js             utilidades
   ui/hud.js           tablero, minimapa, perfil y rótulos

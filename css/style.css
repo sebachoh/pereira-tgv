@@ -94,7 +94,7 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:24px;padding:0 
 .yo #view{cursor:default}
 #yoFundido{position:absolute;inset:0;background:#05090a;opacity:0;transition:opacity .28s}#yoFundido.on{opacity:1}
 #yoSitio{position:absolute;right:12px;top:196px;width:176px;text-align:right;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.6)}
-#yoSitio b{display:block;font:800 21px/1.05 var(--f-display);letter-spacing:.01em}#yoSitio span{font:600 13px/1.3 var(--f-cond);color:#e3e6dc}
+#yoSitio b{display:block;font:800 21px/1.05 var(--f-display);letter-spacing:.01em}#yoSitio b.nuevo{animation:yoBarrio 1.6s ease-out}@keyframes yoBarrio{0%{opacity:0;transform:translateY(-6px);color:#ffd98a}25%{opacity:1;transform:none;color:#ffd98a}100%{color:inherit}}@media (prefers-reduced-motion:reduce){#yoSitio b.nuevo{animation:none}}#yoSitio span{font:600 13px/1.3 var(--f-cond);color:#e3e6dc}
 #yoAcc{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);display:flex;align-items:center;gap:13px;max-width:min(560px,92vw);padding:10px 20px 11px 12px;border:1px solid var(--hud-line);border-radius:12px;background:rgba(8,15,13,.8);cursor:pointer;pointer-events:auto;text-align:left}
 #yoAcc kbd{min-width:42px;height:42px;font:800 24px/1 var(--f-display);background:var(--accent2);border-color:var(--accent2);color:#14120a}
 #yoAcc b{display:block;font:800 25px/1.05 var(--f-display)}#yoAcc small{display:block;margin-top:3px;font:600 14.5px/1.25 var(--f-cond);color:var(--ink2)}
