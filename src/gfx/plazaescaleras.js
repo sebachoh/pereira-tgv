@@ -95,8 +95,10 @@ export function buildPlazaEscaleras() {
   const Bg = O.bs(mGris), Br = O.bs(mRojo), fuera = [];
   for (let k = 0; k < NK; k++) { const j = (k + 1) % NK, d = D0(k), m = 2; for (let q = 0; q < m; q++) { const d0 = lerp(d, DG + BA, q / m), d1 = lerp(d, DG + BA, (q + 1) / m), V = [off(k, d0), off(k, d1), off(j, d1), off(j, d0)].map((e, i) => { const w = P(e[0], e[1]); return [w[0], w[1], (i === 0 || i === 3) && !q ? alto(w) : zS(w[0], w[1])]; }); Bg.quad(V[0], V[1], V[2], V[3], V.flatMap(e => [e[0] / 4, e[1] / 4])); } const f = off(k, DG + BA); fuera.push(P(f[0], f[1])); }
   function alto(w) { const [u, v] = UV(w[0], w[1]); return terraza(w[0], w[1], u, v, gzRaw(w[0], w[1])) + DZ; }
-  const c0 = [2878, 3521], ext = PLAZA.map(p => { const l = Math.hypot(p[0] - c0[0], p[1] - c0[1]); return [p[0] + (p[0] - c0[0]) / l * 1.2, p[1] + (p[1] - c0[1]) / l * 1.2]; });
+  const c0 = [2878, 3521], anillo = d => PLAZA.map(p => { const l = Math.hypot(p[0] - c0[0], p[1] - c0[1]); return [p[0] + (p[0] - c0[0]) / l * d, p[1] + (p[1] - c0[1]) / l * d]; }), ext = anillo(1.2);
   drape(Br, ext, [fuera.map(p => p).reverse()], 0, (x, y) => { const q = UV(x, y); return [q[0] / 4, q[1] / 4]; }, 2.6, zS);
+  /* y la franja hasta los andenes de alrededor: ahí el terreno dibujado va rebajado y quien caminaba se hundía bajo el piso */
+  drape(Br, anillo(3.4), [ext.slice().reverse()], 0, (x, y) => { const q = UV(x, y); return [q[0] / 4, q[1] / 4]; }, 2.6, (x, y) => gz(x, y) - .02);
 
   /* gradas: contrahuella y huella de cada peldaño; donde la terraza baja, el peldaño queda a ras y desaparece */
   const Bp = O.buf(mGra), CH = [.5, .5, .5], CT = [1, 1, 1];
