@@ -19,8 +19,9 @@ import { preparaCarro, buscaCarro, pasoCarro, miraCarro, teclaCarro, movimientoS
 import { accionHiper } from '../gfx/carrefour.js';
 import { ofreceHelado, sueltaPostura, llevaHelado, manoEnPrimeraPersona } from './helado.js';
 import { PER, cargaPersona, animaPersona, ponPersona } from './persona.js';
+import { preparaRopa, viste } from './ropa.js';
 import { ESC, intenta, pasoEscala, posaEscala, limpiaEscala, mezclaEscala } from './escalar.js';
-import { preparaBus, pasoBus, accionBus, chocaBus, dejaBus, paradas } from './megabus.js';
+import { MB, preparaBus, pasoBus, ritmoBus, accionBus, chocaBus, dejaBus, paradas } from './megabus.js';
 import { preparaMisiones, pasoMisiones, accionMision, sitioDe, hecha, recoge as recogeMesa, destino as destinoMision, puntos, abre, MISION } from './misiones.js';
 
 const NACE = { x: 2806, y: 2944, h: .3 }, ANDA = 1.75, CORRE = 6, SALTO = 4.7, GRAV = 10.8, R = .3, ALTO = 1.8, SUBE = .48, PH = .62;
@@ -28,7 +29,7 @@ const CAMS = { pie: [3.3, 5.4, 0], cabina: [4.6, 9, 0], bus: [20, 13, 0], silla:
 export const YO = { on: false, modo: 'pie', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, v: 0, h: 0, aire: false, salto: -1, caida: 0, tierra: 9, golpe: 0, ocio: 0, zv: 0, lado: 0, cam: { yaw: 0, pitch: -.1, d: 3.3, n: 0, quieta: 9, fov: 60 }, c: -1, ritmo: 1, calma: -1, extra: 0, espera: false, accion: null, palanca: { x: 0, y: 0 }, listo: false, foco: { x: 0, y: 0, z: 0 } };
 const oc = {}, P = {}, pt = { x: 0, y: 0, z: 0 }, v3 = new THREE.Vector3(); let D = null, fundido = null, prep = 0, pideSalto = -1, desde = null, parada = null, info = '', ayudaDe = null, marcas = null, cargando = false, saluda = 0;
 
-export function preparaYo(deps) { D = deps; interfaz(); preparaMisiones(API, YO, $('#yo')); preparaCarro({ YO, pon, accion, info: t => { info = t; }, flash: t => D.flash(t), rotulos, mando, keys: D.keys, tope }); }
+export function preparaYo(deps) { D = deps; interfaz(); preparaMisiones(API, YO, $('#yo')); preparaCarro({ YO, pon, accion, info: t => { info = t; }, flash: t => D.flash(t), rotulos, mando, keys: D.keys, tope }); preparaRopa(deps, YO); }
 
 /* lo que usan las misiones y el Megabús (misiones.js, megabus.js). YO.otro = { paso(dt), tecla(c) } es lo que manda cuando la persona va en algo suyo */
 const API = { pasa: (f, ya) => pasa(() => { if (YO.modo === 'carro') cierraCarro(); f(); }, ya), pon: (...a) => pon(...a), accion: (...a) => accion(...a), info: t => { info = t; }, flash: m => D.flash(m), foco: () => D.foco(), oscuro: () => !!fundido, cable: () => CABLE.est,
@@ -42,7 +43,7 @@ export const relojCable = reloj;
 export async function entraYo() {
   if (YO.on || cargando) return; cargando = true; const desdeCam = D.camara(); D.flash('Cargando el personaje…');
   try { await cargaPersona(new URL('../../assets/yo.glb', import.meta.url).href); } catch (e) { cargando = false; console.error(e); D.flash('No se pudo cargar el personaje; revisa la conexión y vuelve a intentarlo'); return; }
-  PER.pisada = v => Snd.paso(v); cargando = false; if (!marcas) { haceMarcas(); COL.pasos.push(...EST.pasos); preparaBus(API, YO); }
+  await viste(); PER.pisada = v => Snd.paso(v); cargando = false; if (!marcas) { haceMarcas(); COL.pasos.push(...EST.pasos); preparaBus(API, YO); }
   YO.on = true; YO.modo = 'pie'; YO.ritmo = 1; YO.cam.n = 0; document.body.classList.add('yo'); D.setWarp(1); S.auto = true; PER.group.visible = true; marcas.visible = true; D.vista('yo'); saluda = 0;
   /* con la cámara suelta se aparece en el piso, justo debajo de ella; desde el tren, en el Parque Olaya */
   if (desdeCam) pasa(() => { YO.modo = 'pie'; const q = desdeCam; pon(q.x, q.y, null, q.h); YO.sitios = alrededor(q.x, q.y, q.h, 30); YO.cam.yaw = q.h; YO.cam.pitch = -.1; D.vista('yo'); }, true);
@@ -69,8 +70,9 @@ export function pasoYo(dt) {
     else if (fundido.e === 1) { const q = performance.now() - fundido.ini; if ((prep === 0 && NEAR.pending === 0 && q > 350) || q > 9000) { if (YO.asienta) { recoge(YO.x, YO.y); YO.z = YO.zv = piso(YO.x, YO.y, YO.z + 2, 0); YO.asienta = false; } if (YO.sitios) acomoda(); fundido = null; YO.espera = false; $('#yoFundido').classList.remove('on'); if (!saluda) { saluda = 1; $('#yoAyuda').classList.add('on'); } } } }
   YO.accion = null; info = '';
   if (YO.modo === 'cabina') YO.extra += dt * (prisa() - 1);
+  pasoBus(dt);   /* antes que quien va dentro, para que la persona y la cámara no vayan un cuadro por detrás del bus */
   if (YO.modo === 'tren') abordo(dt); else if (YO.modo === 'cabina') enCabina(dt); else if (YO.modo === 'carro') pasoCarro(dt); else if (YO.otro) { prep = preparaCol(YO.x, YO.y, YO.espera ? 40 : 3); recoge(YO.x, YO.y); YO.otro.paso(dt); anima(dt, 0); } else aPie(dt);
-  pasoBus(dt); pasoMisiones(dt);
+  pasoMisiones(dt);
   movimientoSueltos(dt); TRA.peaton = YO.modo === 'pie' && !fundido ? YO : null;   /* el tráfico frena ante quien va a pie */
   if (YO.modo !== 'tren') { YO.foco.x = YO.x; YO.foco.y = YO.y; YO.foco.z = YO.z; }
   { const ad = YO.modo === 'cabina' || CABLE.est.some(e => Math.abs(YO.z - e.zp) < 1.5 && Math.hypot(e.arriba.x - YO.x, e.arriba.y - YO.y) < 45), l = G.night * (ad ? .75 : .34); PER.luz.value += (l - PER.luz.value) * (1 - Math.exp(-dt * 3)); }
@@ -158,7 +160,7 @@ function abordo(dt) {
 /* el viaje se puede llevar al doble o al cuádruple. Al entrar en una estación vuelve solo al paso normal, para poder bajarse con calma, y al salir recupera
    el ritmo elegido; si se vuelve a pulsar dentro de la estación, también esa parada pasa deprisa */
 const prisa = () => (YO.calma >= 0 ? 1 : YO.ritmo);
-function ponRitmo(n) { if (YO.modo !== 'cabina') return; YO.ritmo = n; YO.calma = -1; }
+function ponRitmo(n) { if (YO.modo === 'bus') { ritmoBus(n); return; } if (YO.modo !== 'cabina') return; YO.ritmo = n; YO.calma = -1; }
 function sube(c) { cabinaEn(c, reloj(), oc); YO.ritmo = 1; YO.calma = -1; YO.parada = null; desde = { x: YO.x, y: YO.y, z: YO.zv, t: 0 }; YO.c = c; YO.desdeEst = oc.st; YO.modo = 'cabina'; YO.vx = YO.vy = YO.v = 0; YO.aire = false; YO.cam.n = 0; YO.cy = null; Snd.paso(2); { const a = aveDe(c); D.flash('Cabina d' + (a.art === 'el' ? 'el ' : 'e la ') + a.n[0].toLowerCase() + a.n.slice(1)); } }
 function enCabina(dt) {
   prep = preparaCol(YO.x, YO.y, oc.st >= 0 ? 6 : 2); recoge(YO.x, YO.y); cabinaEn(YO.c, reloj(), oc); const tx = Math.cos(oc.yaw), ty = Math.sin(oc.yaw), h = Math.atan2(tx, ty);
@@ -222,7 +224,7 @@ export function teclaYo(c) {
   else if (c === 'KeyL') abre(!MISION.abierta);
   else if (c === 'Space') { if (YO.modo === 'pie') { if (!YO.aire && pideSalto < 0) { pideSalto = 0; YO.ocio = 0; } } else if (YO.modo === 'tren' && S.auto && estTren() && S.wait > .5) S.wait = .2; }
   else if (c === 'KeyC') { if (YO.modo !== 'tren') YO.cam.n = (YO.cam.n + 1) % 3; }
-  else if (c === 'KeyT') { if (YO.modo === 'cabina') ponRitmo(YO.calma >= 0 ? YO.ritmo : YO.ritmo === 1 ? 2 : YO.ritmo === 2 ? 4 : 1); }
+  else if (c === 'KeyT') { if (YO.modo === 'cabina') ponRitmo(YO.calma >= 0 ? YO.ritmo : YO.ritmo % 4 + 1); }
   else if (c === 'KeyR') { if (YO.modo === 'pie') pasa(nace); }
   else if (c === 'KeyB') Snd.horn();
   return true;
@@ -249,7 +251,7 @@ const TECLAS = [['W A S D', 'caminar'], ['Mayús', 'correr'], ['Espacio', 'salta
 function rotulos(carro) { $('#yoAyuda').innerHTML = (carro === 'moto' ? TCARRO.map(q => [q[0], q[0] === 'Espacio' ? 'freno a fondo' : q[1] === 'bajarte del carro' ? 'bajarte de la moto' : q[1]]) : carro === 'tren' ? TTREN : carro === 'maquinista' ? TMAQ : carro ? TCARRO : TECLAS).map(([k, x]) => '<span>' + k.split(' ').map(q => '<kbd>' + q + '</kbd>').join('') + ' ' + x + '</span>').join(''); $('#yoBot [data-k=Space]').textContent = carro === 'tren' || carro === 'maquinista' ? 'Salir ya' : carro ? 'Freno' : 'Saltar'; $('#yoBot [data-k=KeyT]').textContent = carro === 'moto' || carro === 'carro' ? 'Pito' : 'Ritmo'; }
 function interfaz() {
   const d = document.createElement('div'); d.id = 'yo'; d.innerHTML = '<div id="yoFundido"></div><div id="yoSitio"><b></b><span></span></div><button type="button" id="yoAcc" hidden><kbd>E</kbd><span><b></b><small></small></span></button><div id="yoInfo" hidden></div>'
-    + '<div id="yoRitmo" role="group" aria-label="Velocidad del viaje en MegaCable" hidden><span>Velocidad</span><button type="button" data-n="1">×1</button><button type="button" data-n="2">×2</button><button type="button" data-n="4">×4</button><kbd>T</kbd></div>'
+    + '<div id="yoRitmo" role="group" aria-label="Velocidad del viaje" hidden><span>Velocidad</span><button type="button" data-n="1">×1</button><button type="button" data-n="2">×2</button><button type="button" data-n="3">×3</button><button type="button" data-n="4">×4</button><kbd>T</kbd></div>'
     + '<div id="yoAyuda" class="glass"></div>'
     + '<div id="yoTactil"><div id="yoPal"><i></i></div><div id="yoBot"><button type="button" data-k="Space">Saltar</button><button type="button" data-k="KeyC">Cámara</button><button type="button" data-k="KeyT">Ritmo</button></div></div>';
   $('#stage').appendChild(d); el = { acc: $('#yoAcc'), at: $('#yoAcc b'), as: $('#yoAcc small'), info: $('#yoInfo'), sb: $('#yoSitio b'), ss: $('#yoSitio span'), rit: $('#yoRitmo') }; for (const b of d.querySelectorAll('#yoRitmo button')) b.onclick = () => { ponRitmo(+b.dataset.n); D.foco(); };
@@ -257,7 +259,7 @@ function interfaz() {
   const p = $('#yoPal'), i = p.firstChild, mueve = e => { const r = p.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = 1 - (e.clientY - r.top) / r.height * 2; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } YO.palanca.x = x; YO.palanca.y = y; i.style.transform = `translate(${x * 34}px,${-y * 34}px)`; }, suelta = () => { YO.palanca.x = YO.palanca.y = 0; i.style.transform = ''; };
   p.addEventListener('pointerdown', e => { e.preventDefault(); try { p.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } mueve(e); }); p.addEventListener('pointermove', e => { if (e.buttons || e.pressure > 0) mueve(e); }); p.addEventListener('pointerup', suelta); p.addEventListener('pointercancel', suelta);
 }
-let ur = ''; function pinta() { const kr = YO.modo === 'cabina' && !fundido ? YO.ritmo + '|' + (YO.calma >= 0) : ''; if (kr !== ur) { ur = kr; el.rit.hidden = !kr; for (const b of el.rit.querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.n === YO.ritmo); el.rit.classList.toggle('calma', YO.calma >= 0); }
+let ur = ''; function pinta() { const bus = YO.modo === 'bus', rt = bus ? MB.ritmo : YO.ritmo, cal = bus ? MB.calma : YO.calma >= 0, kr = (bus || YO.modo === 'cabina') && !fundido ? rt + '|' + cal : ''; if (kr !== ur) { ur = kr; el.rit.hidden = !kr; for (const b of el.rit.querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.n === rt); el.rit.classList.toggle('calma', cal); }
   const a = fundido ? null : YO.accion, k = a ? a.txt + '|' + a.sub : ''; if (k !== ultimo) { ultimo = k; el.acc.hidden = !a; if (a) { el.at.textContent = a.txt; el.as.textContent = a.sub; } } const i = fundido ? '' : info; if (i !== ut) { ut = i; el.info.hidden = !i; el.info.textContent = i; } }
 /* radar: la ciudad de alrededor, girada como la cámara, con las estaciones del TGV y del MegaCable; las lejanas se quedan en el borde */
 export function radarYo(cam) {

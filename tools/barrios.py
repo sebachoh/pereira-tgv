@@ -71,7 +71,15 @@ def area(e):
         p = [N[n] for n in e['nodes'] if n in N]; return Polygon(p).buffer(0) if len(p) > 3 and e['nodes'][0] == e['nodes'][-1] else None
     g = [LineString(p) for p in ([N[n] for n in V[m['ref']]['nodes'] if n in N] for m in e['members'] if m['type'] == 'way' and m['ref'] in V) if len(p) > 1]
     if not g: return None
-    a = unary_union(list(polygonize(unary_union(g)))); return a if not a.is_empty else None
+    a = unary_union(list(polygonize(unary_union(g))))
+    if a.is_empty:   # le falta un tramo (una vía borrada en OSM): se cierra en recta entre las dos puntas sueltas
+        c = {}
+        for m in e['members']:
+            if m['type'] == 'way' and m['ref'] in V:
+                for n in (V[m['ref']]['nodes'][0], V[m['ref']]['nodes'][-1]): c[n] = c.get(n, 0) + 1
+        q = [N[n] for n, k in c.items() if k == 1 and n in N]
+        if len(q) == 2 and Point(q[0]).distance(Point(q[1])) < 250: print('cierro', e['tags']['name'], round(Point(q[0]).distance(Point(q[1]))), 'm'); a = unary_union(list(polygonize(unary_union(g + [LineString(q)]))))
+    return a if not a.is_empty else None
 def abierta(e):   # un límite que no cierra: su centro, como punto aproximado
     p = [N[n] for m in e['members'] if m['type'] == 'way' and m['ref'] in V for n in V[m['ref']]['nodes'] if n in N]; return (sum(a for a, _ in p) / len(p), sum(b for _, b in p) / len(p))
 def anillos(a, tol):
@@ -97,6 +105,9 @@ for e in rel + [V[i] for i in IDS['way'] if i in V]:
     r = (n, round(a.centroid.x / 20), round(a.centroid.y / 20))
     if r in vistos: continue
     vistos.add(r); barrios.append([n, k, 0 if niv in ('9', '10') or t.get('place') == 'neighbourhood' else 1, a])
+# la raya entre El Lago y Centenario va por el eje de la 30 de Agosto; la avenida y la estación Centenario, de la calle 23 a la 28, se le dan enteras a Centenario
+FRANJA = {'Centenario': LineString([(2015, 3109), (2127, 3097), (2262, 3076), (2400, 3066), (2470, 3053)]).buffer(24, cap_style=2)}
+for b in barrios: b[3] = b[3].union(FRANJA[b[0]]).buffer(0) if b[0] in FRANJA else b[3].difference(FRANJA['Centenario']) if b[3].intersects(FRANJA['Centenario']) else b[3]
 # lo que cae encima de un barrio con su mismo nombre sobra
 barrios = [b for b in barrios if not (b[2] == 1 and any(c[2] == 0 and llave(c[0]) == llave(b[0]) and c[3].distance(b[3]) < 60 for c in barrios))]
 def pon(n, k, x, y, alc, de):

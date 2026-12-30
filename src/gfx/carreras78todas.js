@@ -1,0 +1,3 @@
+/* Los tramos de las carreras 7.ª y 8.ª, de oriente a occidente. */
+import './c78t1.js';
+export { C78, prepC78, buildC78 } from './carreras78.js';
