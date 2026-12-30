@@ -16,7 +16,8 @@ import { TRK } from './trackgfx.js';
 import { tex } from './landmarks.js';
 import { Buf } from './victoria.js';
 import { caraSem } from './semaforos.js';
-import { calle, K, N, S, CAL, rgb, enF, casa, caja, barra, tubo, disco, suelta, PROPIO, gt } from './calle.js';
+import { parqueado } from './megabusmodelo.js';
+import { calle, K, N, S, CAL, rgb, enF, casa, caja, barra, tubo, disco, gt } from './calle.js';
 import { EJE, CRUCES } from './carrera10data.js';
 
 const HW = 3.35, ANDEN = 5.8, S0 = 2.2, S1 = 764.2, FIN = 1031, C19B = 519.5, OE = -6.1, ANE = 2.2;   /* OE: sardinel sur entre las calles 17 y 14; ANE: ancho de esos andenes */
@@ -303,15 +304,6 @@ function prep(X) {
     const c = q[0] > 858 && q[0] < 935 && W.bH[b] > 18 ? [172, 169, 158] : q[0] > 950 && q[0] < 1032 && q[1] < 22 && W.bH[b] < 8 ? [150, 128, 108] : null; if (!c) continue; W.bAttr[b] |= 16; c.forEach((v, k) => { W.bRGB[b * 3 + k] = v; }); W.bPlain.set(b, -1); W.bKind[b] = 0; W.bRect[b] = 0; if (W.bH[b] > 18) X.C.concreto.push(b); else if (W.bH[b] > 4) { W.bZ1[b] -= W.bH[b] - 4; W.bH[b] = 4; } }
 }
 
-/* ───────── los buses del Megabús: verdes, con su franja de ventanas oscuras; u hacia delante ───────── */
-export function bus(B, art) {
-  const F = PROPIO, v = [.16, .5, .2], v2 = [.12, .4, .16], vd = [.07, .1, .12], ne = [.05, .05, .055], na = [.93, .42, .1], am = [.95, .78, .16];
-  const cuerpo = (a, b) => { caja(B, F, a, b, -1.25, 1.25, .38, 2.95, v); caja(B, F, a + .25, b - .25, -1.05, 1.05, 2.95, 3.12, v2); for (const s of [-1, 1]) { caja(B, F, a + .35, b - .45, s * 1.25 - .015, s * 1.25 + .015, 1.42, 2.45, vd); for (let u = a + 1.7; u < b - .8; u += 1.42) caja(B, F, u, u + .09, s * 1.27 - .015, s * 1.27 + .015, 1.42, 2.45, v); caja(B, F, (a + b) / 2 - .32, (a + b) / 2 + .02, s * 1.26 - .015, s * 1.26 + .015, .75, 1.09, na); caja(B, F, (a + b) / 2 - .06, (a + b) / 2 + .28, s * 1.26 - .015, s * 1.26 + .015, .95, 1.29, am); } };
-  const rueda = u => { for (const s of [-1.27, .95]) disco(B, F, u, s, s + .32, .48, .48, ne, 10); };
-  if (art) { cuerpo(-9, -.55); cuerpo(.55, 9); caja(B, F, -.55, .55, -1.1, 1.1, .5, 2.85, [.13, .13, .14]); for (let u = -.45; u < .5; u += .2) caja(B, F, u, u + .08, -1.16, 1.16, .45, 2.9, [.2, .2, .21]); for (const u of [-6.2, 2.4, 6.6]) rueda(u); } else { cuerpo(-5.4, 5.4); for (const u of [-3, 3.1]) rueda(u); }
-  const e = art ? 9 : 5.4; caja(B, F, e, e + .05, -1.1, 1.1, 1.25, 2.75, vd); caja(B, F, e, e + .06, -.8, .8, 2.5, 2.78, [.95, .6, .12]); for (const s of [-1.05, .75]) { caja(B, F, e, e + .06, s, s + .3, .68, .88, [.96, .94, .82]); caja(B, F, -e - .06, -e, s, s + .3, 1.05, 1.5, [.75, .08, .06]); } caja(B, F, -e - .05, -e, -.95, .95, 1.75, 2.6, vd);
-}
-
 /* ───────── lo pintado: SOLO BUS y las flechas ───────── */
 const texBus = () => tex(512, 256, c => { let q = 7; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; c.clearRect(0, 0, 512, 256); c.fillStyle = 'rgba(240,239,230,.95)'; c.font = '900 118px Arial, Helvetica, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; 
   /* dos renglones que lee quien circula: SOLO primero, BUS después (u crece hacia delante) */
@@ -431,7 +423,7 @@ function piezas(X) {
   oriente(X, { muro, vuelo, cuelga, tira, farola, BL, BT, BC, bla, zC });
 
   /* 9. los buses: uno en la estación de la calle 20, otro frente a la calle 21, otro en la 18 y otro llegando a la Victoria */
-  for (const [s, art] of [[151, 1], [240, 0], [372, 0], [446, 1], [688, 1], [905, 1]]) { const F = marcoEje(s, 1.78), a = p3(s - 5, 1.78, ZC), b = p3(s + 5, 1.78, ZC), z = Math.max(p3(s, 1.78, ZC)[2], (a[2] + b[2]) / 2) + .02, G = { a: F.a, tx: F.tx, ty: F.ty, nx: F.ty, ny: -F.tx }, k0 = BL.p.length; suelta(BL, G, z, B => bus(B, art)); const pend = (b[2] - a[2]) / 10; for (let k = k0; k < BL.p.length; k += 3) BL.p[k + 1] += ((BL.p[k] - F.a[0]) * F.tx - (BL.p[k + 2] + F.a[1]) * F.ty) * pend; }
+  for (const s of [151, 240, 358, 446, 688, 905]) parqueado(d => pt(s + d, 1.78), (x, y) => gt(x, y) + ZC + .02, { destino: 'LA VICTORIA', ruta: 'T2', abierto: s === 446 });
 
   /* mallas propias: pintura del piso, letras del carril, luminarias y charcos de luz */
   const DS = THREE.DoubleSide, dec = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: .9, side: DS, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }, o)), pon = (B, m, ord, nom) => { const me = B.mesh(m, false, ord); if (me) { me.name = nom; me.castShadow = false; grp.add(me); C.tri += B.i.length / 3; } };

@@ -34,7 +34,7 @@ function sube(c, de) {
   const m = mod(c), h = de === 'quieto' ? Math.atan2(c.dx, c.dy) : c.h;
   A = { moto: !!c.moto, casco: c.casco, ropa: c.ropa, lean: 0, k: c.k, col: c.col, taxi: c.taxi, pla: c.pla, L: m.L, W: m.W, H: m.H, eje: m.wf - m.wr, r: m.r, rod: c.rod || 0, vira: c.vira || 0, x: c.x, y: c.y, z: c.z, h, v: 0, vl: 0, giro: 0, vz: 0, aire: 0, edad: 0, pend: c.pend || 0, lado: c.lado || 0, m: new THREE.Matrix4(), parado: 0, freno: 1, gas: 0, n: nombre(c), id: c.id || 0 };
   if (de === 'quieto') quitar([c]); else quitaAuto(c); TRA.mio = A; coloca(A);
-  if (de === 'trafico') echa(A); entra = .42; YO.modo = 'carro'; YO.v = YO.vx = YO.vy = YO.vz = 0; YO.aire = false; YO.lado = 0; YO.cam.n = 0; YO.cam.quieta = 9; Snd.puerta(); D.rotulos(A.moto ? 'moto' : 'carro', sube[A.moto ? 'dm' : 'dc'] ? 0 : 14); sube[A.moto ? 'dm' : 'dc'] = 1;
+  if (de === 'trafico') echa(A); entra = .42; YO.modo = 'carro'; YO.v = YO.vx = YO.vy = YO.vz = 0; YO.aire = false; YO.lado = 0; YO.cam.n = 0; YO.cam.quieta = 9; Snd.puerta(); D.rotulos(A.moto ? 'moto' : 'carro');
   YO.ax = YO.x; YO.ay = YO.y;
 }
 /* punto junto a la puerta: lado 1 izquierda, −1 derecha; av metros hacia delante del centro */
@@ -75,7 +75,7 @@ export function pasoCarro(dt) {
       const cx = pt.x = A.x + Math.sin(A.h) * a, cy = pt.y = A.y + Math.cos(A.h) * a, r = mt ? .3 : A.W / 2 - .02; pt.z = A.z + Math.sin(A.pend) * a; empuja(pt, r, mt ? 1.6 : 1.9 * r + .5, .4); let ex = pt.x - cx, ey = pt.y - cy; const topa = (e, f, otro) => { const l = Math.hypot(e, f); if (l < 1e-4) return; const nx = e / l, ny = f / l; A.x += e; A.y += f; A.h += clamp((Math.cos(A.h) * e - Math.sin(A.h) * f) * a / (a * a + 1.6) * .8, -.06, .06); const vn = vx * nx + vy * ny; if (vn < 0) { const k = otro && !mt ? .62 : 1.12; vx -= nx * vn * k; vy -= ny * vn * k; const ro = otro ? 1 : .985; vx *= ro; vy *= ro; if (-vn > choque) choque = -vn; if (otro) { const c = otro.largo ? -vn > 2.2 ? arranca(otro) : null : otro; if (c) golpea(c, nx * vn * .62, ny * vn * .62); } } };
       topa(ex, ey);
       const caja = (o, otro) => { if (A.z > o.z + o.alto || o.z > A.z + A.H) return; pt.x = A.x + Math.sin(A.h) * a; pt.y = A.y + Math.cos(A.h) * a; const px = pt.x, py = pt.y; if (empujaCaja(pt, r, o.x, o.y, o.fx, o.fy, o.largo / 2, o.ancho / 2)) topa(pt.x - px, pt.y - py, otro); };
-      if (W.carrosCerca) for (const o of W.carrosCerca(A.x, A.y, 8)) caja(o, o); for (const o of autosCerca(A.x, A.y, 8)) caja(o, o.c); if (W.busesCerca) for (const o of W.busesCerca(A.x, A.y, 16)) caja(o);
+      if (W.carrosCerca) for (const o of W.carrosCerca(A.x, A.y, 8)) caja(o, o); for (const o of autosCerca(A.x, A.y, 8)) caja(o, o.c); if (W.busesCerca) for (const o of W.busesCerca(A.x, A.y, 16, true)) caja(o);
       for (let k = 0; k < cars.length; k++) { const c = poses[k]; if (Math.abs(c.cx - A.x) > 16 || Math.abs(c.cy - A.y) > 16) continue; const l = Math.hypot(c.fx, c.fy) || 1; caja({ x: c.cx, y: c.cy, z: c.cz, alto: 4, fx: c.fx / l, fy: c.fy / l, largo: cars[k].len + .6, ancho: 2.94 }); } } }
   { const X = Math.sin(A.h), Y = Math.cos(A.h); v = vx * X + vy * Y; A.vl = vx * Y - vy * X; }
   golpeT -= dt; if (choque > 1.6 && golpeT <= 0) { golpeT = .25; Snd.choque(clamp(choque / 14, .15, 1)); sacude = Math.min(1, choque / 12); } sacude *= Math.exp(-dt * 5);

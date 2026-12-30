@@ -24,6 +24,7 @@ import { clamp, lerp } from '../util.js';
 import { W, M as META } from '../world.js';
 import { G } from './scene.js';
 import { caraSem } from './semaforos.js';
+import { parqueado } from './megabusmodelo.js';
 import { TRK } from './trackgfx.js';
 import { mergeStatic } from './merge.js';
 import { tex } from './landmarks.js';
@@ -182,7 +183,7 @@ function materiales(O) {
   M.acero = liso(0xaeb2b5, { metalness: .55, roughness: .45 }); M.gris = liso(0x7c8185, { metalness: .4, roughness: .55 }); M.verde = liso(0x2f8f58, { roughness: .6 }); M.neg = liso(0x1d1f22, { roughness: .7 }); M.ama = liso(0xe3bd1c, { roughness: .6 }); M.sem = [liso(0xd0352b, { roughness: .5 }), liso(0xe3bd1c, { roughness: .5 }), liso(0x3fae52, { roughness: .5 })];
   M.vidO = liso(0x24313a, { roughness: .25, metalness: .3 }); M.cris = new THREE.MeshStandardMaterial({ color: 0xa9cdd6, roughness: .1, metalness: .2, transparent: true, opacity: .38, side: DS, depthWrite: false });
   M.lama = new THREE.MeshStandardMaterial({ side: DS, metalness: .4, roughness: .5, map: tex(8, 64, (c, w, h) => { c.fillStyle = '#3a4046'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 11) { c.fillStyle = '#b9bdc0'; c.fillRect(0, y, w, 7); } }) });
-  M.busV = liso(0x3fa04c, { roughness: .45, metalness: .2 }); M.cre = liso(0xeadfc3, { side: DS }); M.ter = liso(0xa9483a, { side: DS, roughness: .7 }); M.bla = liso(0xf0efea, { roughness: .6 }); M.sol = liso(0xe07a1c, { roughness: .6 });
+  M.cre = liso(0xeadfc3, { side: DS }); M.ter = liso(0xa9483a, { side: DS, roughness: .7 }); M.bla = liso(0xf0efea, { roughness: .6 }); M.sol = liso(0xe07a1c, { roughness: .6 });
   /* fachadas del centro comercial: un vano de 4,6 × 9,2 m. La arcada va recortada (se ve la galería de detrás); la tapia, cerrada */
   const arco = abierto => (c, X, Y, Rr, w, h) => {
     if (abierto) c.clearRect(0, 0, w, h); else { Rr(0, 0, BAY, HF, CRE); ruido(R, c, w, h, 700, ['rgba(90,80,60,.06)', 'rgba(255,255,255,.07)'], 8); }
@@ -283,8 +284,7 @@ export function buildPlazaSol() {
     for (const sq of [82, 90, 98]) box(O.parts, S(sq, OC), zp + 2.94, 1.6, .2, .05, ED, O.M.luz, false);
     LUCES.push([...S(84, OC), ZA, 11], [...S(97, OC), ZA, 11]);
     /* el articulado, parado en el andén del carril de Santa Rosa */
-    { const ob = I0 - 1.42, zb = ZA + DZ; for (const [sc, L] of [[84.6, 9.4], [94.4, 8.2]]) { box(O.parts, S(sc, ob), zb + .34, L, 2.5, 2.63, ED, M.busV); box(O.parts, S(sc, ob), zb + 1.55, L - .5, 2.54, .95, ED, M.vidO, false); box(O.parts, S(sc, ob), zb + 2.97, L - .6, 2.1, .16, ED, M.bla, false); for (const d of [-L / 2 + 1.7, L / 2 - 1.7]) box(O.parts, S(sc + d, ob), zb, 1.05, 2.54, .8, ED, M.neg, false); }
-      box(O.parts, S(89.8, ob), zb + .5, 1.1, 2.3, 2.4, ED, M.neg); box(O.parts, S(98.55, ob), zb + .9, .08, 2.1, 1.6, ED, M.vidO, false); } }
+    parqueado(d => S(89.6 + d, I0 - 1.42), () => ZA + DZ, { destino: 'CUBA', ruta: 'T3', abierto: true }); }
 
   /* ── 3. Plaza del Sol: suelos ── */
   const ZT = ZA + 8.5;

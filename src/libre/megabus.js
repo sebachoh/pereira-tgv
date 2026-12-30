@@ -5,8 +5,7 @@ import * as THREE from 'three';
 import { clamp } from '../util.js';
 import { W, gz, gzDraw } from '../world.js';
 import { G } from '../gfx/scene.js';
-import { Buf } from '../gfx/victoria.js';
-import { bus } from '../gfx/carrera10.js';
+import { MBUS, EJES, SILLA, creaArticulado, cajasDe, apoyo } from '../gfx/megabusmodelo.js';
 import { BUS } from '../gfx/megabus.js';
 import { A30 } from '../gfx/avenida30.js';
 import { BUSS, BUSN } from '../gfx/avenida30data.js';
@@ -14,8 +13,8 @@ import { RUTA } from './rutabus.js';
 import { piso, empujaCaja } from './colision.js';
 import { hecha } from './misiones.js';
 
-const N = 5, VM = 12.5, AC = 1.05, PARA = 16, EJE = 6, LARGO = 9.05, ANCHO = 1.27;
-export const MB = { listo: false, TT: 0, grupo: null, buses: [], extra: 0, abordo: null, rapido: false };
+const N = 5, VM = 12.5, AC = 1.05, PARA = 16, EJE = 6, LARGO = 9.05, ANCHO = 1.27, RUEDA = .5;
+export const MB = { listo: false, TT: 0, buses: [], extra: 0, abordo: null, rapido: false };
 let LIN = null, API = null, YO = null; const reloj = () => G.time + MB.extra;
 /* nombre corto de una parada: sin la calle con que la distingue el mapa */
 const corto = n => n.replace(/ (CL|K)[ \d-].*$/, '');
@@ -40,32 +39,38 @@ export function preparaBus(api, yo) {
     /* horario: parada, tramo con arranque y frenada, parada… */
     const par = r.par.map(([n, s]) => { const e = BUS.list.find(q => q.name === n); return { n: corto(n), s, e, t: 0 }; }), L = { P: r.P, S, par, t0 }; par.forEach((p, k) => { p.t = t0; t0 += PARA; if (k < par.length - 1) { p.d = par[k + 1].s - p.s; const ta = VM / AC; p.vm = p.d > VM * ta ? VM : Math.sqrt(p.d * AC); p.ta = p.vm / AC; p.tv = 2 * p.ta + (p.d - p.vm * p.ta) / p.vm; t0 += p.tv; } }); L.t1 = t0; return L; });
   W.carrilBus = LIN.map(L => L.P);   /* para que el tráfico (trafico.js) les deje libre el carril */
-  MB.TT = t0; const g = MB.grupo = new THREE.Group(); g.name = 'megabus-movil'; const B = new Buf(); bus(B, 1); const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .15, envMapIntensity: .8 }); const ref = B.mesh(m, true, 0);
-  for (let k = 0; k < N; k++) { const o = new THREE.Mesh(ref.geometry, m); o.castShadow = o.receiveShadow = true; o.rotation.order = 'YZX'; g.add(o); MB.buses.push({ k, o, x: 0, y: 0, z: 0, h: 0, fx: 0, fy: 1, L: null, s: 0, par: -1, falta: 0, dz: .16, ptz: null }); }
-  G.scene.add(g); g.visible = false; mueve(true);
+  MB.TT = t0;
+  for (let k = 0; k < N; k++) { const m = creaArticulado(); m.visible = false; MB.buses.push({ k, m, aviso: '', x: 0, y: 0, z: 0, h: 0, fx: 0, fy: 1, L: null, s: 0, par: -1, falta: 0, dz: .16, ptz: null }); }
+  mueve(true);
 }
 const en = (L, s, o) => { const { P, S } = L; s = clamp(s, 0, S[S.length - 1]); let a = 0, b = S.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (S[m] <= s) a = m; else b = m; } const f = (s - S[a]) / (S[b] - S[a] || 1); o.x = P[a][0] + (P[b][0] - P[a][0]) * f; o.y = P[a][1] + (P[b][1] - P[a][1]) * f; return o; };
-const A = {}, C = {};
+const A = {}, C = {}, PE = [];
 /* dónde va el bus k ahora mismo */
 function pon(b) {
   const t = ((reloj() + b.k * MB.TT / N) % MB.TT + MB.TT) % MB.TT, L = t < LIN[0].t1 ? LIN[0] : LIN[1], Q = L.par; let i = Q.length - 1; while (i > 0 && Q[i].t > t) i--; const p = Q[i], q = t - p.t; b.L = L; b.i = i;
-  if (q < PARA) { b.s = p.s; b.v = 0; b.par = i; b.falta = PARA - q; } else { const u = q - PARA, r = p.tv - u; b.par = -1; b.falta = r; b.v = u < p.ta ? AC * u : r < p.ta ? AC * r : p.vm; b.s = p.s + (u < p.ta ? AC * u * u / 2 : r < p.ta ? p.d - AC * r * r / 2 : p.vm * p.ta / 2 + p.vm * (u - p.ta)); }
+  if (q < PARA) { b.s = p.s; b.v = 0; b.par = i; b.falta = PARA - q; b.frena = true; } else { const u = q - PARA, r = p.tv - u; b.par = -1; b.falta = r; b.v = u < p.ta ? AC * u : r < p.ta ? AC * r : p.vm; b.frena = r < p.ta; b.s = p.s + (u < p.ta ? AC * u * u / 2 : r < p.ta ? p.d - AC * r * r / 2 : p.vm * p.ta / 2 + p.vm * (u - p.ta)); }
   en(L, b.s + EJE, A); en(L, b.s - EJE, C); const l = Math.hypot(A.x - C.x, A.y - C.y) || 1; b.x = (A.x + C.x) / 2; b.y = (A.y + C.y) / 2; b.fx = (A.x - C.x) / l; b.fy = (A.y - C.y) / l; b.h = Math.atan2(b.fx, b.fy);
 }
 const suelo = (x, y) => Math.max(gz(x, y), gzDraw(x, y));
+/* los letreros: a dónde va por fuera y qué parada sigue por dentro */
+function letrero(b) { const Q = b.L.par, ult = b.par === Q.length - 1, V = ult ? LIN[1 - LIN.indexOf(b.L)].par : Q, a = b.par >= 0 ? 'ESTACIÓN ' + Q[b.par].n : 'PRÓXIMA PARADA: ' + Q[b.i + 1].n, t = V[V.length - 1].n + '|' + a; if (t === b.aviso) return; b.aviso = t; b.m.letrero.pinta(V[V.length - 1].n.toUpperCase(), 'T1', a.toUpperCase()); }
 function mueve(todo) {
-  for (const b of MB.buses) { pon(b); const d = Math.hypot(b.x - YO.x, b.y - YO.y); b.o.visible = d < 1200; if (!b.o.visible && !todo) continue;
+  for (const b of MB.buses) { pon(b); const d = Math.hypot(b.x - YO.x, b.y - YO.y); b.m.visible = YO.on && d < 1500; if (!b.m.visible && !todo) continue;
     const za = suelo(b.x + b.fx * EJE, b.y + b.fy * EJE), zb = suelo(b.x - b.fx * EJE, b.y - b.fy * EJE), zm = (za + zb) / 2;
     /* junto a la persona se conoce la calzada dibujada: se guarda cuánto sube sobre el relieve */
     if (d < 4) { const p = piso(b.x, b.y, zm + 1.2, 0); if (Math.abs(p - zm) < 1.3) b.dz += (p - zm - b.dz) * .06; } else b.dz += (.16 - b.dz) * .01;
-    b.z = zm + b.dz; b.o.position.set(b.x, b.z, -b.y); b.o.rotation.set(0, Math.atan2(b.fy, b.fx), Math.atan2(za - zb, 2 * EJE)); }
+    b.z = zm + b.dz; EJES.forEach((e, i) => { en(b.L, b.s + e, A); const q = PE[i] = apoyo(A.x, A.y, b.fx, b.fy, suelo); q[2] += b.dz; }); const m = b.m; m.pon(PE);
+    /* las ruedas ruedan lo que avanza el bus y las de adelante miran a donde va la curva; las puertas abren al parar y cierran antes de salir */
+    m.rod = b.s / RUEDA; en(b.L, b.s + EJES[0] + 2.5, A); en(b.L, b.s + EJES[0] - .5, C); { const u = A.x - C.x, v = A.y - C.y; m.giro = u * u + v * v > 1 ? clamp(Math.atan2(m.f[0] * v - m.f[1] * u, m.f[0] * u + m.f[1] * v), -.6, .6) : 0; } m.freno = b.frena; m.meta = b.par >= 0 && b.falta > 1.9 && b.falta < PARA - .5 ? 1 : 0;
+    letrero(b); }
 }
 /* una vez por cuadro */
-export function pasoBus(dt) { if (!MB.listo) return; MB.grupo.visible = YO.on; if (A30.buses) A30.buses.visible = !YO.on; if (!YO.on) return; if (MB.rapido && MB.abordo) MB.extra += dt * 3; mueve(false); }
-export const busesCerca = (x, y, r) => { const L = []; if (MB.listo && YO.on) for (const b of MB.buses) if (Math.hypot(b.x - x, b.y - y) < r + 9) L.push({ x: b.x, y: b.y, z: b.z, fx: b.fx, fy: b.fy, largo: LARGO * 2, ancho: ANCHO * 2, alto: 3.1, v: b.v }); return L; };
+export function pasoBus(dt) { if (!MB.listo) return; if (A30.buses) A30.buses.visible = !YO.on; if (!YO.on) { for (const b of MB.buses) b.m.visible = false; return; } if (MB.rapido && MB.abordo) MB.extra += dt * 3; mueve(false); }
+/* cada articulado son dos cajas, para que se pueda doblar. Con todos, también los que están parqueados (al tráfico no le estorban: ninguno va por su carril) */
+export const busesCerca = (x, y, r, todos) => { const L = []; if (!MB.listo || !YO.on) return L; for (const b of MB.buses) if (Math.hypot(b.x - x, b.y - y) < r + 9) L.push(...cajasDe(b.m, b.v)); if (todos) for (const m of MBUS.L) if (m.quieto && m.visible && Math.hypot(m.x - x, m.y - y) < r + 11) L.push(...cajasDe(m, 0)); return L; };
 W.busesCerca = busesCerca;
 /* el bus estorba a quien va a pie */
-export function chocaBus(p, r, alto) { for (const c of busesCerca(p.x, p.y, 3)) if (p.z < c.z + c.alto && p.z + alto > c.z) empujaCaja(p, r, c.x, c.y, c.fx, c.fy, LARGO, ANCHO); }
+export function chocaBus(p, r, alto) { for (const c of busesCerca(p.x, p.y, 3, true)) if (p.z < c.z + c.alto && p.z + alto > c.z) empujaCaja(p, r, c.x, c.y, c.fx, c.fy, c.largo / 2, c.ancho / 2); }
 
 /* ¿está la persona en la parada p de la línea L? En el andén de la estación o en la acera de al lado */
 const enParada = (L, p) => { en(L, p.s, A); if (Math.hypot(A.x - YO.x, A.y - YO.y) < 8.5) return true; const e = p.e; if (!e) return false; const dx = YO.x - e.cx, dy = YO.y - e.cy; return Math.abs(dx * e.ux + dy * e.uy) < e.L / 2 + 9 && Math.abs(dy * e.ux - dx * e.uy) < e.Wd / 2 + 1.6 && Math.hypot(A.x - e.cx, A.y - e.cy) < 32; };
@@ -77,13 +82,15 @@ export function accionBus() {
     API.accion('Esperar el Megabús', 'Estación ' + p.n + ' · llega en ' + (m > 60 ? Math.floor(m / 60) + ' min ' : '') + Math.round(m % 60) + ' s', () => API.pasa(() => { MB.extra += Math.max(0, m - 1.5); })); return true; }
   return false;
 }
-function sube(b) { MB.abordo = b; MB.rapido = false; b.desde = b.L.par[b.par].n; b.giro = false; YO.modo = 'bus'; YO.otro = VIAJE; YO.vx = YO.vy = YO.v = 0; YO.aire = false; YO.cam.n = 0; YO.cam.yaw = b.h; YO.cam.pitch = -.2; YO.hb = null; }
+function sube(b) { MB.abordo = b; MBUS.dentro = b.m; MB.rapido = false; b.desde = b.L.par[b.par].n; b.giro = false; YO.modo = 'bus'; YO.otro = VIAJE; YO.vx = YO.vy = YO.v = 0; YO.aire = false; YO.cam.n = 0; YO.cam.yaw = b.h; YO.cam.pitch = -.2; YO.hb = null; }
+/* un punto del cuerpo de adelante (x hacia el frente, y a la izquierda, z desde el piso de la calle), en el mapa */
+const OJO = 2.2, ASIENTO = .92, pv = new THREE.Vector3(), enCaja = (m, x, y, z) => { const c = m.C[0]; pv.set(x, z, -y).applyQuaternion(c.quaternion).add(c.position); return [pv.x, -pv.z, pv.y]; };
 const VIAJE = {
-  /* en primera persona se mira por el parabrisas: el bus del centro es una carrocería sin interior */
-  ojo() { const b = MB.abordo; return [b.x + b.fx * (LARGO + .3), b.y + b.fy * (LARGO + .3), b.z + 1.95]; },
+  /* en primera persona se va sentado adelante, a la derecha, y se ve el bus por dentro */
+  ojo() { return enCaja(MB.abordo.m, SILLA[0] + .14, SILLA[1], OJO); },
   paso(dt) {
     const b = MB.abordo; if (YO.hb != null) { let g = b.h - YO.hb; g = Math.atan2(Math.sin(g), Math.cos(g)); if (Math.abs(g) < 1) YO.cam.yaw += g; else YO.cam.yaw = b.h; } YO.hb = b.h; YO.h = b.h; YO.lado = 0;
-    YO.x = b.x + b.fx * 3 + b.fy * .75; YO.y = b.y + b.fy * 3 - b.fx * .75; YO.z = YO.zv = b.z + .62; YO.centro = { x: b.x, y: b.y, z: b.z + 2.2 }; const Q = b.L.par, ult = b.par === Q.length - 1;
+    { const p = enCaja(b.m, SILLA[0], SILLA[1], ASIENTO); YO.x = p[0]; YO.y = p[1]; YO.z = YO.zv = p[2]; } YO.centro = { x: b.x, y: b.y, z: b.z + 2.2 }; const Q = b.L.par, ult = b.par === Q.length - 1;
     if (b.par >= 0) { MB.rapido = false; const p = Q[b.par], n = ult ? LIN[1 - LIN.indexOf(b.L)].par[1] : Q[b.par + 1];
       API.accion('Bajarte en ' + p.n, 'o quédate para seguir hacia ' + n.n + ' · sale en ' + Math.ceil(b.falta) + ' s', () => API.pasa(() => baja(b, p)));
       if (ult && b.falta < .4 && !b.giro) { b.giro = true; API.pasa(() => { MB.extra += .5; YO.hb = null; }); } if (!ult) b.giro = false; }
@@ -91,12 +98,12 @@ const VIAJE = {
   },
   tecla(c) { if (c === 'KeyT') { MB.rapido = !MB.rapido && MB.abordo.par < 0; return true; } return false; }
 };
-/* al bajar: el andén de la estación si queda a mano; si no, la acera de uno u otro lado */
+/* al bajar: el andén de la estación si queda a mano; si no, primero el lado izquierdo, que es el de las puertas */
 function baja(b, p) {
   const L = [], e = p.e; if (e) { const nx = -e.uy, ny = e.ux; if (Math.hypot(e.cx - b.x, e.cy - b.y) < 14) L.push([e.cx, e.cy, gz(e.cx, e.cy) + 1.05, Math.atan2(nx, ny)]); }
-  for (const o of [2.6, -2.6, 3.4, -3.4, 4.4, -4.4, 6, -6]) for (const a of [3, 0, -3, 6, -6]) { const x = b.x + b.fx * a + b.fy * o, y = b.y + b.fy * a - b.fx * o; L.push([x, y, suelo(x, y) + .25, Math.atan2(b.fy * o, -b.fx * o)]); }
-  if (b.desde !== p.n) hecha('megabus'); MB.abordo = null; MB.rapido = false; YO.otro = null; YO.modo = 'pie'; YO.cam.n = 0; API.pon(...L[0]); YO.sitios = L; }
-export function dejaBus() { MB.abordo = null; MB.rapido = false; if (MB.grupo) MB.grupo.visible = false; if (A30.buses) A30.buses.visible = true; }
+  for (const o of [-2.6, -3.4, 2.6, 3.4, -4.4, 4.4, -6, 6]) for (const a of [3, 0, -3, 6, -6]) { const x = b.x + b.fx * a + b.fy * o, y = b.y + b.fy * a - b.fx * o; L.push([x, y, suelo(x, y) + .25, Math.atan2(b.fy * o, -b.fx * o)]); }
+  if (b.desde !== p.n) hecha('megabus'); MB.abordo = MBUS.dentro = null; MB.rapido = false; YO.otro = null; YO.modo = 'pie'; YO.cam.n = 0; API.pon(...L[0]); YO.sitios = L; }
+export function dejaBus() { MB.abordo = MBUS.dentro = null; MB.rapido = false; for (const b of MB.buses) b.m.visible = false; if (A30.buses) A30.buses.visible = true; }
 /* para el radar: las paradas de los dos sentidos */
 export const paradas = () => (LIN ? LIN.flatMap(L => L.par.map(p => { en(L, p.s, A); return { n: p.n, x: A.x, y: A.y }; })) : []);
 export const trazaBus = () => RUTA.map(r => r.P);

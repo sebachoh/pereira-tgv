@@ -9,7 +9,6 @@ import { buildTerrain, updateTerrain } from './gfx/terrain.js';
 import { POST, AGUA, initPost, postBegin, postEnd, setPost } from './gfx/post.js';
 import { prepRios, RIO } from './rios.js';
 import { buildRios, updateRios, RIOS } from './gfx/rios.js';
-import { ORTHO, ORTHO_CREDIT, initOrtho, updateOrtho, setOrtho } from './gfx/ortho.js';
 import { buildTrack, TRK } from './gfx/trackgfx.js';
 import { buildTrain, updateTrain, TR } from './gfx/traingfx.js';
 import { buildCity, CITY } from './gfx/city.js';
@@ -17,6 +16,8 @@ import { initNear, updateNear, NEAR } from './gfx/near.js';
 import { initVeg, updateVeg, VEG } from './gfx/veg.js';
 import { initProps, updateProps, PROPS } from './gfx/props.js';
 import { CARROS, initCarros, updateCarros } from './gfx/carros.js';
+import { MBUS, updateMegabuses } from './gfx/megabusmodelo.js';
+import { MB } from './libre/megabus.js';
 import { buildLandmarks, prepLandmarks, updateLandmarks } from './gfx/landmarks.js';
 import { prepOlaya, buildOlaya } from './gfx/olaya.js';
 import { prepAvenida, buildAvenida } from './gfx/avenida.js';
@@ -67,6 +68,7 @@ import { buildArboles, updateArboles, ARB } from './gfx/arboles.js';
 import { ordenaArboles } from './gfx/hileras.js';
 import { MAT, prepMatecana, buildMatecana } from './gfx/matecana.js';
 import { EST, prepEstadio, buildEstadio } from './gfx/estadio.js';
+import { LOBO, prepLobo, buildLobo, vistaLobo } from './gfx/lobo.js';
 import { FERRO, prepElFerro, buildElFerro } from './gfx/elferro.js';
 import { ENT, prepEntradaAero, buildEntradaAero } from './gfx/entradaaero.js';
 import { CER, prepCerritos, buildCerritos } from './gfx/cerritos.js';
@@ -130,7 +132,7 @@ const PLACES = [{ n: 'Antigua Estación del Ferrocarril', x: 2805, y: 2898, h: 7
   { n: 'Dosquebradas · Avenida Simón Bolívar', x: 5958, y: 6229, h: 5, d: 120, el: 20 }, { n: 'Dosquebradas · Avenida Simón Bolívar: puente peatonal', x: 5761, y: 6052, h: 5, d: 62, el: 14 }, { n: 'Dosquebradas · Avenida Simón Bolívar: quebrada Molinos', x: 5846, y: 6129, h: 4, d: 70, el: 18 },
   { n: 'Dosquebradas · Super Inter de Playa Rica', x: 4950, y: 6205, h: 6, d: 100 },
   { n: 'Dosquebradas · Conjunto Residencial Coomnes', x: 5092, y: 5012, h: 7, d: 95 }, { n: 'Dosquebradas · Unidad Residencial Colmenares', x: 5180, y: 5052, h: 4, d: 105 }, { n: 'Dosquebradas · Avenida de Milán', x: 5040, y: 5126, h: 9, d: 110 }, { n: 'Dosquebradas · Colegio Salesiano', x: 5222, y: 5392, h: 8, d: 120 }, { n: 'Dosquebradas · Makro', x: 4030, y: 4545, h: 8, d: 150 }, { n: 'Dosquebradas · Parque Valher', x: 4304, y: 4452, h: 8, d: 115 }, { n: 'Dosquebradas · Transformadores ABB', x: 3985, y: 4455, h: 8, d: 150 }, { n: 'Dosquebradas · Avenida La Pradera', x: 4580, y: 4944, h: 7, d: 85 }, { n: 'Dosquebradas · Avenida La Pradera, iglesia La Milagrosa', x: 4935, y: 4632, h: 7, d: 95 }, { n: 'Dosquebradas · Avenida Santa Mónica', x: 4610, y: 4670, h: 7, d: 95 }, { n: 'Dosquebradas · Hospital Santa Mónica', x: 4535, y: 4610, h: 8, d: 120 }, { n: 'Dosquebradas · Centro Comercial Santa Mónica', x: 4338, y: 4772, h: 7, d: 85 }, { n: 'Dosquebradas · Plaza del Sol y estación Milán', x: 4557, y: 5150, h: 7, d: 110 }, { n: 'Dosquebradas · Postobón', x: 4455, y: 5285, h: 9, d: 200 }, { n: 'Parque Arboleda y avenida Circunvalar', x: 4082, y: 2700, h: 14, d: 95 }, { n: 'Hotel Movich Pereira', x: 3180, y: 2912, h: 20, d: 115 }, { n: 'Energía de Pereira · Torre Central', x: 3030, y: 3240, h: 26, d: 135 }, { n: 'Pereira · Carrera 10', x: 2920, y: 3279, h: 7, d: 95 }, { n: 'Pereira · Edificio Diario del Otún', x: 2866, y: 3309, h: 32, d: 160 }, { n: 'Centro Cultural Lucy Tejada', x: 3134, y: 3284, h: 15, d: 120 }, { n: 'Parque La Libertad', x: 3436, y: 3455, h: 5, d: 105 }, { n: 'Pereira · Parque El Lago Uribe Uribe', x: 2411, y: 3573, h: 5, d: 100 }, { n: 'Puente Mosquera y río Otún', x: 4164, y: 3598, h: 12, d: 78 }, { n: 'Puente de Los Alcázares a San Judas', x: 3708, y: 3961, h: 9, d: 62 }, { n: 'Dosquebradas · Intercambiador de La Popa', x: 3932, y: 4188, h: 18, d: 170 }, { n: 'Aeropuerto Internacional Matecaña', x: -1930, y: 3600, h: 40, d: 330 }, { n: 'Pereira · Entrada al aeropuerto, intercambiador', x: -985, y: 3650, h: 8, d: 150 }, { n: 'Pereira · Entrada al aeropuerto, glorieta', x: -2110, y: 3638, h: 6, d: 85 }, { n: 'Pereira · Estadio Hernán Ramírez Villegas', x: -3491, y: 2441, h: 62, d: 255 }, { n: 'Pereira · La Ferro (calle El Ferro, carrera 11)', x: -1444, y: 3743, h: 4, d: 62 }, { n: 'Pereira · La Ferro: parque y cancha de Nacederos', x: -1335, y: 3714, h: 4, d: 70 }, { n: 'Pereira · Cerro Canceles', x: 5231, y: 2146, h: 9, d: 95 }, { n: 'Pereira · Parque La Rebeca', x: 4402, y: 2831, h: 8, d: 62 }, { n: 'Pereira · Avenida Juan B. Gutiérrez', x: 4166, y: 2527, h: 9, d: 95 }, { n: 'Pereira · Vía La Julita, puente y MegaCable', x: 3738, y: 2000, h: 4, d: 105, el: 24 }, { n: 'Pereira · Barrio La Julita', x: 4030, y: 2040, h: 12, d: 190, el: 24 }, { n: 'Pereira · Glorieta de Pinares (calle 14)', x: 3277.6, y: 2565.1, h: 12, d: 105 }, { n: 'Pereira · Avenida Pinares (carrera 17)', x: 3680, y: 2420, h: 10, d: 110 }, { n: 'Pereira · Avenida Pinares, casas de Aragón y Monte Blanco', x: 3850, y: 2393, h: 9, d: 80 }, { n: 'Pereira · Calle 14 hacia la UTP', x: 3222, y: 2050, h: 10, d: 120 }, { n: 'Pereira · Calle 14 con carrera 27, entrada a la UTP', x: 3171, y: 1600, h: 8, d: 90 },
-  LUC.vista,
+  LUC.vista, vistaLobo,
   { n: 'Pereira · Avenida 30 de Agosto junto al MegaCable', x: 2672, y: 2893, h: 4, d: 78, el: 20 }, { n: 'Pereira · Avenida 30 de Agosto, unión de la calle 23', x: 2480, y: 3044, h: 4, d: 95, el: 24 }, { n: 'Pereira · Avenida 30 de Agosto, palmas de la calle 26', x: 2205, y: 3082, h: 5, d: 85, el: 18 },
   { n: 'Pereira · Parque La Julia', x: 3726, y: 2822, h: 4, d: 62, el: 24 },
   { n: 'Pereira · Los Alpes', x: 3620, y: 2690, h: 8, d: 190, el: 30 }, { n: 'Pereira · Los Alpes, glorieta de la calle 8 Bis', x: 3792.7, y: 2717.4, h: 5, d: 46, el: 20 },
@@ -141,22 +143,28 @@ const PLACES = [{ n: 'Antigua Estación del Ferrocarril', x: 2805, y: 2898, h: 7
 let placeI = 0;
 const rig = { view: 'chase', az: 0, el: 0, zoom: 1, yaw: 0 }, cam = { x: 0, y: 0, z: 0, yaw: 0 }, keys = new Set(), touch = { thr: false, brk: false }, P = {}, Pc = {};
 const gov = { probando: false, antes: 1, iv: 0, hasta: 0 };
-let sombraN = 0, Wd = 1, Hd = 1, last = 0, labels = true, ready = false, warp = 1, hudT = 0, scale = 1, acc = 0, nacc = 0, fpsT = 0, frames = 0;
+let sombraN = 0, Wd = 1, Hd = 1, last = 0, ready = false, warp = 1, hudT = 0, scale = 1, acc = 0, nacc = 0, fpsT = 0, frames = 0;
 const say = (m, p) => { $('#loadMsg').textContent = m; if (p != null) $('#loadBar').style.width = Math.round(p * 100) + '%'; return new Promise(r => setTimeout(r, 30)); };
 
 function size() { const r = cv.getBoundingClientRect(); if (r.width < 10) return; Wd = Math.round(r.width); Hd = Math.round(r.height); resize(Wd, Hd, scale); const d = Math.min(window.devicePixelRatio || 1, 2); ov.width = Wd * d; ov.height = Hd * d; octx.setTransform(d, 0, 0, d, 0, 0); }
-function setView(v) { if (v === 'yo') { entraYo(); return; } if (!VIEWS[v]) return; saleYo(); if (v === 'free' && rig.view !== 'free') flyStart(); rig.view = v; rig.az = 0; rig.el = 0; rig.zoom = 1; botones(v); }
-const botones = v => { $$('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); $('#btnYo').setAttribute('aria-pressed', v === 'yo'); };
+/* Solo hay dos modos, Libre y Mundo Libre. Las cinco cámaras del tren son para quien va en él: sus botones, el ritmo y el autopiloto salen
+   con la clase «tren» del cuerpo de la página, y se esconden al bajarse. */
+const TREN = ['chase', 'cab', 'aerial', 'side', 'seat'], enTren = () => TREN.includes(rig.view);
+function setView(v) { if (v === 'yo') { entraYo(); return; } if (!VIEWS[v]) return; saleYo(); if (v === 'free' && rig.view !== 'free') flyStart(); rig.view = v; rig.az = 0; rig.el = 0; rig.zoom = 1; if (!enTren()) setWarp(1); botones(v); }
+/* cambia de cámara sin bajarse del tren, también de pasajero en Mundo Libre */
+const camaraTren = v => { if (enTren()) (YO.on ? vistaYo : setView)(v); };
+const setWarp = n => { warp = n; $$('#warp button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === n)); };
+const botones = v => { $$('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === rig.view)); $('#btnLibre').setAttribute('aria-pressed', v === 'free'); $('#btnYo').setAttribute('aria-pressed', v === 'yo'); document.body.classList.toggle('tren', enTren()); };
 const vistaYo = v => { rig.view = v; rig.az = rig.el = 0; rig.zoom = 1; botones('yo'); };   /* Mundo Libre cambia de vista sin salir de su modo: a pie, sentado en el tren… */
 
 /* Modo libre: la cámara se suelta del tren y recorre el mapa, volando o a pie. El tren sigue a lo suyo (con piloto automático)
-   o se detiene (si lo llevabas tú); el detalle de la ciudad, las sombras y la foto aérea pasan a seguir a la cámara. */
-const fly = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, v: 0, pie: false, push: 0, fx: 0, fy: 0, antes: 'chase' };
+   o se detiene (si lo llevabas tú); el detalle de la ciudad y las sombras pasan a seguir a la cámara. */
+const fly = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, v: 0, pie: false, push: 0, fx: 0, fy: 0 };
 const FLY_X0 = -9660;   /* por el occidente la cámara libre llega hasta Cerritos Mall (gfx/cerritos.js), pasando por el anexo del aeropuerto (gfx/matecana.js) y el estadio (gfx/estadio.js) */
 const suelo = (x, y) => Math.max(gz(x, y), gzDraw(x, y));
 function flyStart() {
   const dentro = rig.view === 'cab' || rig.view === 'seat'; G.camera.getWorldDirection(v1);
-  fly.antes = rig.view === 'place' ? 'chase' : rig.view; fly.x = cam.x; fly.y = cam.y; fly.z = cam.z + (dentro ? 4.5 : 0);   /* desde dentro del tren se sale por el techo */
+  fly.x = cam.x; fly.y = cam.y; fly.z = cam.z + (dentro ? 4.5 : 0);   /* desde dentro del tren se sale por el techo */
   fly.yaw = Math.atan2(v1.x, -v1.z); fly.pitch = clamp(Math.asin(clamp(v1.y, -1, 1)), -1.5, 1.2); fly.vx = fly.vy = fly.vz = fly.push = 0; fly.pie = false; fly.fx = fly.x; fly.fy = fly.y;
   flash('Modo libre · W A S D para moverte, arrastra para mirar, Q y E suben y bajan, Mayús corre, G a pie');
 }
@@ -219,7 +227,7 @@ function camera(dt) {
 }
 function input(dt) {
   const k = keys, r = dt * 70;
-  if (YO.on) { if (rig.view !== 'yo') { if (k.has('ArrowLeft') || k.has('KeyA')) rig.az -= r; if (k.has('ArrowRight') || k.has('KeyD')) rig.az += r; if (k.has('ArrowUp') || k.has('KeyW')) rig.el += r * .6; if (k.has('ArrowDown') || k.has('KeyS')) rig.el -= r * .6; rig.el = clamp(rig.el, -40, 80); } return { thr: false, brk: false, emer: false }; }   /* Mundo Libre: el tren lo lleva el piloto automático */
+  if (YO.on && (S.auto || !enTren())) { if (enTren()) { if (k.has('ArrowLeft') || k.has('KeyA')) rig.az -= r; if (k.has('ArrowRight') || k.has('KeyD')) rig.az += r; if (k.has('ArrowUp') || k.has('KeyW')) rig.el += r * .6; if (k.has('ArrowDown') || k.has('KeyS')) rig.el -= r * .6; rig.el = clamp(rig.el, -40, 80); } return { thr: false, brk: false, emer: false }; }   /* Mundo Libre: el tren lo lleva el piloto automático, hasta que quien va a bordo lo quita */
   if (rig.view === 'free') { flyStep(dt); return { thr: false, brk: !S.auto && Math.abs(S.v) > .05, emer: false }; }   /* nadie a los mandos: el tren que llevabas tú se detiene */
   if (k.has('ArrowLeft') || k.has('KeyA')) rig.az -= r; if (k.has('ArrowRight') || k.has('KeyD')) rig.az += r;
   if (k.has('KeyQ')) rig.el += r * .6; if (k.has('KeyE')) rig.el -= r * .6;
@@ -237,11 +245,11 @@ function frame(now) {
   if (TRK.nightMats) for (const m of TRK.nightMats) m.emissiveIntensity = m.userData.night * G.night;
   updateTerrain(cam.x, cam.y); updateRios(G.time, cam.x, cam.y); updateProps(dt * warp); updateMegacable(relojCable()); updateLandmarks(G.night, dt * warp); if ((frames & 7) === 0) cullRun(); CITY.uni.uNight.value = G.night; NEAR.mFac.emissiveIntensity = G.night * 1.25;
   if (dbg.focus) { updateNear(dbg.focus[0], dbg.focus[1], 6); updateVeg(dbg.focus[0], dbg.focus[1], 4); } else if (rig.view === 'place') { const pl = PLACES[placeI]; updateNear(pl.x, pl.y, 6); updateVeg(pl.x, pl.y, 4); } else if (rig.view === 'yo') { updateNear(YO.foco.x + YO.vx, YO.foco.y + YO.vy, YO.espera ? 45 : 6); updateVeg(YO.foco.x + YO.vx, YO.foco.y + YO.vy, YO.espera ? 20 : 4); } else if (rig.view === 'free') { updateNear(fly.fx, fly.fy, 6); updateVeg(fly.fx, fly.fy, 4); } else { const la = clamp(S.v * 1.6, 0, 170) * S.dir; updateNear(h.cx + h.fx * la, h.cy + h.fy * la, 5); updateVeg(h.cx + h.fx * la * 2, h.cy + h.fy * la * 2, 3); }
-  if (rig.view === 'place') { const pl = PLACES[placeI]; focus.set(pl.x, gz(pl.x, pl.y), -pl.y); } else if (rig.view === 'yo') focus.set(YO.foco.x, YO.foco.z, -YO.foco.y); else if (rig.view === 'free' && !dbg.free) focus.set(fly.fx, gz(fly.fx, fly.fy), -fly.fy); else focus.set(h.cx, h.cz, -h.cy); follow(focus); updateOrtho(focus.x, -focus.z); updateArboles(G.camera); updateEstacion();
+  if (rig.view === 'place') { const pl = PLACES[placeI]; focus.set(pl.x, gz(pl.x, pl.y), -pl.y); } else if (rig.view === 'yo') focus.set(YO.foco.x, YO.foco.z, -YO.foco.y); else if (rig.view === 'free' && !dbg.free) focus.set(fly.fx, gz(fly.fx, fly.fy), -fly.fy); else focus.set(h.cx, h.cz, -h.cy); follow(focus); updateArboles(G.camera); updateEstacion();
   for (const f of hooks) f(dt, cam, rig);
   /* el mapa de sombras se rehace un cuadro sí y otro no: es un tercio del coste de dibujar la escena dos veces y la sombra solo va un cuadro por detrás */
   G.renderer.shadowMap.autoUpdate = false; if ((sombraN = (sombraN + 1) & 1) === 0) G.renderer.shadowMap.needsUpdate = true;
-  pasoTrafico(dt, focus.x, -focus.z, cam); updateCarros(G.camera); updateSemaforos();
+  pasoTrafico(dt, focus.x, -focus.z, cam); updateCarros(G.camera); updateMegabuses(G.camera, dt); updateSemaforos();
   const sala = rig.view === 'seat', cabina = rig.view === 'cab' && !dbg.free && CAB.on, pp = postBegin();
   if (cabina) {   /* lo mismo en la cabina: primero su cáscara en profundidad, luego el paisaje y encima el puesto de conducción */
     const r = G.renderer; updateCabina(poses[0], G.camera, G.night, TR.tun || 0, S, dt); r.autoClear = false; r.clear(); r.render(CAB.mask, CAB.cam);
@@ -259,7 +267,7 @@ function frame(now) {
   }
   if (cabina) { const r = G.renderer; r.clearDepth(); r.render(CAB.scene, CAB.cam); r.autoClear = true; }
   if (pp) postEnd(G.night, G.time);   /* resplandor y salida a pantalla (gfx/post.js) */
-  octx.clearRect(0, 0, Wd, Hd); if (labels && rig.view !== 'seat' && (rig.view === 'free' || rig.view === 'yo' || !tunAt(S.s))) drawLabels(octx, G.camera, cam, Wd, Hd, rig.view === 'aerial' || cam.z - gz(cam.x, cam.y) > 9 || (W.LC[clamp((cam.y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((cam.x / CELL) | 0, 0, W.lx - 1)] !== 2), YO.on);
+  octx.clearRect(0, 0, Wd, Hd); if (rig.view !== 'seat' && (rig.view === 'free' || rig.view === 'yo' || !tunAt(S.s))) drawLabels(octx, G.camera, cam, Wd, Hd, rig.view === 'aerial' || cam.z - gz(cam.x, cam.y) > 9 || (W.LC[clamp((cam.y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((cam.x / CELL) | 0, 0, W.lx - 1)] !== 2), YO.on);
   Snd.tick(S.v, S.thr, rig.view === 'free' || rig.view === 'yo' ? clamp(1.1 - Math.hypot(cam.x - h.cx, cam.y - h.cy, cam.z - h.cz) / 450, 0, 1) : 1);   /* suelto del tren, se le oye según lo lejos que quede */
   /* regulador: si el equipo va justo baja la resolución de dibujo; si va sobrado, la recupera */
   if (raw < 250) { acc += raw; nacc++; } frames++;
@@ -269,7 +277,6 @@ function frame(now) {
     if (gov.probando) { gov.probando = false; if (iv > gov.iv * .92) { scale = gov.antes; gov.hasta = now + 60000; size(); } }
     else if (iv > 30 && scale > .6 && now > gov.hasta) { gov.antes = scale; gov.iv = iv; gov.probando = true; scale = Math.max(.6, scale - .2); size(); }
     else if (iv > 34 && scale <= .61 && G.sombraPx > 1024) setSombraPx(1024);   /* con la resolución al mínimo sigue justo: sombras a la mitad */
-    else if (iv > 34 && scale <= .61 && POST.on && !POST.forzado) { setPost(false); brilloUI(); }   /* ni con la resolución al mínimo llega: fuera el posproceso */
     else if (iv < 18.5 && scale < 1) { scale = Math.min(1, scale + .05); size(); }
     acc = 0; nacc = 0; }
   if (now - fpsT > 1000) { $('#fps').textContent = Math.round(frames * 1000 / (now - fpsT)) + ' c/s'; fpsT = now; frames = 0; }
@@ -278,23 +285,23 @@ function frame(now) {
 function goto(i, dir) { place(T.ST[i], dir || (i === T.ST.length - 1 ? -1 : 1)); S.auto = false; rig.yaw = at(S.s, P).yaw + (S.dir < 0 ? Math.PI : 0); }
 
 async function boot() {
-  initScene(cv); initPost(G.renderer); try { if (/[?&]brillo=0\b/.test(location.search) || localStorage.getItem('tgv.brillo') === '0') setPost(false, true); } catch (_) { /* sin almacenamiento */ } initOrtho(); size();
+  initScene(cv); initPost(G.renderer); if (/[?&]brillo=0\b/.test(location.search)) setPost(false); size();   /* el brillo va siempre; sin él, solo para comparar */
   /* si el navegador pierde el contexto gráfico (memoria de vídeo agotada, cambio de tarjeta) se deja que lo recupere en vez de quedarse en negro */
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; flash('Se perdió el contexto gráfico; recuperando…'); }); cv.addEventListener('webglcontextrestored', () => { G.envAt = -99; size(); last = performance.now(); ready = true; }); new ResizeObserver(size).observe(cv);
   await loadWorld(m => say(m, .15), () => { padCalle19(); padPlazaBolivar(); initTrack(); initGrade(); padLosAlpes(); padLaJulita(); padVictoria(); padGlorieta(); padGloPostobon(); padFoso(); padPopa(); padUTP(); padAvMilan(); padComercios(); padCoomnes(); padMovich(); padNudo(); padCatedralMzl(); padLucy(); padSanJudas(); padMosquera(); padLibertad(); padCarrera10(); padCarrera4(); padDiario(); padSalesiano(); padHiper(); padMakro(); padValher(); padPlazaSol(); padAvMilanFin(); padCanceles(); padLago(); padPradera(); padLagoPradera(); padStaMonica(); padHospitalSM(); padAbb(); padSanJorge(); padCamDosq(); padMolivento(); padT21(); padSBO(); padColmenares(); padAraucarias(); padSuperInter(); padLa14(); padCalle14(); padTerminal(); padBosque(); padParqueJulia(); padBrisas(); padJuanB(); padPinares(); padAvenida30(); padCarrera9L(); }, prepRios); planCrossings();
-  await say('Modelando el relieve', .3); await buildTerrain(say); prepMatecana(); prepEstadio(); prepEntradaAero(); prepElFerro(); prepCerritos();
+  await say('Modelando el relieve', .3); await buildTerrain(say); prepMatecana(); prepEstadio(); prepLobo(); prepEntradaAero(); prepElFerro(); prepCerritos();
   { const tr = G.scene.getObjectByName('terreno'); if (tr) tr.traverse(o => { if (o.isMesh) o.renderOrder = -8; }); }   /* el relieve se pinta antes que nada: las trincheras de los pasos deprimidos se abren sobre él */
   await say('Tendiendo la vía', .56); buildTrack();
   prepLandmarks(); prepSitios(); prepMegacable(); prepMegabus(); prepOlaya(); prepAvenida(); prepVictoria(); prepEncuentro(); prepCentroVictoria(); prepExito(); prepEgoya(); prepPuentesFerro(); prepGlorieta(); prepPopa(); prepPaz(); prepCarrera8(); prepCarrera9(); prepUTP(); prepMilan(); prepComercios(); prepCoomnes(); prepAvMilan(); prepSalesiano(); prepMakro(); prepHiper(); prepValher(); prepPlazaSol(); prepPostobon(); prepArboleda(); prepCircunvalar(); prepJuanB(); prepLaJulita(); prepRebeca(); prepMovich(); prepEnergia(); prepDiario(); prepLucy(); prepCarrera10(); prepCarrera9L(); prepSanJudas(); prepMosquera(); prepLibertad(); prepNudo(); prepCatedralMzl(); prepBosque(); prepCanceles(); prepLago(); prepPradera(); prepLagoPradera(); prepStaMonica(); prepHospitalSM(); prepAbb(); prepSanJorge(); prepPlazaBolivar(); prepPlazaEscaleras(); prepCarrera4(); prepLucerna(); prepCalle19(); prepCamDosq(); prepMolivento(); prepT21(); prepSBO(); prepColmenares(); prepAraucarias(); prepSuperInter(); prepLa14(); prepCalle14(); prepPinares(); prepTerminal(); prepGloPostobon(); prepParqueJulia(); prepLosAlpes(); prepAvenida30(); await buildCity(say);
   ordenaArboles();   /* con todas las calles ya en su sitio: ningún árbol del mapa en la calzada ni dentro de una casa */
   /* cada lugar se levanta por separado: si uno falla se anota en la consola y el resto del mapa carga igual; entre uno y otro se cede el turno
      al navegador cada 40 ms para que la barra avance y la pestaña no se quede «sin responder» */
-  W.despejados = despejaCalzada(); { const L = [buildRios, initNear, initVeg, initProps, initCarros, buildLandmarks, buildGobernacion, buildOlaya, buildEstacion, buildAvenida, buildVictoria, buildEncuentro, buildCentroVictoria, buildExito, buildEgoya, buildPuentesFerro, buildGlorieta, buildFoso, buildPopa, buildTalud6a, buildIsletas, buildPaz, buildCarrera8, buildCarrera9, buildCarrera10, buildUTP, buildMilan, buildComercios, buildCoomnes, buildAvMilan, buildSalesiano, buildMakro, buildHiper, buildValher, buildPlazaSol, buildPostobon, buildArboleda, buildCircunvalar, buildJuanB, buildLaJulita, buildRebeca, buildMovich, buildEnergia, buildDiario, buildLucy, buildSanJudas, buildMosquera, buildLibertad, buildNudo, buildMatecana, buildEstadio, buildEntradaAero, buildElFerro, buildCerritos, buildCanceles, buildSitios, buildLago, buildPradera, buildLagoPradera, buildStaMonica, buildHospitalSM, buildAbb, buildSanJorge, buildPlazaBolivar, buildPlazaEscaleras, buildCalle19, buildLucerna, buildCarrera4, buildCarrera9L, buildCamDosq, buildMolivento, buildT21, buildSBO, buildSuperInter, buildColmenares, buildCalle14, buildPinares, buildGloPostobon, buildTerminal, buildLa14, buildCatedralMzl, buildBosque, buildAraucarias, buildParqueJulia, buildLosAlpes, buildAvenida30, buildMegacable, buildMegabus, function combia() { buildCombia(tiendeVias, levantaCasas, Obra); }, buildArboles, buildSemaforos]; let t0 = performance.now(), k = 0; for (const f of L) { try { f(); } catch (e) { console.error('No se pudo construir ' + f.name + ':', e); } k++; if (performance.now() - t0 > 40) { await say('Levantando la ciudad', .62 + .16 * k / L.length); t0 = performance.now(); } } }
+  W.despejados = despejaCalzada(); { const L = [buildRios, initNear, initVeg, initProps, initCarros, buildLandmarks, buildGobernacion, buildOlaya, buildEstacion, buildAvenida, buildVictoria, buildEncuentro, buildCentroVictoria, buildExito, buildEgoya, buildPuentesFerro, buildGlorieta, buildFoso, buildPopa, buildTalud6a, buildIsletas, buildPaz, buildCarrera8, buildCarrera9, buildCarrera10, buildUTP, buildMilan, buildComercios, buildCoomnes, buildAvMilan, buildSalesiano, buildMakro, buildHiper, buildValher, buildPlazaSol, buildPostobon, buildArboleda, buildCircunvalar, buildJuanB, buildLaJulita, buildRebeca, buildMovich, buildEnergia, buildDiario, buildLucy, buildSanJudas, buildMosquera, buildLibertad, buildNudo, buildMatecana, buildEstadio, buildLobo, buildEntradaAero, buildElFerro, buildCerritos, buildCanceles, buildSitios, buildLago, buildPradera, buildLagoPradera, buildStaMonica, buildHospitalSM, buildAbb, buildSanJorge, buildPlazaBolivar, buildPlazaEscaleras, buildCalle19, buildLucerna, buildCarrera4, buildCarrera9L, buildCamDosq, buildMolivento, buildT21, buildSBO, buildSuperInter, buildColmenares, buildCalle14, buildPinares, buildGloPostobon, buildTerminal, buildLa14, buildCatedralMzl, buildBosque, buildAraucarias, buildParqueJulia, buildLosAlpes, buildAvenida30, buildMegacable, buildMegabus, function combia() { buildCombia(tiendeVias, levantaCasas, Obra); }, buildArboles, buildSemaforos]; let t0 = performance.now(), k = 0; for (const f of L) { try { f(); } catch (e) { console.error('No se pudo construir ' + f.name + ':', e); } k++; if (performance.now() - t0 > 40) { await say('Levantando la ciudad', .62 + .16 * k / L.length); t0 = performance.now(); } } }
   await say('Sacando el tren de cocheras', .8); buildTrain(); buildInterior(); buildCabina();
   for (const m of mods) { await say(m.msg, m.p); await m.init({ onFrame, cam, rig }); }
   place(T.ST[0], 1); step(0, {}); updatePoses(); rig.yaw = at(S.s, P).yaw; applyTime(0); initMaps();
   { let left = 1, n0 = 0; const t0 = performance.now(); while (left > 0 && performance.now() - t0 < 20000) { left = updateNear(poses[0].cx, poses[0].cy, 50) + updateVeg(poses[0].cx, poses[0].cy, 50); n0 = Math.max(n0, left); await say('Detallando las casas del barrio', .86 + .12 * (1 - left / (n0 || 1))); } }
-  cullAdd(TRK.group, () => 6000); if (COMB.group) { cullAdd(COMB.casasG, o => o.userData.lejos || 4200); cullAdd(COMB.group, o => o.userData.lejos || (o.name === 'monte-lejos' ? 11000 : 0)); } if (TERM.group) cullAdd(TERM.group, o => o.userData.lejos || 3000); if (MAT.group) cullAdd(MAT.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (EST.group) cullAdd(EST.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (FERRO.group) cullAdd(FERRO.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (CER.group) cullAdd(CER.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (CAN.group) cullAdd(CAN.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (LAGO.group) cullAdd(LAGO.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (VALH.group) cullAdd(VALH.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (LPRA.group) cullAdd(LPRA.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); for (const X of [HIPER, ENT, PRAD, STAM, HOSM, ABB, ARAU, SJOR, PBOL, PESC, CAMD, MOLI, T21, SBO, GPOS, SINT, JUAN, PINA, LJU, REBE, L14, ...C19.tramos, ...C4.tramos, ...C9L.tramos, COLM, BOSQ, JULI, ALPES, LUC, A30, SEM]) if (X.group) cullAdd(X.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (CMZ.group) cullAdd(CMZ.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (DIA.group) cullAdd(DIA.group, o => (o.geometry.boundingSphere && o.geometry.boundingSphere.radius < 25 ? 1500 : 9000)); cullAdd(CITY.group, o => (o.material.vertexColors ? 13000 : o.renderOrder === 1 ? 9000 : o.renderOrder === 0 ? 6000 : 4500)); cullAdd(PROPS.group, o => (o.geometry.boundingSphere && o.geometry.boundingSphere.radius > 600 ? 0 : 1800));
+  cullAdd(TRK.group, () => 6000); if (COMB.group) { cullAdd(COMB.casasG, o => o.userData.lejos || 4200); cullAdd(COMB.group, o => o.userData.lejos || (o.name === 'monte-lejos' ? 11000 : 0)); } if (TERM.group) cullAdd(TERM.group, o => o.userData.lejos || 3000); if (MAT.group) cullAdd(MAT.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (EST.group) cullAdd(EST.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (FERRO.group) cullAdd(FERRO.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (CER.group) cullAdd(CER.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (CAN.group) cullAdd(CAN.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (LAGO.group) cullAdd(LAGO.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (VALH.group) cullAdd(VALH.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (LPRA.group) cullAdd(LPRA.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); for (const X of [HIPER, LOBO, ENT, PRAD, STAM, HOSM, ABB, ARAU, SJOR, PBOL, PESC, CAMD, MOLI, T21, SBO, GPOS, SINT, JUAN, PINA, LJU, REBE, L14, ...C19.tramos, ...C4.tramos, ...C9L.tramos, COLM, BOSQ, JULI, ALPES, LUC, A30, SEM]) if (X.group) cullAdd(X.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (CMZ.group) cullAdd(CMZ.group, o => (o.userData.lejos === undefined ? 3000 : o.userData.lejos)); if (DIA.group) cullAdd(DIA.group, o => (o.geometry.boundingSphere && o.geometry.boundingSphere.radius < 25 ? 1500 : 9000)); cullAdd(CITY.group, o => (o.material.vertexColors ? 13000 : o.renderOrder === 1 ? 9000 : o.renderOrder === 0 ? 6000 : 4500)); cullAdd(PROPS.group, o => (o.geometry.boundingSphere && o.geometry.boundingSphere.radius > 600 ? 0 : 1800));
   /* los lugares hechos a mano que no tenían tope: de lejos (3 km, o 30 veces su radio si son grandes) dejan de dibujarse. Sus parches de relieve (keep) se quedan */
   { const ya = new Set(CULL.map(e => e.o)), LUG = new Set(['gobernacion', 'parque-olaya', 'estacion-sncf', 'avenida-30-agosto', 'ciudad-victoria', 'calle-encuentro', 'cc-victoria', 'exito', 'parque-egoya', 'glorieta', 'popa', 'costados-carrera-6a', 'isletas-glorieta-carrera-6a', 'parque-de-la-paz', 'carrera-8', 'carrera-9', 'carrera-10', 'utp', 'milan', 'comercios', 'coomnes', 'avmilan', 'salesiano', 'makro', 'plazasol', 'postobon', 'arboleda', 'circunvalar', 'movich', 'energia', 'lucytejada', 'libertad', 'nudo', 'calle14']);
     for (const ch of G.scene.children) if (LUG.has(ch.name)) cullAdd(ch, o => { if (ya.has(o) || o.userData.keep || o.renderOrder < 0 || o.isInstancedMesh) return 0; const bs = o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); return o.userData.lejos === undefined ? Math.max(3000, bs.radius * 30) : o.userData.lejos; }); }
@@ -310,36 +317,25 @@ export const use = (msg, p, init) => mods.push({ msg, p, init });
 
 let hint = () => {}, flash = () => {};
 function bind() {
-  const GAME = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyC', 'KeyR', 'KeyB', 'KeyM', 'KeyP', 'KeyT', 'KeyH', 'KeyL', 'KeyF', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'KeyV', 'KeyG', 'KeyU', 'ShiftLeft', 'ShiftRight', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract']);
-  let ft = 0; const seePlace = i => { const pl = PLACES[i]; placeI = i; if (pl.ya) pl.ya(); if (rig.view === 'free') flyTo(pl.x, pl.y, pl.d * .75, pl.h + pl.d * .28); else setView('place'); flash(pl.n); }; flash = m => { const f = $('#flash'); f.textContent = m; f.hidden = false; clearTimeout(ft); ft = setTimeout(() => { f.hidden = true; }, m.length > 60 ? 6500 : 2600); };
+  const GAME = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyC', 'KeyR', 'KeyB', 'KeyP', 'KeyT', 'KeyH', 'KeyL', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'KeyV', 'KeyG', 'KeyU', 'ShiftLeft', 'ShiftRight', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract']);
+  let ft = 0; const seePlace = i => { const pl = PLACES[i]; placeI = i + 1; if (pl.ya) pl.ya(); flyTo(pl.x, pl.y, pl.d * .75, pl.h + pl.d * .28); flash(pl.n); }; flash = m => { const f = $('#flash'); f.textContent = m; f.hidden = false; clearTimeout(ft); ft = setTimeout(() => { f.hidden = true; }, m.length > 60 ? 6500 : 2600); };
   const doReverse = () => { if (reverse()) { S.auto = false; rig.yaw += Math.PI; } else flash('Detén el tren para invertir la marcha'); };
   const toggleAuto = () => { S.auto = !S.auto; S.wait = 0; };
-  const setWarp = n => { warp = n; $$('#warp button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === n)); };
-  const toggleHelp = () => { const h = $('#help'); h.hidden = !h.hidden; $('#btnHelp').setAttribute('aria-expanded', !h.hidden); };
-  /* foto aérea de Pereira: la clave la pega el usuario y se guarda solo en este navegador */
-  const LSK = 'tgv.esriKey', lsGet = () => { try { return localStorage.getItem(LSK) || ''; } catch (_) { return ''; } }, lsSet = v => { try { if (v) localStorage.setItem(LSK, v); else localStorage.removeItem(LSK); } catch (_) { /* sin almacenamiento */ } };
-  const fotoPrueba = /[?&]foto=prueba\b/.test(location.search), ATTR0 = $('.attr').textContent;
-  const fotoUI = () => { $('#btnFoto').setAttribute('aria-pressed', ORTHO.on); $('.attr').textContent = ORTHO.on && !ORTHO.test ? ATTR0 + ' · ' + ORTHO_CREDIT : ATTR0;
-    const st = ORTHO.stat; $('#fotoMsg').textContent = st.msg || (ORTHO.on ? (ORTHO.test ? 'Modo de prueba: damero numerado en lugar de la foto. ' : 'Encendida. ') + st.done + ' teselas cargadas' + (st.fail ? ', ' + st.fail + ' sin imagen' : '') + '.' : lsGet() ? 'Apagada. La clave está guardada en este navegador.' : 'Sin clave todavía.'); };
-  const fotoSet = on => { setOrtho(on, fotoPrueba ? '' : lsGet(), fotoPrueba); try { localStorage.setItem('tgv.foto', ORTHO.on ? '1' : '0'); } catch (_) { /* sin almacenamiento */ } fotoUI(); };
-  const fotoPanel = show => { const p = $('#foto'); p.hidden = show === undefined ? !p.hidden : !show; $('#btnFoto').setAttribute('aria-expanded', !p.hidden); fotoUI(); if (!p.hidden && !lsGet() && !fotoPrueba) $('#fotoKey').focus(); };
-  const toggleFoto = () => { if (!fotoPrueba && !lsGet()) fotoPanel(true); else fotoSet(!ORTHO.on); };
-  $('#btnFoto').onclick = () => fotoPanel(); $('#fotoClose').onclick = () => { fotoPanel(false); cv.focus({ preventScroll: true }); };
-  $('#fotoOn').onclick = () => { const v = $('#fotoKey').value.trim(); if (v) { lsSet(v); $('#fotoKey').value = ''; } fotoSet(true); };
-  $('#fotoOff').onclick = () => fotoSet(false); $('#fotoDel').onclick = () => { lsSet(''); $('#fotoKey').value = ''; fotoSet(false); };
-  setInterval(() => { if (!$('#foto').hidden || ORTHO.stat.msg) fotoUI(); }, 1000); let fotoAntes = false; try { fotoAntes = localStorage.getItem('tgv.foto') === '1'; } catch (_) { /* sin almacenamiento */ }
-  if (fotoPrueba || (fotoAntes && lsGet())) fotoSet(true); else fotoUI();   /* si la dejaste encendida, vuelve encendida */
-  const toggleNames = () => { labels = !labels; $('#btnNames').setAttribute('aria-pressed', labels); };
+  const toggleHelp = () => { const h = $('#help'); h.hidden = !h.hidden; };
+  /* las teclas del tren, solo a bordo. De pasajero en Mundo Libre conducen únicamente sin piloto automático */
+  const teclaTren = c => {
+    if (c === 'KeyC') camaraTren(TREN[(TREN.indexOf(rig.view) + 1) % TREN.length]); else if (c.startsWith('Digit')) camaraTren(TREN[+c.slice(5) - 1]);
+    else if (c === 'KeyP') toggleAuto(); else if (c === 'KeyT') setWarp(warp % 4 + 1); else if (c === 'KeyB') Snd.horn(); else if (c === 'KeyR') { if (!YO.on || !S.auto) doReverse(); }
+    else return false; return true;
+  };
   cv.addEventListener('keydown', e => {
     if (e.code === 'Escape') { cv.blur(); return; }
     if (!GAME.has(e.code) || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (e.repeat || saltaEntrada()) return; keys.add(e.code);
+    if (enTren() && teclaTren(e.code)) return;
     if (YO.on ? teclaYo(e.code) : e.code === 'KeyU' && (setView('yo'), true)) return;
-    if (e.code === 'KeyC') { const o = Object.keys(VIEWS).filter(v => v !== 'yo'); setView(o[(o.indexOf(rig.view) + 1) % o.length]); }
-    else if (e.code.startsWith('Digit')) setView(Object.keys(VIEWS)[+e.code.slice(5) - 1]);
-    else if (e.code === 'KeyV') setView(rig.view === 'free' ? fly.antes : 'free');
+    if (e.code === 'KeyV') { if (rig.view !== 'free') setView('free'); }
     else if (e.code === 'KeyG') { if (rig.view === 'free') { fly.pie = !fly.pie; flash(fly.pie ? 'A pie' : 'Volando'); } }
-    else if (e.code === 'KeyL') seePlace((rig.view === 'place' ? placeI + 1 : placeI) % PLACES.length);
-    else if (e.code === 'KeyR') doReverse(); else if (e.code === 'KeyB') Snd.horn(); else if (e.code === 'KeyM') toggleNames(); else if (e.code === 'KeyP') toggleAuto(); else if (e.code === 'KeyT') setWarp(warp % 4 + 1); else if (e.code === 'KeyH') toggleHelp(); else if (e.code === 'KeyF') toggleFoto();
+    else if (e.code === 'KeyL') seePlace(placeI % PLACES.length); else if (e.code === 'KeyH') toggleHelp();
   });
   cv.addEventListener('keyup', e => keys.delete(e.code));
   let drag = null; hint = () => { $('#focusHint').hidden = document.activeElement === cv && document.hasFocus(); };
@@ -351,15 +347,17 @@ function bind() {
   cv.addEventListener('pointerup', () => { drag = null; }); cv.addEventListener('pointercancel', () => { drag = null; });
   cv.addEventListener('wheel', e => { e.preventDefault(); if (rig.view === 'free') fly.push = clamp(fly.push - e.deltaY * .012, -4, 4); else rig.zoom = clamp(rig.zoom * Math.exp(e.deltaY * .0012), .25, 6); }, { passive: false });   /* en modo libre la rueda empuja la cámara hacia donde mira */
   $('#mini').addEventListener('click', e => { if (YO.on) return; const q = miniClick(e); flyTo(q[0], q[1], 260, 210); flash('Modo libre'); cv.focus({ preventScroll: true }); });   /* un toque en el mapa: la cámara libre salta allí */
-  $$('#views button').forEach(b => { b.onclick = () => { setView(b.dataset.v); cv.focus({ preventScroll: true }); }; });
-  $('#btnYo').onclick = () => { if (YO.on) saleLibre(); else setView('yo'); cv.focus({ preventScroll: true }); };
-  /* quien entró a Mundo Libre desde la cámara suelta vuelve a ella, donde esté parado */
-  const saleLibre = () => { if (YO.libre) { setView('free'); fly.z += 2; fly.antes = 'chase'; } else setView('chase'); };
-  preparaYo({ rig, keys, setWarp, warp: () => warp, flash: m => flash(m), vista: vistaYo, sale: saleLibre, camara: () => (rig.view === 'free' || rig.view === 'place' ? { x: cam.x, y: cam.y, h: cam.yaw } : null), foco: () => cv.focus({ preventScroll: true }) });
+  $$('#views button').forEach(b => { b.onclick = () => { camaraTren(b.dataset.v); cv.focus({ preventScroll: true }); }; });
+  $('#btnYo').onclick = () => { if (!YO.on) setView('yo'); cv.focus({ preventScroll: true }); };
+  $('#btnLibre').onclick = () => { if (YO.on) saleLibre(); else if (rig.view !== 'free') setView('free'); cv.focus({ preventScroll: true }); };
+  /* al salir de Mundo Libre la cámara queda suelta donde uno esté */
+  const saleLibre = () => { setView('free'); fly.z += 2; };
+  preparaYo({ rig, keys, tecla: c => (enTren() && teclaTren(c)) || teclaYo(c), setWarp, warp: () => warp, flash: m => flash(m), vista: vistaYo, sale: saleLibre, camara: () => (rig.view === 'free' || rig.view === 'place' ? { x: cam.x, y: cam.y, h: cam.yaw } : null), foco: () => cv.focus({ preventScroll: true }) });
+  botones(rig.view);
   $$('#warp button').forEach(b => { b.onclick = () => { setWarp(+b.dataset.w); cv.focus({ preventScroll: true }); }; });
-  $('#btnRev').onclick = doReverse; $('#btnHorn').onclick = () => Snd.horn(); $('#btnAuto').onclick = toggleAuto; $('#btnNames').onclick = toggleNames; $('#btnHelp').onclick = toggleHelp; $('#btnBrillo').onclick = () => { setPost(!POST.on, true); try { localStorage.setItem('tgv.brillo', POST.on ? '1' : '0'); } catch (_) { /* sin almacenamiento */ } brilloUI(); flash(POST.on ? 'Brillo y resplandor encendidos' : 'Brillo y resplandor apagados'); }; brilloUI();
+  $('#btnRev').onclick = doReverse; $('#btnHorn').onclick = () => Snd.horn(); $('#btnAuto').onclick = toggleAuto;
   $('#btnSnd').onclick = () => { const on = Snd.toggle(); $('#btnSnd').setAttribute('aria-pressed', on); $('#btnSnd span').textContent = on ? 'Sonido sí' : 'Sonido no'; };
-  T.ST.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = short(s.n); b.onclick = () => { if (rig.view === 'free') { flyTo(T.X[s.i], T.Y[s.i], 110, 38); flash(s.n); } else goto(i); cv.focus({ preventScroll: true }); }; $('#jump').appendChild(b); });
+  T.ST.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = short(s.n); b.onclick = () => { if (enTren()) goto(i); else { flyTo(T.X[s.i], T.Y[s.i], 110, 38); flash(s.n); } cv.focus({ preventScroll: true }); }; $('#jump').appendChild(b); });
   /* fila «Ver»: los lugares */
   { for (const l of M.labels) if (l[3] === 2 && /^(Viaducto (Lucas|Dom)|Puente (Helicoidal|Jorge|Olivares|San Eugenio))/.test(l[0])) PLACES.push({ n: l[0], x: l[1], y: l[2], h: 10, d: 260 });
     for (const mo of M.mon || []) if (mo[0] && !/Bol[ií]var/.test(mo[0])) PLACES.push({ n: mo[0], x: mo[1], y: mo[2], h: 4, d: 20 });
@@ -377,7 +375,6 @@ function cullAdd(root, maxOf) { const walk = o => { if (o.userData.cull) { CULL.
     for (const ch of o.children) walk(ch); }; walk(root); }
 function cullRun() { const p = G.camera.position; for (const e of CULL) { const v = e.c.distanceTo(p) - e.r < e.max; if (e.o.visible !== v) e.o.visible = v; } }
 const dbg = { free: null };
-const brilloUI = () => { const b = $('#btnBrillo'); if (b) { b.setAttribute('aria-pressed', POST.on); b.disabled = !POST.ok; } };
-window.TGV = { TRA, SEM, COMB, A30, CARROS, YO, POST, FERRO, dbg, fly, flyTo, PLACES, place: i => { placeI = i; if (PLACES[i].ya) PLACES[i].ya(); setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, C19, C4, C9L, C10, CAMPUS, MIL, CCS, COO, AVM, SAL, MAK, HIPER, VALH, LPRA, PSO, POSTO, GPOS, ARBO, CIRC, MOV, ENE, DIA, LUCY, SJUD, MOSQ, LIBE, NUDO, MAT, EST, ENT, CER, CAN, LAGO, PRAD, STAM, HOSM, ABB, CMZ, ARAU, C14, SJOR, PBOL, CAMD, MOLI, T21, SBO, SINT, JUAN, PINA, LJU, REBE, BOSQ, COLM, TERM, L14, JULI, ALPES, setView, at, get ready() { return ready; }, time: t => { G.reloj = t === undefined; if (!G.reloj) G.tod = t; }, warp: n => { warp = n; } };
+window.TGV = { MB, MBUS, TRA, SEM, COMB, A30, CARROS, YO, POST, FERRO, LOBO, dbg, fly, flyTo, PLACES, place: i => { placeI = i; if (PLACES[i].ya) PLACES[i].ya(); setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, C19, C4, C9L, C10, CAMPUS, MIL, CCS, COO, AVM, SAL, MAK, HIPER, VALH, LPRA, PSO, POSTO, GPOS, ARBO, CIRC, MOV, ENE, DIA, LUCY, SJUD, MOSQ, LIBE, NUDO, MAT, EST, ENT, CER, CAN, LAGO, PRAD, STAM, HOSM, ABB, CMZ, ARAU, C14, SJOR, PBOL, CAMD, MOLI, T21, SBO, SINT, JUAN, PINA, LJU, REBE, BOSQ, COLM, TERM, L14, JULI, ALPES, setView, at, get ready() { return ready; }, time: t => { G.reloj = t === undefined; if (!G.reloj) G.tod = t; }, warp: n => { warp = n; } };
 requestAnimationFrame(frame);
 boot().catch(e => { fatal('No se pudo arrancar: ' + (e && e.message || e)); console.error(e); });

@@ -76,21 +76,14 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:24px;padding:0 
 #places{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;max-width:min(92vw,560px);padding-bottom:2px}
 #places .btn,#places .lab{flex:none}
 
-/* panel de la foto aérea */
-#foto{position:absolute;left:12px;top:96px;z-index:9;width:min(430px,calc(100% - 24px));max-height:calc(100% - 130px);overflow:auto;padding:14px 16px 16px}
-#foto h2{font:800 30px/1 var(--f-display);text-transform:uppercase;margin-bottom:10px}
-#foto p{font-size:13.5px;line-height:1.45}
-#foto label{display:block;margin:12px 0 5px;font:600 12px/1 var(--f-cond);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
-#foto input{width:100%;min-height:36px;padding:0 10px;border:1px solid var(--hud-line);border-radius:8px;background:rgba(0,0,0,.35);color:inherit;font:500 13px/1 var(--f-mono)}
-#foto input:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
-#foto .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-#foto .note{margin-top:10px;font-size:12.5px;line-height:1.45;color:var(--ink3)}
-
+/* las cámaras del tren, su ritmo, el autopiloto y la bocina, solo a bordo */
+body:not(.tren) :is(#views,#warp,#btnAuto,#btnRev,#btnHorn,.bars){display:none}
 /* Mundo Libre: a pie se retira el tablero del maquinista y quedan el radar, el sitio, el aviso de acción y la ayuda */
-#btnYo{background:var(--accent2);border-color:var(--accent2);color:#14120a;font-weight:700}
-#btnYo[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#0b1411}
+#modos button[aria-pressed="true"]{background:var(--accent2);color:#14120a;font-weight:700}
 #yo{display:none;position:absolute;inset:0;z-index:5;pointer-events:none}.yo #yo{display:block}
-.yo .bl,.yo .br,.yo .bc,.yo #warp,.yo #btnAuto,.yo #views,.yo #banner,.yo .touch{display:none!important}
+.yo:not(.tren) .bl,.yo .br,.yo .bc,.yo #banner,.yo:not(.maquinista) .touch,.yo.tren #misiones,.yo.maquinista #yoBot [data-k=Space]{display:none!important}
+.yo.tren #yoAyuda{bottom:150px}
+@media (max-height:660px){#yoAyuda{grid-template-columns:auto auto;gap:6px 14px}}
 .yo #view{cursor:default}
 #yoFundido{position:absolute;inset:0;background:#05090a;opacity:0;transition:opacity .28s}#yoFundido.on{opacity:1}
 #yoSitio{position:absolute;right:12px;top:196px;width:176px;text-align:right;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.6)}
@@ -114,9 +107,14 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:24px;padding:0 
 .mis i{width:14px;height:14px;border:1.5px solid var(--ink3);border-radius:4px;display:grid;place-items:center}.ok .mis i{background:var(--go);border-color:var(--go)}.ok .mis i::after{content:'';width:3px;height:7px;border:solid #07120d;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}.ok .mis span{color:var(--ink3);text-decoration:line-through}
 .mis em{font:600 12.5px/1 var(--f-cond);color:var(--ink3);font-variant-numeric:tabular-nums}.sel .mis span{color:#ffd98a}.mas{display:none;padding:1px 11px 9px 35px}.sel .mas{display:block}.mas small{display:block;font:500 13px/1.3 var(--f-cond);color:var(--ink2)}#misiones .ir{margin-top:7px;padding:7px 12px;border-radius:7px;background:var(--accent2);color:#14120a;font:700 13.5px/1 var(--f-cond)}#misiones .ir[hidden]{display:none}
 #misLogro{position:absolute;left:50%;top:21%;transform:translateX(-50%);text-align:center;opacity:0;text-shadow:0 2px 14px #000,0 0 3px #000;white-space:nowrap}#misLogro.on{animation:logro 4.6s ease both}#misLogro b{display:block;font:800 clamp(28px,4.6vw,50px)/1.05 var(--f-display);color:#ffd98a}#misLogro span{font:600 18px/1.3 var(--f-cond)}@keyframes logro{0%{opacity:0;transform:translateX(-50%) scale(1.15)}10%,82%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%)}}
-@media (pointer:coarse){#yoAyuda{display:none}#yoTactil{display:block}.mis{min-height:38px}#misTit kbd{display:none}#yoPal{position:absolute;left:22px;bottom:34px;width:124px;height:124px;border-radius:50%;border:1px solid var(--hud-line);background:rgba(8,15,13,.42);pointer-events:auto;touch-action:none}#yoPal i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(246,241,226,.75)}
+@media (pointer:coarse){#yoAyuda,.yo.tren #yoPal{display:none!important}#yoTactil{display:block}.mis{min-height:38px}#misTit kbd{display:none}#yoPal{position:absolute;left:22px;bottom:34px;width:124px;height:124px;border-radius:50%;border:1px solid var(--hud-line);background:rgba(8,15,13,.42);pointer-events:auto;touch-action:none}#yoPal i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(246,241,226,.75)}
 #yoBot{position:absolute;right:16px;bottom:34px;display:grid;gap:9px;pointer-events:auto}#yoBot button{width:78px;height:52px;border-radius:12px;border:1px solid var(--hud-line);background:var(--hud);font:700 14px/1 var(--f-cond);touch-action:none}#yoAcc{bottom:calc(34px + 150px)}#yoRitmo{bottom:calc(34px + 236px)}#yoRitmo kbd,#yoRitmo span{display:none}}
 @media (max-width:700px){#misiones{top:94px}#yoSitio{top:124px;width:140px}#yoAcc b{font-size:21px}}
 @media (pointer:coarse) and (max-height:520px){#yoSitio{left:12px;right:auto;top:58px;text-align:left}#misiones{top:104px;max-height:calc(100% - 116px);overflow:auto}#yoAcc{bottom:42px;max-width:46vw}#yoInfo{bottom:6px;font-size:13px}#yoRitmo{bottom:auto;top:58px}}
 @media (pointer:coarse) and (max-width:700px) and (min-height:521px){#yoAcc{bottom:222px;width:max-content;max-width:92vw}#yoInfo{bottom:308px;font-size:14px}#yoRitmo{bottom:348px}}
 @media (prefers-reduced-motion:reduce){#yoFundido,#yoAyuda{transition:none}}
+/* a bordo del tren, en el celular: acelerar y frenar junto a los demás botones, y el sitio debajo de las cámaras */
+@media (pointer:coarse){.yo.tren .touch{right:104px;bottom:34px}.yo.tren .bars{display:none}.touch button{padding:0;font-size:12px;letter-spacing:.04em}}
+@media (pointer:coarse) and (max-height:520px){.yo.tren #yoSitio{top:100px}}
+@media (pointer:coarse) and (max-width:700px) and (min-height:521px){.yo.tren #yoSitio{top:168px}}
+@media (max-width:700px){#views button{padding:0 5px;font-size:11.5px;letter-spacing:0}}

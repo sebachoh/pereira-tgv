@@ -21,8 +21,8 @@ import { Buf, drape } from './victoria.js';
 import { Mascara, rnd, dentro, dlinea, centro } from './bloques.js';
 import { arbol, ARB } from './arboles.js';
 import { ringOf, atlas } from './pintadas.js';
-import { caja, barra, tubo, moto, suelta, PROPIO, enF, rgb } from './calle.js';
-import { bus } from './carrera10.js';
+import { caja, barra, tubo, moto, enF, rgb } from './calle.js';
+import { parqueado } from './megabusmodelo.js';
 import { poner } from './carros.js';
 import { enEstacion } from './megabus.js';
 import { FAC } from './avenida30fac.js';
@@ -245,14 +245,13 @@ export function buildAvenida30() {
   for (const E of [AS, AN]) for (const f of [.25, .74]) for (let s = 8 + R() * 14; s < E.L - 6; s += (R() < .4 ? 6.6 : 10 + R() * 30)) { const x = E.at(s)[0], id = E === AS ? 's' : 'n'; if (CEBRAS.some(c => c[1].includes(id) && Math.abs(c[0] - x) < 5) || (x > 2388 && x < 2416) || (id === 's' && x > 2652 && x < 2672)) continue; const q = E.at(s), o = lerp(K(E, s), Dv(E, s), f), p = E.pt(s, o); pon(p, [q[2] * E.sg, q[3] * E.sg], gz(p[0], p[1]) + ZC, { taxi: R() < .16 }); }
   /* de frente a los locales que tienen fondo para parquear */
   for (const E of [AS, AN]) for (let s = 6; s < E.L - 6; s += 2.75) { const [h, f] = hondo(E, s), id = E === AS ? 'Sk' : 'Nk'; if (!f || h < 8.4 || dBoca(id, s) < 2.6 || enOtra(...E.pt(s, K(E, s) - E.sg * (h - 3)))) continue; const o = K(E, s) - E.sg * (h - 3.2), q = E.at(s), p = E.pt(s, o), n = [q[3] * E.sg, -q[2] * E.sg]; const a = E.pt(s - 1.37, K(E, s) - E.sg * (h - .9)), b = E.pt(s - 1.37, K(E, s) - E.sg * (h - 5.4)), w = [q[2] * .1, q[3] * .1]; bz('pint', a[0]).quad(at3(a, ZA), at3(b, ZA), at3([b[0] + w[0], b[1] + w[1]], ZA), at3([a[0] + w[0], a[1] + w[1]], ZA), null, BLA); if (R() < .5 && !A30.jardin.some(j => Math.hypot(j[0] - p[0], j[1] - p[1]) < 2.8)) pon(p, n, gz(p[0], p[1]) + ZA); else if (R() < .35) for (const u of [-.7, .2, 1.1]) { const m = E.pt(s + u, o - E.sg * 1.4); moto(BL(m), F(m, n), gz(m[0], m[1]) + ZA, ['#b3261e', '#1b1c1e', '#2b4f9a', '#c9cbcc'][(R() * 4) | 0]); } }
-  const QB = new Buf();   /* los buses quietos, aparte: en Mundo Libre se esconden y pasan los que andan (libre/megabus.js) */
-  for (const [E, x, art] of [[AS, 2694, 1], [AS, 2585, 1], [AS, 2362, 1], [AN, 2452, 1], [AN, 2212, 1]]) { const s = E.sx(x), o = E.sg * E.DB(s), q = E.at(s), p = E.pt(s, o), a = E.pt(s - 7, o), b = E.pt(s + 7, o), z = (gz(a[0], a[1]) + gz(b[0], b[1])) / 2 + ZC + .02, d = [q[2] * E.sg, q[3] * E.sg], B = QB, k0 = B.p.length, pe = (gz(b[0], b[1]) - gz(a[0], a[1])) / 14; suelta(B, F(p, d), z, b2 => bus(b2, art)); for (let k = k0; k < B.p.length; k += 3) B.p[k + 1] += ((B.p[k] - p[0]) * q[2] - (B.p[k + 2] + p[1]) * q[3]) * pe; }
+  /* los buses quietos: en Mundo Libre se esconden y pasan los que andan (libre/megabus.js) */
+  { const L = [[AS, 2694], [AS, 2585], [AS, 2362], [AN, 2452], [AN, 2212]].map(([E, x]) => { const s = E.sx(x), o = E.sg * E.DB(s); return parqueado(d => E.pt(s + d * E.sg, o), (x, y) => gz(x, y) + ZC + .02, { destino: E === AS ? 'CONDINA' : 'EL JARDÍN' }); }); A30.buses = { get visible() { return L[0].visible; }, set visible(v) { for (const b of L) b.visible = v; } }; }
   A30.carros = nc;
 
   /* ── 6. a la escena ── */
   const A = atlas(Q, 4096, 3072); A.mesh.name = 'avenida30-fachadas'; g.add(A.mesh); A30.escala = A.scale; A30.fachadas = Q.length; A30.canvas = A.canvas; TRK.nightMats = (TRK.nightMats || []).concat([A.mat]); A30.tri = Q.length * 2;
   for (const [k, b] of Z) { const mt = k.split('|')[0], m = b.mesh(M[mt], mt === 'obj', mt === 'obj' || mt === 'luz' || mt === 'cielo' || mt === 'roja' || mt === 'verde' ? 0 : mt === 'pint' ? 4 : mt === 'calco' ? 5 : 2); if (!m) continue; m.name = 'avenida30-' + mt; if (LEJOS[mt]) m.userData.lejos = LEJOS[mt]; m.geometry.computeBoundingSphere(); A30.tri += m.geometry.index.count / 3; G.scene.add(m); }
-  { const m = A30.buses = QB.mesh(M.obj, true, 0); m.name = 'megabus-quietos'; m.geometry.computeBoundingSphere(); A30.tri += m.geometry.index.count / 3; G.scene.add(m); }
   G.scene.add(g); A30.group = g; A30.ready = true;
 }
 
