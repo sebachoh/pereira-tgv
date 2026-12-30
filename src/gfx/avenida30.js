@@ -128,7 +128,7 @@ function muros() {
 }
 
 /* ───────── lo que se siembra ───────── */
-function planta(x, y, h, esp, z) { x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2; const ci = Math.min(W.ly - 1, (y / 60) | 0) * W.lx + Math.min(W.lx - 1, (x / 60) | 0), key = Math.round(x * 2) + '_' + Math.round(y * 2); W.forceTree = W.forceTree || new Map(); if (!W.forceTree.has(key)) (W.cellPT[ci] || (W.cellPT[ci] = [])).push(x, y); W.forceTree.set(key, { sp: 0, h, m3: 1 }); arbol(x, y, h, esp, { z: z === undefined ? gz(x, y) + .04 : z }); A30.arboles++; }
+function planta(x, y, h, esp, z) { if (x > 2300 && x < 2350 && y > 3050 && y < 3057) return;   /* por ahí pasa la calle lateral del mapa */ x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2; const ci = Math.min(W.ly - 1, (y / 60) | 0) * W.lx + Math.min(W.lx - 1, (x / 60) | 0), key = Math.round(x * 2) + '_' + Math.round(y * 2); W.forceTree = W.forceTree || new Map(); if (!W.forceTree.has(key)) (W.cellPT[ci] || (W.cellPT[ci] = [])).push(x, y); W.forceTree.set(key, { sp: 0, h, m3: 1 }); arbol(x, y, h, esp, { z: z === undefined ? gz(x, y) + .04 : z }); A30.arboles++; }
 const dBoca = (id, s) => { let d = 1e9; for (const b of A30.bocas) if (b.id === id) d = Math.min(d, Math.abs(s - b.s) - b.hb); return d; };
 function siembra() {
   const R = rnd(3008); A30.arboles = 0; A30.jardin = [];

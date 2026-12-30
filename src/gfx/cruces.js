@@ -6,7 +6,7 @@
    Los cruces que ya arma un lugar hecho a mano, los que van en rampa, los que tocan la vía del tren y los empalmes en ángulo muy cerrado
    conservan la losa redonda de siempre (city.js). */
 import { clamp, lerp } from '../util.js';
-import { W, gz, CELL } from '../world.js';
+import { W, gz, cellAt } from '../world.js';
 import { nearest, atGrade } from '../track.js';
 
 const ANCHO = 1.9, TAU = Math.PI * 2;
@@ -35,7 +35,7 @@ export function prepCruces(urbano) {
     const B = J.br.sort((p, q) => p.a - q.a), n = B.length; if (n < 2 || J.lift < -1) continue;
     const ap = (p, q) => p.tx * q.tx + p.ty * q.ty, dentro = b => { const P = b.P, x = J.x + b.tx * 6, y = J.y + b.ty * 6; return (P.sinAnden && (P.sinAnden(J.x, J.y) || P.sinAnden(x, y))) || (P.sinCalzada && (P.sinCalzada(J.x, J.y) || P.sinCalzada(x, y))) || (P.sinAndenSeg && P.sinAndenSeg(J.x, J.y, x, y)); };
     if (J.sinAnden || J.plano || J.lift > .12 || B.some(b => b.alta || dentro(b))) { CRUCES.redondos++; continue; }
-    const cel = clamp((J.y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((J.x / CELL) | 0, 0, W.lx - 1); if (W.gm[cel]) { const nr = nearest(J.x, J.y, J.r + 14); if (nr && (atGrade(nr.i) || nr.d < J.r + 6)) { CRUCES.redondos++; continue; } }
+    const cel = cellAt(J.x, J.y); if (W.gm[cel]) { const nr = nearest(J.x, J.y, J.r + 14); if (nr && (atGrade(nr.i) || nr.d < J.r + 6)) { CRUCES.redondos++; continue; } }
     /* solo entradas de servicio sobre una calle que sigue */
     const G = B.filter(b => b.cls <= 2), S = B.filter(b => b.cls === 6);
     if (S.length && G.length === 2 && ap(G[0], G[1]) < -.85) { J.menor = true; CRUCES.menores++; const hw = Math.min(G[0].hw, G[1].hw);
@@ -54,11 +54,12 @@ export function prepCruces(urbano) {
     if (!bien) { CRUCES.redondos++; continue; }
     for (const b of B) b.urb = enCiudad(b);
     J.nuevo = true; J.Q = Q; CRUCES.nuevos++;
-    for (let i = 0; i < n; i++) { const b = B[i], iz = Q[i].recto ? 0 : Q[i].a, de = Q[(i + n - 1) % n].recto ? 0 : Q[(i + n - 1) % n].b; b.iz = iz; b.de = de; b.D = Math.max(iz, de, .6); }
+    for (let i = 0; i < n; i++) { const b = B[i], iz = Q[i].recto ? 0 : Q[i].a, de = Q[(i + n - 1) % n].recto ? 0 : Q[(i + n - 1) % n].b; b.iz = iz; b.de = de; b.D = Math.max(iz, de, .6); if (b.otroJ && b.L < 14 && J.cls <= 1) b.D = Math.max(b.D, b.L / 2 + .05); }   /* el paso corto entre dos calzadas lo cubren los dos cruces a medias: no queda un retazo de otro material */
     for (const b of B) { const otra = B.some(c => c !== b && c.cls <= 1 && Math.abs(ap(b, c)) < .8), ceb = b.cls <= 2 && otra && b.L > b.D + (b.otroJ ? 8 : 4.5) && b.urb;
       pone(b, (C, E) => { const en = v => b.s + b.d * v, tr = (v, o) => E.push({ s0: Math.min(b.s, en(v)), s1: Math.max(b.s, en(v)), ...o }); C.push(en(b.D * .5), en(b.D)); if (b.iz > .3 && b.iz < b.D - .3) C.push(en(b.iz)); if (b.de > .3 && b.de < b.D - .3) C.push(en(b.de));
         /* izquierda del brazo: la de la vía si el brazo va en su sentido */
-        tr(b.D, { liso: 1 }); if (b.iz) tr(b.iz, { esq: b.d }); if (b.de) tr(b.de, { esq: -b.d }); if (ceb) { C.push(en(b.D + 3.8)); tr(b.D + 3.8, { liso: 1 }); E.push({ s0: 0, s1: -1, cebra: en(b.D + 1.9) }); CRUCES.cebras++; } }); }
+        tr(b.D, { liso: 1 }); if (J.cls <= 1 && b.cls > 1 && !W.gm[cellAt(J.x, J.y)]) tr(b.D, { topa: 1 });   /* la calle de concreto no sigue por debajo del asfalto del cruce: asomaría a retazos */
+        if (b.iz) tr(b.iz, { esq: b.d }); if (b.de) tr(b.de, { esq: -b.d }); if (ceb) { C.push(en(b.D + 3.8)); tr(b.D + 3.8, { liso: 1 }); E.push({ s0: 0, s1: -1, cebra: en(b.D + 1.9) }); CRUCES.cebras++; } }); }
   }
 }
 /* lo que city.js pregunta de una vía a la distancia s de su origen */
