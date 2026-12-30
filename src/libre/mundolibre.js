@@ -200,7 +200,7 @@ export function miraYo(dt, pos, tgt, up, cam) {
   if (YO.modo !== 'cabina' || prim) { C.dentro = 0; C.asiento = false; }
   C.d = d < C.d ? lerp(C.d, d, 1 - Math.exp(-dt * 30)) : lerp(C.d, d, 1 - Math.exp(-dt * 5)); if (dt === 0 || fundido) C.d = d; if (prim || C.dentro === 1) C.d = 0; else if (C.d > d + .4) C.d = d;
   let X = x - fx * C.d, Y = y - fy * C.d, Zc = z - fz * C.d; const g = gzDraw(X, Y); if (!prim && YO.z > gzDraw(YO.x, YO.y) - 1) Zc = Math.max(Zc, g + .28);
-  PER.group.visible = !prim || cab; if (PER.group.visible && !cab && C.d < .55) PER.group.visible = false; if ((prim || C.dentro > .6) && PER.cabeza) PER.cabeza.scale.setScalar(.001); else if (PER.cabeza) PER.cabeza.scale.setScalar(1);
+  PER.group.visible = !prim || cab && (YO.modo !== 'bus' || Math.abs(angDiff(C.yaw, YO.h)) < 1.2); if (PER.group.visible && !cab && C.d < .55) PER.group.visible = false; if ((prim || C.dentro > .6) && PER.cabeza) PER.cabeza.scale.setScalar(.001); else if (PER.cabeza) PER.cabeza.scale.setScalar(1);
   if (prim && !cab && manoEnPrimeraPersona()) PER.group.visible = true;
   pos.set(X, Zc, -Y); tgt.set(X + fx * 20, Zc + fz * 20, -(Y + fy * 20)); up.set(0, 1, 0); cam.x = X; cam.y = Y; cam.z = Zc; cam.yaw = C.yaw;
   C.fov += ((YO.otro && YO.otro.fov || (prim ? 68 : 58)) + clamp((YO.v - 3) * 2.2, 0, 7) - C.fov) * (1 - Math.exp(-dt * 5)); const c = G.camera, nr = prim || (cab && C.d < 1.6) ? .12 : .35; if (c.near !== nr) { c.near = nr; c.updateProjectionMatrix(); } return C.fov;
