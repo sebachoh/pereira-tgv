@@ -42,6 +42,7 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 | `Mayús` | Correr |
 | `Espacio` | Saltar (sentado en el tren parado: salir ya). De frente a un muro, se agarra del borde: ver «Escalar» |
 | Ratón | Mirar (un clic en la vista lo captura; `Esc` lo suelta) |
+| Clic, `F` | Con las manos vacías, un puño; con el helado de La Lucerna en la mano, lanzarlo hacia donde se mira. El botón derecho pega siempre. En el celular, el botón «Pegar» o «Lanzar» |
 | `E` | Subir y bajar: del TGV, del ascensor y de las cabinas del MegaCable, del Megabús; y lo que pida cada sitio (una arepa en el Cardal, un helado en La Lucerna); o robar el carro o la moto que se tenga al lado |
 | `L` | Abrir o cerrar la lista de misiones |
 | `C` | Cámara: cerca, lejos, en primera persona |
@@ -282,6 +283,7 @@ src/
   libre/partido.js    el partido del estadio: jugadores, árbitro, balón, público y marcador
   libre/sitios.js     el mirador Tambo El Privilegio y las Arepas del Cardal
   libre/helado.js     pedido en La Lucerna, cucurucho y postura de mano y brazo al llevarlo
+  libre/golpe.js      el clic a pie: el puño, y lanzar el helado, que se pega y se derrite donde caiga
   libre/jinete.js     la postura de quien va en moto: manos a los puños y pies a los estribos
   gfx/motos.js        las cuatro motos, sus motoristas y el casco
   libre/persona.js    el personaje (assets/yo.glb) y la mezcla de sus movimientos al compás de los pies

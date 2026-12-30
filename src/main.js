@@ -115,7 +115,7 @@ import { Snd } from './ui/sound.js';
 import { TRA, pasoTrafico } from './libre/trafico.js';
 import { prepSitios, buildSitios } from './libre/sitios.js';
 import { ENT as VUELO, entrada, saltaEntrada, miraEntrada } from './libre/entrada.js';
-import { YO, preparaYo, entraYo, saleYo, pasoYo, miraYo, giraYo, teclaYo, radarYo, relojCable } from './libre/mundolibre.js';
+import { YO, preparaYo, entraYo, saleYo, pasoYo, miraYo, giraYo, teclaYo, clicYo, radarYo, relojCable } from './libre/mundolibre.js';
 
 const fatal = m => { const f = $('#fatal'); f.textContent = m; f.hidden = false; };
 window.addEventListener('error', e => fatal('Algo falló: ' + (e.message || e)));
@@ -317,7 +317,7 @@ export const use = (msg, p, init) => mods.push({ msg, p, init });
 
 let hint = () => {}, flash = () => {};
 function bind() {
-  const GAME = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyC', 'KeyR', 'KeyB', 'KeyP', 'KeyT', 'KeyH', 'KeyL', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'KeyV', 'KeyG', 'KeyU', 'ShiftLeft', 'ShiftRight', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract']);
+  const GAME = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyC', 'KeyR', 'KeyB', 'KeyP', 'KeyT', 'KeyH', 'KeyL', 'KeyF', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'KeyV', 'KeyG', 'KeyU', 'ShiftLeft', 'ShiftRight', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract']);
   let ft = 0; const seePlace = i => { const pl = PLACES[i]; placeI = i + 1; if (pl.ya) pl.ya(); flyTo(pl.x, pl.y, pl.d * .75, pl.h + pl.d * .28); flash(pl.n); }; flash = m => { const f = $('#flash'); f.textContent = m; f.hidden = false; clearTimeout(ft); ft = setTimeout(() => { f.hidden = true; }, m.length > 60 ? 6500 : 2600); };
   const doReverse = () => { if (reverse()) { S.auto = false; rig.yaw += Math.PI; } else flash('Detén el tren para invertir la marcha'); };
   const toggleAuto = () => { S.auto = !S.auto; S.wait = 0; };
@@ -341,7 +341,10 @@ function bind() {
   let drag = null; hint = () => { $('#focusHint').hidden = document.activeElement === cv && document.hasFocus(); };
   cv.addEventListener('blur', () => { keys.clear(); hint(); }); cv.addEventListener('focus', hint); window.addEventListener('blur', () => { keys.clear(); hint(); }); window.addEventListener('focus', hint);
   $('#focusHint').onclick = () => cv.focus({ preventScroll: true });
-  cv.addEventListener('pointerdown', e => { cv.focus({ preventScroll: true }); if (saltaEntrada()) return; if (YO.on && rig.view === 'yo' && e.pointerType === 'mouse' && !document.pointerLockElement && cv.requestPointerLock) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* sin captura del ratón: se mira arrastrando */ } } drag = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } });
+  /* en Mundo Libre el primer clic captura el ratón y los demás pegan o lanzan. Donde el navegador no deja capturarlo, vale el clic que no arrastra */
+  let sinCaptura = !cv.requestPointerLock, clic = null; document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) sinCaptura = false; }); cv.addEventListener('contextmenu', e => { if (YO.on) e.preventDefault(); });
+  cv.addEventListener('pointerup', e => { if (clic && sinCaptura && rig.view === 'yo' && performance.now() - clic.t < 400 && Math.hypot(e.clientX - clic.x, e.clientY - clic.y) < 6) clicYo(e.button === 2); clic = null; });
+  cv.addEventListener('pointerdown', e => { cv.focus({ preventScroll: true }); if (saltaEntrada()) return; if (YO.on && rig.view === 'yo' && e.pointerType === 'mouse' && (e.button === 0 || e.button === 2)) { if (document.pointerLockElement === cv) { clicYo(e.button === 2); return; } clic = { x: e.clientX, y: e.clientY, t: performance.now() }; } if (YO.on && rig.view === 'yo' && e.pointerType === 'mouse' && !document.pointerLockElement && cv.requestPointerLock) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { sinCaptura = true; }); } catch (_) { sinCaptura = true; /* sin captura del ratón: se mira arrastrando */ } } drag = { x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } });
   cv.addEventListener('pointermove', e => { if (document.pointerLockElement === cv) { if (rig.view === 'yo') giraYo(e.movementX, e.movementY); else { rig.az += e.movementX * .12; rig.el = clamp(rig.el - e.movementY * .1, -40, 80); } return; } if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
     if (rig.view === 'yo') giraYo(dx * 1.6, dy * 1.4); else if (rig.view === 'free') { fly.yaw -= dx * .0038; fly.pitch = clamp(fly.pitch + dy * .0034, -1.5, 1.2); } else { rig.az -= dx * .32; rig.el = clamp(rig.el + dy * .25, -40, 80); } });
   cv.addEventListener('pointerup', () => { drag = null; }); cv.addEventListener('pointercancel', () => { drag = null; });
