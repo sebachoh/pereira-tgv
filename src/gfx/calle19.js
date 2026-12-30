@@ -13,6 +13,7 @@ import { W, M, CELL } from '../world.js';
 import { Buf } from './victoria.js';
 import { calle, K, N, S, CAL, gt, rgb, enF, casa, relieve, caja, barra, tubo } from './calle.js';
 import { rnd } from './pintadas.js';
+import { caraSem } from './semaforos.js';
 import { C19D as D } from './calle19data.js';
 import { CASAS19, ESP19 } from './calle19casas.js';
 
@@ -86,7 +87,7 @@ function piezas(o) { return X => {
   for (const [s, sd, col] of o.sombrillas || []) { const p = p3(s, sd * (HW + 1.1), ZA), c = rgb(col), n = 8, r = 1.25, zc = p[2] + 2.55; tubo(BL, p[0], p[1], p[2], zc, .025, .025, [.7, .7, .7], 5); for (let k = 0; k < n; k++) { const a = k / n * 6.2832, b = (k + 1) / n * 6.2832, m = k % 2 ? 1 : .86, A = [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r, zc - .5], B = [p[0] + Math.cos(b) * r, p[1] + Math.sin(b) * r, zc - .5]; BL.tri([p[0], p[1], zc], A, B, null, [c[0] * m, c[1] * m, c[2] * m]); BL.quad(A, B, [B[0], B[1], B[2] - .14], [A[0], A[1], A[2] - .14], null, [c[0] * .75, c[1] * .75, c[2] * .75]); }
     const F = marcoEje(s, sd * (HW + 1.1)); caja(BL, F, -.7, .7, -.3, .3, p[2] + .1, p[2] + .82, [.32, .38, .55]); for (let u = -.6; u < .55; u += .2) caja(BL, F, u, u + .14, -.24, .2, p[2] + .82, p[2] + .9 + hash2(u * 9, s) * .16, rgb(['#c8302a', '#e8c63a', '#e8e4da', '#3f8a4a', '#2f5fa8'][(hash2(s, u * 7) * 5) | 0])); }
   /* semáforos en las esquinas: poste negro al costado oriental */
-  for (const s of o.semaforos || []) { const F = marcoEje(s, -(HW + .5)), z = gt(F.a[0], F.a[1]) + ZA; tubo(BL, F.a[0], F.a[1], z - .2, z + 3.3, .06, .06, [.1, .1, .11], 7); caja(BL, F, -.16, .16, -.17, .17, z + 2.4, z + 3.4, [.06, .06, .07]); for (const [zz, c] of [[3.1, [.85, .12, .1]], [2.8, [.9, .7, .1]], [2.5, [.15, .75, .3]]]) caja(BL, F, -.19, -.16, -.09, .09, z + zz, z + zz + .2, c); }
+  for (const s of o.semaforos || []) { const F = marcoEje(s, -(HW + .5)), z = gt(F.a[0], F.a[1]) + ZA; tubo(BL, F.a[0], F.a[1], z - .2, z + 3.3, .06, .06, [.1, .1, .11], 7); caja(BL, F, -.16, .16, -.17, .17, z + 2.4, z + 3.4, [.06, .06, .07]); const p = enF(F, -.165, 0, 0); caraSem(p[0], p[1], [z + 3.2, z + 2.9, z + 2.6], -F.tx, -F.ty); }
   if (o.mas) o.mas(X, tira);
   const me = BT.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }), false, 3); if (me) { me.name = 'pintura'; grp.add(me); C.tri += BT.i.length / 3; } }; }
 

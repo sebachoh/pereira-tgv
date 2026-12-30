@@ -54,7 +54,7 @@ export function prepMatecana() {
   /* costuras: al occidente, al norte y al sur, con el relieve lejano (que junto al mapa va 12 m hundido); al oriente, con el borde del mapa */
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
     const k = j * NX + i, x = X0 + i * PS, y = Y0 + j * PS, tf = smooth(0, 260, x - X0) * smooth(0, 260, y - Y0) * smooth(0, 260, Y1 - y);
-    if (tf < 1) H[k] = lerp(gzFar(x, y) - 12 * clamp((x + 380) / 300, 0, 1), H[k], tf);
+    if (tf < 1) H[k] = lerp(gzFar(x, y) - (W.combia && y > Y1 - 300 ? 0 : 12 * clamp((x + 380) / 300, 0, 1)), H[k], tf);
     if (x > -220) H[k] = lerp(gzRaw(0, y), H[k], smooth(0, 220, -x));
   }
   (W.pads = W.pads || []).push({ x0: X0, y0: Y0, x1: 0, y1: Y1, top: (x, y) => sueloMat(x, y), cut: (x, y) => sueloMat(x, y) });

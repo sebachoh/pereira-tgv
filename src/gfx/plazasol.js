@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import { clamp, lerp } from '../util.js';
 import { W, M as META } from '../world.js';
 import { G } from './scene.js';
+import { caraSem } from './semaforos.js';
 import { TRK } from './trackgfx.js';
 import { mergeStatic } from './merge.js';
 import { tex } from './landmarks.js';
@@ -262,7 +263,7 @@ export function buildPlazaSol() {
   luminaria(S(82, -6.3), ZA + .3, EN, 9, 2.2, M.acero); LUCES.push([...S(82, -2), ZA, 15]);
   /* semáforos de los dos pasos */
   for (const [c0, c1] of CRZ) for (const [s, o, dir] of [[c0 - .9, kSE(c0) - .5, EN], [c1 + .9, kNW(c1) + .5, ES]]) { const p = S(s, o); cyl(O.parts, p, ZA, .09, .07, 5.6, M.gris, 8); const e = [p[0] + dir[0] * 3.6, p[1] + dir[1] * 3.6]; beam(O.parts, p3(p, ZA + 5.4), p3(e, ZA + 5.4), .09, .09, M.gris, false);
-    for (const q of [e, [p[0] + dir[0] * .25, p[1] + dir[1] * .25]]) { const zq = q === e ? ZA + 4.75 : ZA + 2.6; box(O.parts, q, zq, .3, .32, .95, ED, M.neg, false); [.68, .39, .1].forEach((dz, kc) => { for (const sg of [-1, 1]) box(O.parts, [q[0] + ED[0] * .16 * sg, q[1] + ED[1] * .16 * sg], zq + dz, .03, .18, .18, ED, M.sem[kc], false); }); } }
+    for (const q of [e, [p[0] + dir[0] * .25, p[1] + dir[1] * .25]]) { const zq = q === e ? ZA + 4.75 : ZA + 2.6; box(O.parts, q, zq, .3, .32, .95, ED, M.neg, false); const sg = dir === EN ? -1 : 1; caraSem(q[0] + ED[0] * .155 * sg, q[1] + ED[1] * .155 * sg, [zq + .77, zq + .48, zq + .19], ED[0] * sg, ED[1] * sg); } }
 
   /* ── 2. estación Milán: isla, plataforma, rampas, estructura, cerramiento, cubierta y taquilla ── */
   { const PH = .95, P0 = 76.5, P1 = 104, zp = ZA + PH, nb = 7, bay = (P1 - P0) / nb, hw = (I1 - I0) / 2, Bz = O.buf(M.conc), Br = O.buf(SL.con, false);

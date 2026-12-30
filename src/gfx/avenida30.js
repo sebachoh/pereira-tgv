@@ -26,6 +26,7 @@ import { bus } from './carrera10.js';
 import { poner } from './carros.js';
 import { enEstacion } from './megabus.js';
 import { FAC } from './avenida30fac.js';
+import { caraSem } from './semaforos.js';
 import { SUR, BUSS, NOR, BUSN, HS, HN, CEBRAS, SEMAF, ABIERTO, EDIF, FUERA, LOTE } from './avenida30data.js';
 
 export const A30 = { ready: false, listo: false, group: null, bocas: [], tri: 0 };
@@ -244,12 +245,14 @@ export function buildAvenida30() {
   for (const E of [AS, AN]) for (const f of [.25, .74]) for (let s = 8 + R() * 14; s < E.L - 6; s += (R() < .4 ? 6.6 : 10 + R() * 30)) { const x = E.at(s)[0], id = E === AS ? 's' : 'n'; if (CEBRAS.some(c => c[1].includes(id) && Math.abs(c[0] - x) < 5) || (x > 2388 && x < 2416) || (id === 's' && x > 2652 && x < 2672)) continue; const q = E.at(s), o = lerp(K(E, s), Dv(E, s), f), p = E.pt(s, o); pon(p, [q[2] * E.sg, q[3] * E.sg], gz(p[0], p[1]) + ZC, { taxi: R() < .16 }); }
   /* de frente a los locales que tienen fondo para parquear */
   for (const E of [AS, AN]) for (let s = 6; s < E.L - 6; s += 2.75) { const [h, f] = hondo(E, s), id = E === AS ? 'Sk' : 'Nk'; if (!f || h < 8.4 || dBoca(id, s) < 2.6 || enOtra(...E.pt(s, K(E, s) - E.sg * (h - 3)))) continue; const o = K(E, s) - E.sg * (h - 3.2), q = E.at(s), p = E.pt(s, o), n = [q[3] * E.sg, -q[2] * E.sg]; const a = E.pt(s - 1.37, K(E, s) - E.sg * (h - .9)), b = E.pt(s - 1.37, K(E, s) - E.sg * (h - 5.4)), w = [q[2] * .1, q[3] * .1]; bz('pint', a[0]).quad(at3(a, ZA), at3(b, ZA), at3([b[0] + w[0], b[1] + w[1]], ZA), at3([a[0] + w[0], a[1] + w[1]], ZA), null, BLA); if (R() < .5 && !A30.jardin.some(j => Math.hypot(j[0] - p[0], j[1] - p[1]) < 2.8)) pon(p, n, gz(p[0], p[1]) + ZA); else if (R() < .35) for (const u of [-.7, .2, 1.1]) { const m = E.pt(s + u, o - E.sg * 1.4); moto(BL(m), F(m, n), gz(m[0], m[1]) + ZA, ['#b3261e', '#1b1c1e', '#2b4f9a', '#c9cbcc'][(R() * 4) | 0]); } }
-  for (const [E, x, art] of [[AS, 2694, 1], [AS, 2585, 1], [AS, 2362, 1], [AN, 2452, 1], [AN, 2212, 1]]) { const s = E.sx(x), o = E.sg * E.DB(s), q = E.at(s), p = E.pt(s, o), a = E.pt(s - 7, o), b = E.pt(s + 7, o), z = (gz(a[0], a[1]) + gz(b[0], b[1])) / 2 + ZC + .02, d = [q[2] * E.sg, q[3] * E.sg], B = BL(p), k0 = B.p.length, pe = (gz(b[0], b[1]) - gz(a[0], a[1])) / 14; suelta(B, F(p, d), z, b2 => bus(b2, art)); for (let k = k0; k < B.p.length; k += 3) B.p[k + 1] += ((B.p[k] - p[0]) * q[2] - (B.p[k + 2] + p[1]) * q[3]) * pe; }
+  const QB = new Buf();   /* los buses quietos, aparte: en Mundo Libre se esconden y pasan los que andan (libre/megabus.js) */
+  for (const [E, x, art] of [[AS, 2694, 1], [AS, 2585, 1], [AS, 2362, 1], [AN, 2452, 1], [AN, 2212, 1]]) { const s = E.sx(x), o = E.sg * E.DB(s), q = E.at(s), p = E.pt(s, o), a = E.pt(s - 7, o), b = E.pt(s + 7, o), z = (gz(a[0], a[1]) + gz(b[0], b[1])) / 2 + ZC + .02, d = [q[2] * E.sg, q[3] * E.sg], B = QB, k0 = B.p.length, pe = (gz(b[0], b[1]) - gz(a[0], a[1])) / 14; suelta(B, F(p, d), z, b2 => bus(b2, art)); for (let k = k0; k < B.p.length; k += 3) B.p[k + 1] += ((B.p[k] - p[0]) * q[2] - (B.p[k + 2] + p[1]) * q[3]) * pe; }
   A30.carros = nc;
 
   /* ── 6. a la escena ── */
   const A = atlas(Q, 4096, 3072); A.mesh.name = 'avenida30-fachadas'; g.add(A.mesh); A30.escala = A.scale; A30.fachadas = Q.length; A30.canvas = A.canvas; TRK.nightMats = (TRK.nightMats || []).concat([A.mat]); A30.tri = Q.length * 2;
-  for (const [k, b] of Z) { const mt = k.split('|')[0], m = b.mesh(M[mt], mt === 'obj', mt === 'obj' || mt === 'luz' || mt === 'cielo' || mt === 'roja' || mt === 'verde' ? 0 : mt === 'pint' ? 4 : mt === 'calco' ? 5 : 2); if (!m) continue; m.name = 'avenida30-' + mt; if (LEJOS[mt]) m.userData.lejos = LEJOS[mt]; m.geometry.computeBoundingSphere(); A30.tri += m.geometry.index.count / 3; g.add(m); }
+  for (const [k, b] of Z) { const mt = k.split('|')[0], m = b.mesh(M[mt], mt === 'obj', mt === 'obj' || mt === 'luz' || mt === 'cielo' || mt === 'roja' || mt === 'verde' ? 0 : mt === 'pint' ? 4 : mt === 'calco' ? 5 : 2); if (!m) continue; m.name = 'avenida30-' + mt; if (LEJOS[mt]) m.userData.lejos = LEJOS[mt]; m.geometry.computeBoundingSphere(); A30.tri += m.geometry.index.count / 3; G.scene.add(m); }
+  { const m = A30.buses = QB.mesh(M.obj, true, 0); m.name = 'megabus-quietos'; m.geometry.computeBoundingSphere(); A30.tri += m.geometry.index.count / 3; G.scene.add(m); }
   G.scene.add(g); A30.group = g; A30.ready = true;
 }
 
@@ -289,7 +292,7 @@ function mobiliario(X) {
   linea(AS, 'Sk', 2140, 2478, .75); linea(AN, 'Nk', 2420, 2572, .75); { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(W3, 3)); ge.computeBoundingSphere(); const l = new THREE.LineSegments(ge, PROPS.mWire); l.matrixAutoUpdate = false; l.userData.lejos = 700; g.add(l); }
   /* semáforos: poste en el sardinel de fuera y ménsula sobre los dos carriles. sg: hacia dónde queda la luz a lo largo del eje */
   for (const [x, id, cara] of SEMAF) { const E = id === 's' ? AS : AN, s = E.sx(x), o0 = K(E, s) - E.sg * .7, o1 = lerp(K(E, s), Dv(E, s), .8), p = E.pt(s, o0), e = E.pt(s, o1), q = E.at(s), z = gz(p[0], p[1]) + ZA, d = [q[2] * cara, q[3] * cara], B = BL(p); tubo(B, p[0], p[1], z - .3, z + 6.1, .12, .09, ACERO, 8); barra(B, [p[0], p[1], z + 5.9], [e[0], e[1], z + 6.1], .06, ACERO); barra(B, [p[0], p[1], z + 5.3], [e[0], e[1], z + 5.95], .035, ACERO);
-    for (const [c, h] of [[E.pt(s, lerp(o0, o1, .55)), 5], [e, 5.05], [E.pt(s, o0 + E.sg * .25), 2.5]]) { const f = F(c, d); caja(B, f, -.13, .13, -.18, .18, z + h, z + h + 1, NEG); const L = (u, w, m) => { const zz = z + h + u; bz(m, c[0]).quad(enF(f, .14, -w, zz - w), enF(f, .14, w, zz - w), enF(f, .14, w, zz + w), enF(f, .14, -w, zz + w)); }; if (id === 's' && x > 2380 && x < 2400) L(.8, .1, 'roja'); else L(.18, .1, 'verde'); } }
+    for (const [c, h] of [[E.pt(s, lerp(o0, o1, .55)), 5], [e, 5.05], [E.pt(s, o0 + E.sg * .25), 2.5]]) { const f = F(c, d); caja(B, f, -.13, .13, -.18, .18, z + h, z + h + 1, NEG); const l = enF(f, .145, 0, 0); caraSem(l[0], l[1], [z + h + .8, z + h + .49, z + h + .18], d[0], d[1]); } }
   /* baranda negra del andén sobre el paso de la carrera 12 */
   { let a = null; for (let s = AS.sx(2239); s <= AS.sx(2283); s += 2) { const p = AS.pt(s, K(AS, s) - 7.4), z = gz(p[0], p[1]) + ZA; tubo(BL(p), p[0], p[1], z - .2, z + 1.15, .05, .05, NEG, 6); if (a) { for (const h of [.3, .55, .8, 1.1]) barra(BL(p), [a[0], a[1], a[2] + h], [p[0], p[1], z + h], h > 1 ? .035 : .02, NEG); } a = [p[0], p[1], z]; } }
   /* tótems del Megabús: Olaya, junto al parque, y Centenario, a la entrada de la calle 27 */
