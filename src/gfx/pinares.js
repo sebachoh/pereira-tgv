@@ -106,7 +106,7 @@ const FICHAS = [
 ];
 const PROPIAS = { cas: null, esq: [[4007, 2393], [4028, 2399.5], [4044, 2411.5], [4037, 2420.5], [4021, 2409], [4005.5, 2405]], qual: QUAL, gris: GRISB, crema: CREMA, mb1: MB1, mb2: MB2, tbl: TBL, mc1: MC1, mc2: MC2 };
 /* CASTOR: las dos plantas del mapa son un solo edificio de frente curvo */
-PROPIAS.cas = [[3307.5, 2543.5], [3313, 2549.5], [3322, 2566], [3318, 2577], [3318.8, 2598], [3301, 2600], [3301.3, 2590], [3303, 2582], [3300.5, 2573], [3301.8, 2565], [3304.2, 2556]];
+PROPIAS.cas = [[3301.5, 2599], [3301.5, 2592], [3303, 2584], [3305.8, 2577.5], [3309.3, 2570.6], [3314, 2564.3], [3320, 2559.7], [3326, 2571.5], [3322, 2580], [3321.8, 2596.5]];
 const planta = k => { if (PROPIAS[k]) return antih(PROPIAS[k]); const x = { x2431: 'o1576430426', x2419: 'o1576402142' }[k] || k; return E(x) ? antih(E(x)) : null; };
 /* las casas en hilera de Aragón van aparte */
 const HILERA = 'i8346';
@@ -299,7 +299,7 @@ export function buildPinares() {
   /* 5 · detalles por edificio */
   const de = (k, u, v) => { const H = HECHOS[k], f = H.fr; return [f.a[0] + f.d[0] * u * f.l + f.nr[0] * v, f.a[1] + f.d[1] * u * f.l + f.nr[1] * v]; }, avisa = (k, txt, u, z, w, h, col, fondo, luz) => { const H = HECHOS[k]; if (H && H.fr) letrero(txt, de(k, u, .14), H.fr.d, H.zG + z, w, h, col, fondo, luz === undefined ? .8 : luz); };
   /* CASTOR: rótulo dorado sobre el vidrio, zócalo blanco y astas */
-  { const H = HECHOS.cas; let fr = H.frentes[0], bd = 1e9; for (const f of H.frentes) { const d = Math.hypot((f.a[0] + f.b[0]) / 2 - 3301, (f.a[1] + f.b[1]) / 2 - 2569); if (d < bd) { bd = d; fr = f; } } const m = (u, v) => [fr.a[0] + fr.d[0] * u * fr.l + fr.nr[0] * v, fr.a[1] + fr.d[1] * u * fr.l + fr.nr[1] * v]; letrero('CASTOR', m(.5, .7), fr.d, H.zT - .7, 9.5, 1.9, '#e8b63a', null, 1.2); volada(H.P, .35, .35, H.zG + 3.5, BLA); for (let k = 0; k < 6; k++) { const p = m(-.3 + k * .3, 3.2), z = suelo(...p); if (Math.hypot(p[0] - GLO[0], p[1] - GLO[1]) > 27) cyl(O.parts, p, z, .05, .035, 7.5, O.M.blanco, 6); } }
+  { const H = HECHOS.cas; let fr = H.frentes[0], bd = 1e9; for (const f of H.frentes) { const d = Math.hypot((f.a[0] + f.b[0]) / 2 - 3307.5, (f.a[1] + f.b[1]) / 2 - 2574); if (d < bd) { bd = d; fr = f; } } const m = (u, v) => [fr.a[0] + fr.d[0] * u * fr.l + fr.nr[0] * v, fr.a[1] + fr.d[1] * u * fr.l + fr.nr[1] * v]; letrero('CASTOR', m(.5, .7), fr.d, H.zT - .7, 8.5, 1.8, '#e8b63a', null, 1.2); volada(H.P, .35, .35, H.zG + 3.5, BLA); for (let k = 0; k < 6; k++) { const p = m(-.3 + k * .3, 3.2), z = suelo(...p); if (Math.hypot(p[0] - GLO[0], p[1] - GLO[1]) > 27) cyl(O.parts, p, z, .05, .035, 7.5, O.M.blanco, 6); } }
   avisa(O_('70189452'), 'ABOGADOS ESPECIALIZADOS', .5, 3.1, 8, .8, '#1d4f8f', '#f4f4f1'); avisa('qual', 'Quality', .52, 13.5, 6.5, 1.7, '#f4f2ec', null); avisa(O_('76429546'), 'Conexus', .5, 3.05, 5.5, .9, '#f0f0ee', '#17191b');
   { const k = O_('76429550'); avisa(k, "Domino's", .34, 3.4, 9, 1.6, '#ffffff', '#1c4c8c', 1); avisa(k, 'feelfit', .86, 3.5, 4, 1.1, '#2f8f86', '#dfe1e0'); }
   avisa(O_('76040711'), 'Servientrega', .3, 2.75, 5, .65, '#ffffff', '#2f8f4a'); avisa(O_('76040711'), 'Efecty', .62, 2.75, 3.6, .65, '#2a2a2a', '#f2c318'); avisa(O_('76040706'), 'PINARES DE ARAGÓN', .5, 4, 6.2, .6, '#e9d9b8', null, 0); avisa('mb1', 'Monte Blanco', .5, 3.05, 4.6, .5, '#5b5b58', null, 0);
