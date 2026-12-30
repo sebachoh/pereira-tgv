@@ -71,4 +71,5 @@ function dibuja(dt) {
       E.set(-sw, 0, 0); Q.setFromEuler(E); B1.compose(V.set(sx * .095, 0, 0), Q, U).premultiply(B0); IM.muslo.setMatrixAt(i * 2 + q, B1); E.set(ro, 0, 0); Q.setFromEuler(E); M4.compose(V.set(0, -.44, 0), Q, U).premultiply(B1); IM.pierna.setMatrixAt(i * 2 + q, M4); } });
   for (const k of ['torso', 'cad', 'cab', 'pelo', 'brazo', 'muslo', 'pierna']) IM[k].instanceMatrix.needsUpdate = true; IM.bal.position.set(C[0] + bal.x, Z + bal.z, -(C[1] + bal.y)); IM.bal.rotation.x += dt * 9;
 }
+export const balon = () => [C[0] + bal.x, C[1] + bal.y];
 export const marcador = () => 'Pereira ' + PART.gol[0] + ' – ' + PART.gol[1] + ' Visitante · ' + (PART.fin ? 'final' : 'minuto ' + Math.floor(PART.min) + '’');

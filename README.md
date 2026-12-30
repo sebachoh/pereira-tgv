@@ -222,7 +222,7 @@ src/
   gfx/megacable.js    Megacable: estaciones por fuera y por dentro (andén, ascensor), torres, cable y cabinas con su horario: despacio en las estaciones, media vuelta en los extremos
   libre/mundolibre.js Mundo Libre: andar, saltar, cámara, subir y bajar del TGV y del Megacable, radar y avisos
   libre/misiones.js   la lista de misiones, el taxi, lo que se hace sentado (comer, ver el partido) y las vitrinas
-  libre/megabus.js    los articulados en marcha por la 30 de Agosto y el viaje en ellos
+  libre/megabus.js    los articulados en marcha por la 30 de Agosto (en el carril izquierdo de la calzada) y el viaje en ellos
   libre/rutabus.js    recorrido y paradas de la Troncal 1 (OpenStreetMap); lo escribe tools/megabusruta.py
   libre/partido.js    el partido del estadio: jugadores, árbitro, balón, público y marcador
   libre/sitios.js     el mirador Tambo El Privilegio y las Arepas del Cardal

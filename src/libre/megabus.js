@@ -18,9 +18,21 @@ let LIN = null, API = null, YO = null; const reloj = () => G.time + MB.extra;
 /* nombre corto de una parada: sin la calle con que la distingue el mapa */
 const corto = n => n.replace(/ (CL|K)[ \d-].*$/, '');
 
+/* El carril exclusivo va por el separador, que el mapa dibuja como andén: aquí el bus toma el carril izquierdo de la calzada de al lado.
+   Se mide cada 6 m cuánto hay que correrse a la derecha, se quitan los saltos y se suaviza. */
+function alCarril(r) {
+  const A0 = [], Q = r.P; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let k = 1; k < Q.length; k++) { const a = Q[k - 1], b = Q[k], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6)); for (let i = k > 1 ? 1 : 0; i <= n; i++) A0.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); }
+  for (const p of A0) { x0 = Math.min(x0, p[0] - 20); x1 = Math.max(x1, p[0] + 20); y0 = Math.min(y0, p[1] - 20); y1 = Math.max(y1, p[1] + 20); }
+  const T = []; for (const w of W.ways) if (w.cls === 0 && !w.rio) for (let i = 2; i < w.length; i += 2) { const a = w[i - 2], b = w[i - 1], c = w[i], d = w[i + 1]; if (Math.max(a, c) > x0 && Math.min(a, c) < x1 && Math.max(b, d) > y0 && Math.min(b, d) < y1) T.push([a, b, c - a, d - b, Math.hypot(c - a, d - b) || 1]); }
+  const n = A0.length, D = A0.map((p, k) => { const a = A0[Math.max(0, k - 2)], b = A0[Math.min(n - 1, k + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, ty = (b[1] - a[1]) / l; let o = 9; for (const t of T) { if (Math.abs(t[2] * tx + t[3] * ty) < .9 * t[4]) continue; const f = clamp(((p[0] - t[0]) * t[2] + (p[1] - t[1]) * t[3]) / (t[4] * t[4]), 0, 1), dx = t[0] + t[2] * f - p[0], dy = t[1] + t[3] * f - p[1], q = dx * ty - dy * tx; if (q > .5 && q < o && Math.hypot(dx, dy) < q + 1) o = q; } return [ty, -tx, o < 9 ? o - 1.75 : null]; });
+  const H = D.map((d, k) => { const L = []; for (let q = 0; q < 40 && L.length < 7; q++) for (const i of q ? [k - q, k + q] : [k]) if (D[i] && D[i][2] != null) L.push(D[i][2]); return L.length ? L.sort((a, b) => a - b)[L.length >> 1] : 0; }), F = H.map((h, k) => { let s = 0, m = 0; for (let i = Math.max(0, k - 4); i <= Math.min(n - 1, k + 4); i++) { s += H[i]; m++; } return s / m; });
+  const P = A0.map((p, k) => [p[0] + D[k][0] * F[k], p[1] + D[k][1] * F[k]]), SA = [0], SP = [0]; for (let k = 1; k < n; k++) { SA.push(SA[k - 1] + Math.hypot(A0[k][0] - A0[k - 1][0], A0[k][1] - A0[k - 1][1])); SP.push(SP[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); }
+  return { P, par: r.par.map(([m, s]) => { let k = 1; while (k < n - 1 && SA[k] < s) k++; return [m, SP[k - 1] + (SP[k] - SP[k - 1]) * clamp((s - SA[k - 1]) / (SA[k] - SA[k - 1]), 0, 1)]; }) };
+}
+
 export function preparaBus(api, yo) {
   API = api; YO = yo; if (MB.listo) return; MB.listo = true; let t0 = 0;
-  LIN = RUTA.map(r => { const S = [0]; for (let k = 1; k < r.P.length; k++) S.push(S[k - 1] + Math.hypot(r.P[k][0] - r.P[k - 1][0], r.P[k][1] - r.P[k - 1][1]));
+  LIN = RUTA.map(alCarril).map(r => { const S = [0]; for (let k = 1; k < r.P.length; k++) S.push(S[k - 1] + Math.hypot(r.P[k][0] - r.P[k - 1][0], r.P[k][1] - r.P[k - 1][1]));
     /* horario: parada, tramo con arranque y frenada, parada… */
     const par = r.par.map(([n, s]) => { const e = BUS.list.find(q => q.name === n); return { n: corto(n), s, e, t: 0 }; }), L = { P: r.P, S, par, t0 }; par.forEach((p, k) => { p.t = t0; t0 += PARA; if (k < par.length - 1) { p.d = par[k + 1].s - p.s; const ta = VM / AC; p.vm = p.d > VM * ta ? VM : Math.sqrt(p.d * AC); p.ta = p.vm / AC; p.tv = 2 * p.ta + (p.d - p.vm * p.ta) / p.vm; t0 += p.tv; } }); L.t1 = t0; return L; });
   MB.TT = t0; const g = MB.grupo = new THREE.Group(); g.name = 'megabus-movil'; const B = new Buf(); bus(B, 1); const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .15, envMapIntensity: .8 }); const ref = B.mesh(m, true, 0);

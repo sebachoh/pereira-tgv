@@ -4,11 +4,11 @@
 import { $ } from '../util.js';
 import { W } from '../world.js';
 import { SIT } from './sitios.js';
-import { PART, PUESTO, preparaPartido, pasoPartido, reinicia, marcador } from './partido.js';
+import { PART, PUESTO, preparaPartido, pasoPartido, reinicia, marcador, balon } from './partido.js';
 import { C } from '../gfx/estadiogradas.js';
 import { paradas } from './megabus.js';
 
-const LSK = 'tgv.misiones';
+const LSK = 'tgv.misiones', CHICO = matchMedia('(pointer:coarse), (max-height:560px)');
 /* vitrinas de almacenes que ya están en la calle 19: nombre, sitio en el andén y hacia dónde se mira */
 const VIT = [['Calzatodo', 2920.1, 3432.9, 1.67], ['Croydon', 2918.6, 3414.6, 1.67], ['Katherine Mayo', 2936, 3669.3, -1.46], ['Novacentro', 2941.5, 3696, -1.46], ['Yayos Store', 2944.7, 3727.9, -1.46], ['LB Boutique', 2951.4, 3795.5, -1.47]], NV = 4, vistas = new Set();
 const PUERTA = [C[0] - 103.7, C[1] + .4, 1279.1], FUERA = [PUERTA[0] - 5, PUERTA[1], PUERTA[2] + .15];   /* rellano de la entrada occidental del estadio */
@@ -30,7 +30,7 @@ export function hecha(id) {
   const n = MISION.hechas.size, a = $('#misLogro'); a.querySelector('b').textContent = n === MIS.length ? '¡Todas las misiones cumplidas!' : 'Misión cumplida'; a.querySelector('span').textContent = m.t + ' · ' + n + ' de ' + MIS.length; a.classList.remove('on'); void a.offsetWidth; a.classList.add('on');
 }
 /* nombre de los sitios que el mapa no trae */
-export const sitioDe = (x, y) => { const c = SIT.cardal, t = SIT.tambo; return c && Math.hypot(c.x - x, c.y - y) < 160 ? ['Cuba', 'Arepas del Cardal'] : t && Math.hypot(t.x - x, t.y - y) < 60 ? ['Mirador del Tambo', 'Santa Rosa'] : Math.hypot(C[0] - x, C[1] - y) < 190 ? ['Estadio', 'Hernán Ramírez Villegas'] : null; };
+export const sitioDe = (x, y) => { const c = SIT.cardal, t = SIT.tambo; return c && Math.hypot(c.x - x, c.y - y) < 160 ? ['Cuba', 'Arepas del Cardal'] : t && Math.hypot(t.x - x, t.y - y) < 60 ? ['Mirador del Tambo', 'Santa Rosa'] : Math.hypot(C[0] - x, C[1] - y) < 190 ? ['Estadio', 'Pereira'] : null; };
 /* a dónde lleva la misión elegida, para el radar */
 export const destino = () => { const m = MIS.find(q => q.id === MISION.sel), s = m && m.sitio(); return s ? { x: s[0], y: s[1] } : null; };
 
@@ -39,21 +39,22 @@ export function preparaMisiones(api, yo, cont) {
   const lo = document.createElement('div'); lo.id = 'misLogro'; lo.setAttribute('role', 'status'); lo.innerHTML = '<b></b><span></span>'; cont.appendChild(lo); el = d; const ol = d.querySelector('ol');
   for (const m of MIS) { const li = document.createElement('li'); li.innerHTML = '<button type="button" class="mis"><i aria-hidden="true"></i><span></span><em></em></button><div class="mas"><small></small><button type="button" class="ir">Ir en taxi</button></div>'; li.querySelector('.mis span').textContent = m.t; li.querySelector('small').textContent = m.d; m.li = li; ol.appendChild(li);
     li.querySelector('.mis').onclick = () => { MISION.sel = MISION.sel === m.id ? null : m.id; sucio = true; API.foco(); }; li.querySelector('.ir').onclick = () => { taxi(m); API.foco(); }; }
-  $('#misTit').onclick = () => { abre(!MISION.abierta); API.foco(); }; abre(!matchMedia('(pointer:coarse), (max-height:560px)').matches);
+  $('#misTit').onclick = () => { abre(!MISION.abierta); API.foco(); }; abre(!CHICO.matches);
 }
 export function abre(si) { MISION.abierta = si; el.classList.toggle('cerrada', !si); $('#misTit').setAttribute('aria-expanded', si); }
 function taxi(m) {
   if (YO.modo !== 'pie') { API.flash('Bájate primero para tomar el taxi'); return; } const s = m.sitio(); if (!s) { API.flash('Ese lugar todavía no está en el mapa'); return; }
+  if (CHICO.matches) abre(false);
   API.pasa(() => { const [x, y, h, z] = m.sitio(); API.pon(x, y, z == null ? null : z, h); YO.cam.yaw = h; YO.cam.pitch = -.1; if (z == null) YO.sitios = API.alrededor(x, y, h, 9); });
 }
 /* ───────── sentarse a algo: el puesto, lo que dura y a dónde se sale ───────── */
-function sienta(o) { API.pasa(() => { YO.modo = 'silla'; YO.vx = YO.vy = YO.v = 0; YO.aire = false; YO.cam.n = o.n || 0; YO.cam.yaw = o.p.h + (o.gira || 0); YO.cam.pitch = o.pitch == null ? -.22 : o.pitch; let t = 0; o.ini && o.ini();
+function sienta(o) { API.pasa(() => { YO.modo = 'silla'; YO.vx = YO.vy = YO.v = 0; YO.aire = false; YO.cam.n = o.n || 0; YO.cam.yaw = o.p.h + (o.gira || 0); YO.cam.pitch = o.pitch == null ? -.22 : o.pitch; YO.cam.quieta = 9; let t = 0; o.ini && o.ini();
   YO.otro = { fov: o.fov, paso(dt) { const p = o.p; YO.x = p.x; YO.y = p.y; YO.z = YO.zv = p.z; YO.h = p.h; YO.lado = 0; YO.centro = { x: p.x, y: p.y, z: p.z + 1.15 }; if (!API.oscuro()) t += dt; const fin = o.paso(t, dt); API.accion(o.txt, fin ? o.listo : o.sub, () => API.pasa(() => { YO.otro = null; YO.modo = 'pie'; YO.cam.n = 0; const q = o.sale; API.pon(q[0], q[1], q[2], q[3]); YO.cam.yaw = q[3]; })); }, tecla: () => false }; }); }
 const comida = (id, s, que) => sienta({ p: s.puesto, sale: s.sale, txt: 'Levantarte', sub: 'Buen provecho', listo: 'Quedaste lleno', gira: 2.6, paso: t => { if (t > 7) hecha(id); API.info(t > 7 ? que + ' · ¡delicioso!' : que); return t > 7; } });
 const cercaDe = (x, y, r) => Math.hypot(YO.x - x, YO.y - y) < r;
 /* lo que se puede hacer aquí, a pie */
 export function accionMision() {
-  if (cercaDe(PUERTA[0], PUERTA[1], 9)) { const f = PUESTO; API.accion('Entrar al estadio', 'Hoy juega el Deportivo Pereira', () => sienta({ p: f, sale: [...FUERA, -Math.PI / 2], fov: 36, txt: 'Salir del estadio', sub: 'El partido dura minuto y medio', listo: 'Se acabó el partido', n: 1, pitch: -.16, ini: () => { preparaPartido(); reinicia(); }, paso: () => { API.info((PART.aviso ? PART.aviso + ' · ' : '') + marcador()); if (PART.fin) hecha('partido'); return PART.fin; } })); return true; }
+  if (cercaDe(PUERTA[0], PUERTA[1], 9)) { const f = PUESTO; API.accion('Entrar al estadio', 'Hoy juega el Deportivo Pereira', () => sienta({ p: f, sale: [...FUERA, -Math.PI / 2], fov: 36, txt: 'Salir del estadio', sub: 'El partido dura minuto y medio', listo: 'Se acabó el partido', n: 1, pitch: -.16, ini: () => { preparaPartido(); reinicia(); }, paso: (t, dt) => { /* sin tocar el ratón, la mirada sigue el balón */ if (YO.cam.quieta > 3) { const b = balon(), a = Math.atan2(b[0] - f.x, b[1] - f.y) - YO.cam.yaw; YO.cam.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-dt * 1.3)); } API.info((PART.aviso ? PART.aviso + ' · ' : '') + marcador()); if (PART.fin) hecha('partido'); return PART.fin; } })); return true; }
   const c = SIT.cardal; if (c && Math.abs(YO.z - c.z) < 2.5 && (cercaDe(c.x, c.y, 3.4) || cercaDe(c.pide[0], c.pide[1], 6))) { API.accion('Pedir una arepa', 'Arepas del Cardal · con queso y un tinto', () => comida('cardal', c, 'Arepa asada con queso')); return true; }
   const l = W.sitioLucerna; if (l && cercaDe(l.puesto.x, l.puesto.y, 4.5)) { API.accion('Comer en La Lucerna', 'Una mesa, una torta y un café', () => comida('lucerna', l, 'Torta con café')); return true; }
   const t = SIT.tambo; if (t && cercaDe(t.x, t.y, 5) && YO.z > t.zp - .6) { API.accion('Mirar el paisaje', 'Tambo El Privilegio · 1.768 m', () => { YO.h = t.h; YO.cam.yaw = t.h; YO.cam.pitch = -.06; YO.cam.n = 0; hecha('tambo'); }); return true; }
