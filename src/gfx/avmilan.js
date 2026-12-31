@@ -109,6 +109,7 @@ export function padAvMilanFin() {
    jar: jardín hasta la fachada · los: antejardín de concreto */
 const REC = { a20: [['and', 2]], a24: [['and', 2.4]], a26: [['and', 2.6]], gv: [['pas', 2.2], ['and', 2.2], ['jar', 2.9]], gb: [['bah', 2.4], ['and', 2.2], ['jar', 2.7]], tr: [['roj', 8.7]], tc: [['and', 8.7]], tb: [['bah', 2.4], ['and', 6.3]],
   fo: [['and', 2.4], ['los', 3.6]], rb: [['bah', 2.6], ['and', 2.6]], te: [['and', 2.4], ['pas', 1]] };
+REC.te = [['pas', 2.6], ['and', 1.7], ['jar', 1.9]];   /* frente de Terrazas: prado, andén entre setos y jardín al pie de la reja */
 const TRAMO = { 1: [[7, 196, 'a20'], [196, 296, 'a24'], [296, 362, 'gv'], [362, 393, 'gb'], [393, 407, 'gv'], [407, 446, 'gb'], [446, 459, 'a26'], [459, 464, 'tc'], [464, 490, 'tb'], [490, 506.5, 'tr'], [506.5, S1, 'a24']],
   [-1]: [[7, 244, 'a24'], [244, 300, 'fo'], [300, 358, 'a24'], [358, 432, 'rb'], [432, 506.5, 'te'], [506.5, S1, 'a24']] };
 const receta = (s, sd) => { for (const t of TRAMO[sd]) if (s >= t[0] && s < t[1]) return REC[t[2]]; return null; };
@@ -165,9 +166,6 @@ function siembra() {
   /* Guaduales: palmas en la franja junto al sardinel y árboles grandes en el jardín, delante de los bloques */
   for (let s = 303; s < 360; s += 12) { const p = AV.pt(s, kI(s) + 1.2); planta(p[0], p[1], 7.5 + R() * 2, 'real', Pz(s) + ZA - .08); }
   for (let s = 305; s < 444; s += 13) { if (Math.abs(s - AVM.SG) < 8) continue; const p = AV.pt(s, kI(s) + 5.9); planta(p[0], p[1], 8.5 + R() * 2.5, R() < .55 ? 'saman' : 'mango', Pz(s) + ZA - .08); }
-  /* Terrazas: palmas tras la reja, sobre la avenida y sobre la transversal 21 */
-  for (let s = 441; s < 492; s += 12.5) { const p = AV.pt(s, kD(s) - 5.2); planta(p[0], p[1], 6.5 + R() * 1.5, 'real'); }
-  for (let t = 15; t < 58; t += 11) { const p = TV.pt(t, TV.col(t, 2) - 3.9); planta(p[0], p[1], 6.5 + R() * 1.5, 'real'); }
   /* la quebrada: monte en las dos orillas, fuera de la calzada y sin caer sobre las casas de la ribera */
   const enCasa = (x, y) => { for (let b = 0; b < W.nb; b++) if (!(W.bHide && W.bHide[b]) && Math.abs(W.bCx[b] - x) < 8 && Math.abs(W.bCy[b] - y) < 8) return true; return false; };
   for (let k = 0; k < 16; k++) { const t = 6 + (LQ - 12) * (k + R() * .6) / 16; let i = 1; while (i < QB.length - 1 && QD[i] < t) i++; const a = QB[i - 1], b = QB[i], l = QD[i] - QD[i - 1], u = (t - QD[i - 1]) / l, d = (k & 1 ? 1 : -1) * (4.5 + R() * 3), x = lerp(a[0], b[0], u) - (b[1] - a[1]) / l * d, y = lerp(a[1], b[1], u) + (b[0] - a[0]) / l * d, q = AV.st(x, y, 30);
@@ -204,7 +202,8 @@ function calcas() {
   const A = new Lienzo(1024, 512), disco = (d, k, x, y, r, col) => { k.fillStyle = col; k.beginPath(); k.arc(d.X(x), d.Y(y), r * d.sx, 0, 6.2832); k.fill(); };
   A.add('guaduales', 8.4, .7, 100, d => { d.rr(0, 0, 8.4, .7, '#22335f'); d.texto('GUADUALES DE MILÁN', 4.2, .17, .44, '#f2f2ee', '700', PALO); });
   A.add('reservas', 4.2, 1.2, 110, d => { d.rr(0, 0, 4.2, 1.2, '#f1f0ea'); d.r(0, 0, 4.2, .09, '#2c8a93'); d.texto('RESERVAS DE MILÁN', 2.1, .62, .36, '#1f6f77', '700', PALO); d.texto('DG 25 F No. 19 82', 2.1, .26, .2, '#4b4f52', '600', PALO); });
-  A.add('terrazas', 3.2, 1.1, 120, d => { d.rr(0, 0, 3.2, 1.1, '#8f8c84'); for (let k = 0; k < 60; k++) d.r((k * .617) % 3.2, (k * .371) % 1.1, .22, .1, k & 1 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.08)'); d.texto('CONJUNTO RESIDENCIAL', 1.6, .74, .17, '#26241f', '600', PALO); d.texto('TERRAZAS DE MILÁN', 1.6, .3, .29, '#26241f', '700', PALO); });
+  A.add('barbara', 5.6, .7, 100, d => { d.rr(0, 0, 5.6, .7, '#9a553c'); d.texto('SANTA BÁRBARA', 2.8, .17, .42, '#f3efe6', '700', PALO) d.r((k * .617) % 3.2, (k * .371) % 1.1, .22, .1, k & 1 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.08)'); d.texto('CONJUNTO RESIDENCIAL', 1.6, .74, .17, '#26241f', '600', PALO); d.texto('TERRAZAS DE MILÁN', 1.6, .3, .29, '#26241f', '700', PALO); });
+  A.add(; });
   A.add('semaforo', .32, .98, 160, d => { d.rr(0, 0, .32, .98, '#141516'); for (const [y, col, luz] of [[.8, '#ff3b2a', '#ff2a18'], [.49, '#4a3a0c', '#000'], [.18, '#0f3a1a', '#000']]) { disco(d, d.c, .16, y, .105, col); disco(d, d.e, .16, y, .105, luz); } });
   return A;
 }
@@ -335,7 +334,17 @@ export function buildAvMilan() {
     box(O.parts, AV.pt(sT + 5.7, oF(sT) + .75), zf(sT), 3.5, .4, 1.35, dir, M.piedra); rotulo('terrazas', AV.pt(sT + 5.7, oF(sT) + .96), nr, 3.2, 1.1, zf(sT) + .15);
     /* la esquina y el costado de la transversal 21 */
     const oW = t => TV.col(t, 2) - 2.25, zw = t => { const p = TV.pt(t, oW(t)); return (t <= 50 ? Pt(t) : gz(p[0], p[1])) + ZA - .04; }, a = AV.pt(506, oF(506)), b = TV.pt(11, oW(11)); muro(a, b, Math.min(zf(506), zw(11)) - .25, .95, .22, M.lad); reja(a, b, zf(506) + .7, zw(11) + .7, 1.5); cerca(TV, oW, zw, 11, 58);
-    { const c = TV.pt(58, oW(58)), e = [5123.6, 5052.9], zc = zw(58), ze = gz(e[0], e[1]) + .2; muro(c, e, Math.min(zc, ze) - .25, .95, .22, M.lad); reja(c, e, zc + .7, ze + .7, 1.5); box(O.parts, c, zc, .3, .3, 2.3, [1, 0], O.M.blanco, false); } }   /* cierre con la esquina de Coomnes */
+    { const c = TV.pt(58, oW(58)), e = [5123.6, 5052.9], zc = zw(58), ze = gz(e[0], e[1]) + .2; muro(c, e, Math.min(zc, ze) - .25, .95, .22, M.lad); reja(c, e, zc + .7, ze + .7, 1.5); box(O.parts, c, zc, .3, .3, 2.3, [1, 0], O.M.blanco, false); } }   /* cierre con la esquina de Coomnes[p[0], p[1], z + h]; };
+    for (const u of [-3.3, 3.3]) for (const v of [.3, -2.3]) box(O.parts, AV.pt(s + u, o + v), z, .28, .28, 3.1, dir, M.teal); for (const v of [.3, -2.3]) box(O.parts, AV.pt(s, o + v), z + 3.02, 7.2, .2, .2, dir, M.teal, false);
+    Bt.quad(p3(-4.1, 1.1, 3.1), p3(4.1, 1.1, 3.1), p3(4.1, -1, 4.05), p3(-4.1, -1, 4.05), [0, 0, 4.1, 0, 4.1, 1.15, 0, 1.15]); Bt.quad(p3(4.1, -3.1, 3.1), p3(-4.1, -3.1, 3.1), p3(-4.1, -1, 4.05), p3(4.1, -1, 4.05), [0, 0, 4.1, 0, 4.1, 1.15, 0, 1.15]);
+    box(O.parts, AV.pt(s - 6.9, o + .2), z, 4.6, .3, 1.6, dir, O.M.blanco); rotulo('reservas', AV.pt(s - 6.9, o + .37), nr, 4.2, 1.2, z + .25);
+    box(O.parts, AV.pt(s + 1.2, o + .6), z, .25, .25, 1.05, dir, M.amar, false); { const a = AV.pt(s + 1.1, o + .6), b = AV.pt(s - 2.6, o + .6); beam(O.parts, [a[0], a[1], z + 1], [b[0], b[1], z + 1], .09, .09, M.amar, false); }
+    /* locales: alero de teja sobre el andén, postes y un aviso de color por local */
+    let n = 0; for (const [sa, sb] of [[361, 385.5], [388.5, s - 8.5]]) { const zf = u => Pz(u) + ZA, q3 = (u, v, h) => { const p = AV.pt(u, kD(u) + v); return [p[0], p[1], zf(u) + h]; };
+      for (let u = sa; u < sb - .01; u += 4.2) { const u1 = Math.min(sb, u + 4.2), l = (u1 - u) / 2; Bt.quad(q3(u, -4.2, 2.55), q3(u1, -4.2, 2.55), q3(u1, -6.95, 3.25), q3(u, -6.95, 3.25), [0, 0, l, 0, l, 1.4, 0, 1.4]); cyl(O.parts, AV.pt(u, kD(u) - 4.35), zf(u), .05, .05, 2.55, M.teal, 6, false);
+        const c = (u + u1) / 2, d = AV.at(c); box(O.parts, AV.pt(c, kD(c) - 6.95), zf(c) + 2.35, u1 - u - .3, .1, .5, [d[2], d[3]], M.toldo[n++ % M.toldo.length], false); box(O.parts, AV.pt(c, kD(c) - 7.02), zf(c), u1 - u - .5, .08, 2.3, [d[2], d[3]], M.vid, false); } } }
+
+  /* ── 8. el costado de Terrazas de Milán (reja, portón, aviso y jardines) lo levanta terrazasmilan.js ── */
   /* el lote tapiado del costado sur (el portal de Santa Bárbara lo hace santabarbara.js) */
   for (let u = 198; u < 242; u += 4) muro(AV.pt(u, kD(u) - 2.55), AV.pt(u + 4, kD(u + 4) - 2.55), Pz(u) - .1, 2.7, .2, O.M.blanco);
   { const s = AVM.SB, o = kD(s) - 3.4, z = Pz(s) + ZC, q = AV.at(s), dir = [q[2], q[3]]; for (const u of [-3.9, 3.9]) box(O.parts, AV.pt(s + u, o), z, 1, 1, 4.3, dir, M.lad); box(O.parts, AV.pt(s, o), z + 4.3, 8.8, 1, 1.1, dir, M.lad); rotulo('barbara', AV.pt(s, o + .52), [-q[3], q[2]], 5.6, .7, z + 4.5); }
