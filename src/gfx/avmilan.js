@@ -323,16 +323,7 @@ export function buildAvMilan() {
     box(O.parts, AV.pt(s, o + .5), z, 2.2, 2.6, 2.5, dir, O.M.blanco); box(O.parts, AV.pt(s, o + .5), z + 2.5, 2.7, 3.1, .16, dir, M.azul); box(O.parts, AV.pt(s, o - .82), z + 1, 1.5, .06, 1, dir, M.vid, false); box(O.parts, AV.pt(s, o + .5), z + .0, 2.26, 2.66, .5, dir, M.azul, false);
     for (const g of [-1, 1]) { box(O.parts, AV.pt(s + g * 1.4, o - 1.3), z, .25, .25, 1.05, dir, M.amar, false); const a = AV.pt(s + g * 1.45, o - 1.3), b = AV.pt(s + g * 4.5, o - 1.3); beam(O.parts, [a[0], a[1], z + 1], [b[0], b[1], z + 1], .09, .09, M.amar, false); } }
 
-  /* ── 7. Reservas de Milán (costado sur): portada de postes verde azulados con tejadillo de barro, muro del aviso, y los locales bajo su alero ── */
-  { const s = AVM.SR, o = kD(s) - 5.5, z = Pz(s) + ZC, q = AV.at(s), dir = [q[2], q[3]], nr = [-q[3], q[2]], p3 = (u, v, h) => { const p = AV.pt(s + u, o + v); return [p[0], p[1], z + h]; };
-    for (const u of [-3.3, 3.3]) for (const v of [.3, -2.3]) box(O.parts, AV.pt(s + u, o + v), z, .28, .28, 3.1, dir, M.teal); for (const v of [.3, -2.3]) box(O.parts, AV.pt(s, o + v), z + 3.02, 7.2, .2, .2, dir, M.teal, false);
-    Bt.quad(p3(-4.1, 1.1, 3.1), p3(4.1, 1.1, 3.1), p3(4.1, -1, 4.05), p3(-4.1, -1, 4.05), [0, 0, 4.1, 0, 4.1, 1.15, 0, 1.15]); Bt.quad(p3(4.1, -3.1, 3.1), p3(-4.1, -3.1, 3.1), p3(-4.1, -1, 4.05), p3(4.1, -1, 4.05), [0, 0, 4.1, 0, 4.1, 1.15, 0, 1.15]);
-    box(O.parts, AV.pt(s - 6.9, o + .2), z, 4.6, .3, 1.6, dir, O.M.blanco); rotulo('reservas', AV.pt(s - 6.9, o + .37), nr, 4.2, 1.2, z + .25);
-    box(O.parts, AV.pt(s + 1.2, o + .6), z, .25, .25, 1.05, dir, M.amar, false); { const a = AV.pt(s + 1.1, o + .6), b = AV.pt(s - 2.6, o + .6); beam(O.parts, [a[0], a[1], z + 1], [b[0], b[1], z + 1], .09, .09, M.amar, false); }
-    /* locales: alero de teja sobre el andén, postes y un aviso de color por local */
-    let n = 0; for (const [sa, sb] of [[361, 385.5], [388.5, s - 8.5]]) { const zf = u => Pz(u) + ZA, q3 = (u, v, h) => { const p = AV.pt(u, kD(u) + v); return [p[0], p[1], zf(u) + h]; };
-      for (let u = sa; u < sb - .01; u += 4.2) { const u1 = Math.min(sb, u + 4.2), l = (u1 - u) / 2; Bt.quad(q3(u, -4.2, 2.55), q3(u1, -4.2, 2.55), q3(u1, -6.95, 3.25), q3(u, -6.95, 3.25), [0, 0, l, 0, l, 1.4, 0, 1.4]); cyl(O.parts, AV.pt(u, kD(u) - 4.35), zf(u), .05, .05, 2.55, M.teal, 6, false);
-        const c = (u + u1) / 2, d = AV.at(c); box(O.parts, AV.pt(c, kD(c) - 6.95), zf(c) + 2.35, u1 - u - .3, .1, .5, [d[2], d[3]], M.toldo[n++ % M.toldo.length], false); box(O.parts, AV.pt(c, kD(c) - 7.02), zf(c), u1 - u - .5, .08, 2.3, [d[2], d[3]], M.vid, false); } } }
+  /* ── 7. Reservas de Milán (costado sur): la portada, la terraza y los locales los hace reservasmilan.js ── */
 
   /* ── 8. Terrazas de Milán (costado sur y transversal 21): muro de ladrillo con reja negra, seto, portada de pilares blancos y aviso de piedra ── */
   { const sT = AVM.ST, oF = s => kD(s) - 3.5, zf = s => Pz(s) + ZA - .04, q = AV.at(sT), dir = [q[2], q[3]], nr = [-q[3], q[2]];
