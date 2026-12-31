@@ -97,7 +97,7 @@ export function prepCircunvalar() {
   { const prev = W.sinSenal; W.sinSenal = (x, y) => (prev && prev(x, y)) || dentro(x, y, CS - 7.5, CN + 6.5); }   /* semáforos, señales y casetas: los pone este módulo */
   /* los árboles del mapa que caen en el corredor: se vuelven a sembrar por especie al levantar */
   { const m = new Mascara(3290, 2600, 4720, 2950, 2), ln = []; for (let s = S0; s <= S1; s += 5) ln.push(pt(s, 1.5)); m.linea(ln, 10.6); m.aplica(); }
-  CIRC.listo = true;
+  CIRC.at = at; CIRC.pt = pt; CIRC.st = st; CIRC.listo = true;
 }
 
 /* ───────── materiales ───────── */
@@ -159,7 +159,7 @@ export function buildCircunvalar() {
   SS.sort((a, b) => a - b); { const T = [SS[0]]; for (const s of SS) if (s - T[T.length - 1] > .06) T.push(s); SS = T; }
 
   /* 3. hasta dónde llega el andén: la primera fachada que se encuentra hacia fuera (0 si no hay ninguna a menos de 16,5 m) */
-  const enEdif = (x, y) => { if (enArboleda(x, y)) return true; const li = clamp((x / 60) | 0, 0, W.lx - 1), lj = clamp((y / 60) | 0, 0, W.ly - 1);
+  const enEdif = (x, y) => { if (enArboleda(x, y) || (CIRC.frente && CIRC.frente(x, y))) return true; const li = clamp((x / 60) | 0, 0, W.lx - 1), lj = clamp((y / 60) | 0, 0, W.ly - 1);
     for (let j = Math.max(0, lj - 1); j <= Math.min(W.ly - 1, lj + 1); j++) for (let i = Math.max(0, li - 1); i <= Math.min(W.lx - 1, li + 1); i++) { const lc = j * W.lx + i; for (let k = W.bStart[lc]; k < W.bStart[lc + 1]; k++) { const b = W.bIdx[k]; if (W.bHide[b]) continue; const rr = W.bR[b]; if (Math.abs(x - W.bCx[b]) < rr && Math.abs(y - W.bCy[b]) < rr && inPoly(b, x, y)) return true; } } return false; };
   const fach = (s, sd) => { for (let e = eK(sd) + 1; e <= MAXA; e += .5) { const p = pt(s, sd * e); if (enEdif(p[0], p[1])) return e; } return 0; };
   const FA = { [-1]: SS.map(s => fach(s, -1)), [1]: SS.map(s => fach(s, 1)) };
