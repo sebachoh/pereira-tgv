@@ -218,7 +218,7 @@ export function golpea(c, vx, vy) {
   /* a la moto que le pegan fuerte se le cae el motorista */
   if (c.e && c.moto && Math.hypot(vx, vy) > 2.2) { quitaAuto(c); c.e = null; c.gx = vx; c.gy = vy; c.lado = 1.2; c.cae = 1; TRA.sueltos.push(c); if (TRA.cae) TRA.cae(c); return; }
   if (c.e) { c.gx += vx; c.gy += vy; c.golpe = 2.5; c.v *= .3; } else { c.gx = (c.gx || 0) + vx; c.gy = (c.gy || 0) + vy; } }
-vivo(pon => { const f = c => { if (!c.moto) pon(c.m, c.k, c.col, c.taxi, c.pla, c); }; TRA.autos.forEach(f); TRA.sueltos.forEach(f); if (TRA.mio) f(TRA.mio); });
+vivo(pon => { const f = c => { if (!c.moto && !c.willys) pon(c.m, c.k, c.col, c.taxi, c.pla, c); }; TRA.autos.forEach(f); TRA.sueltos.forEach(f); if (TRA.mio) f(TRA.mio); });
 
 /* de noche: faros y pilotos de los que van en marcha, y el haz sobre la calzada del que conduce la persona */
 let luces = null; const NL = CUPO + 2;

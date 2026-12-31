@@ -88,6 +88,7 @@ function geoAvion(tipo, r) {
   return B.geo();
 }
 
+export const VUELO = { m: null, seg: () => 0, pide() {} };
 export function buildAviones(g, ctx) {
   const suelo = ctx.suelo, R = rnd(905), grp = new THREE.Group(); grp.name = 'aviones'; let tri = 0;
   const mAv = new THREE.MeshStandardMaterial({ map: lienzo(), vertexColors: true, roughness: .38, metalness: .12, side: THREE.DoubleSide }), GEO = new Map();
@@ -140,13 +141,15 @@ export function buildAviones(g, ctx) {
   const gv = O.fin(); gv.traverse(o => { if (o.isMesh) o.userData.lejos = 3200; }); grp.add(gv); tri += O.tri;
 
   /* ── el que despega: cada tres minutos y medio rueda desde la cabecera 08, rota y se pierde subiendo hacia el oriente ── */
-  { const m = new THREE.Mesh(geo('jet', 1), mAv), CICLO = 210, d1 = dSO(1, 0), yaw = Math.atan2(d1[1], d1[0]), t0 = performance.now(); m.name = 'avion-despegue'; m.castShadow = true; m.frustumCulled = false; m.userData.lejos = 0; m.rotation.order = 'YZX'; grp.add(m); tri += m.geometry.index.count / 3;
+  { const m = new THREE.Mesh(geo('jet', 1), mAv), CICLO = 210, d1 = dSO(1, 0), yaw = Math.atan2(d1[1], d1[0]); let t0 = performance.now(); m.name = 'avion-despegue'; m.castShadow = true; m.frustumCulled = false; m.userData.lejos = 0; m.rotation.order = 'YZX'; grp.add(m); tri += m.geometry.index.count / 3;
     const zs = s => suelo(...so(clamp(s, -100, LP), 0)) + .09;
     /* 30 s alineado en la cabecera; 34 s de carrera a 2,1 m/s² (rota a 71 m/s, 139 nudos, con 1 260 m rodados); después sube a 13 m/s */
     const paso = seg => { const t = (seg === undefined ? (performance.now() - t0) / 1000 : seg) % CICLO, u = t - 30, TR = 34, A = 2.1; let s = 63, alt = 0, cab = 0;
       if (u > 0 && u < TR) s = 63 + .5 * A * u * u; else if (u >= TR) { const w = u - TR, k = Math.max(0, w - 2.5); s = 63 + .5 * A * TR * TR + A * TR * w + .5 * w * w; cab = Math.min(.21, w * .055); alt = k < 4.33 ? 1.5 * k * k : 28.1 + 13 * (k - 4.33); }
       const p = so(s, 0); m.position.set(p[0], u > TR + 46 ? -9000 : zs(s - 12) + alt + Math.sin(cab) * 17.9, -p[1]); m.rotation.set(0, yaw, cab); };
-    m.onBeforeRender = () => paso(); paso(); ctx.despegue = paso; }
+    m.onBeforeRender = () => paso(); paso(); ctx.despegue = paso;
+    /* la misión de ver aviones (libre/misiones2.js) pide uno: si no hay ninguno rodando, el siguiente sale en 8 s */
+    VUELO.m = m; VUELO.seg = () => ((performance.now() - t0) / 1000) % CICLO; VUELO.pide = () => { if (VUELO.seg() > 40 || VUELO.seg() < 22) t0 = performance.now() - 22000; }; }
 
   g.add(grp);
   return { tri: Math.round(tri), lista, grupo: grp, despegue: ctx.despegue };
