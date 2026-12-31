@@ -92,6 +92,7 @@ const AG = D.agua.map(a => ({ id: a.id, zw: a.z + OFF, P: cc(a.P), islas: a.isla
 const LAGO = AG[0], SUR = AG[1], ZL = LAGO.zw, ZSU = SUR.zw, HONDO = 1.7;
 const enCaja = (x, y, b, m) => x > b[0] - m && x < b[2] + m && y > b[1] - m && y < b[3] + m;
 const islaEn = (a, x, y) => { for (let k = 0; k < a.islas.length; k++) if (enCaja(x, y, a.bbi[k], 0) && dentro(x, y, a.islas[k])) return a.islas[k]; return null; };
+export const AGUA_LAGO = { P: LAGO.P, islas: LAGO.islas, z: LAGO.zw };   /* lo usan las aves (libre/aves.js) */
 const aguaEn = (x, y) => { for (const a of AG) if (enCaja(x, y, a.bb, 0) && dentro(x, y, a.P) && !islaEn(a, x, y)) return a; return null; };
 const dOrilla = (a, x, y) => { let d = dlinea(x, y, a.P, true); for (let k = 0; k < a.islas.length; k++) if (enCaja(x, y, a.bbi[k], d)) d = Math.min(d, dlinea(x, y, a.islas[k], true)); return d; };
 const fondo = (a, x, y) => a.zw - (.3 + Math.min(HONDO - .3, dOrilla(a, x, y) * .3));

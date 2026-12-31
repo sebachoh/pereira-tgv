@@ -67,6 +67,7 @@ function inclina(B, a, ux, uy) { v[0].set(uy, 0, ux); q[0].setFromAxisAngle(v[0]
 const T = new THREE.Vector3(), PO = new THREE.Vector3(), W = new THREE.Vector3();
 /* el mezclador solo reescribe los huesos que cambian: antes de cada cuadro se devuelven como estaban, para que la postura no se acumule */
 const TOCA = ['Spine', 'Spine1', 'Head', ...['L', 'R'].flatMap(l => ['UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot'].map(n => l + n))], ANTES = new Map();
+export const guarda = ns => { for (const n of ns) if (HU[n] && !ANTES.has(HU[n])) ANTES.set(HU[n], HU[n].quaternion.clone()); };   /* quien dobla huesos por su cuenta los apunta aquí primero */
 export function limpiaEscala() { for (const [o, k] of ANTES) o.quaternion.copy(k); ANTES.clear(); }
 /* qué movimientos del modelo van debajo de la postura */
 export const mezclaEscala = () => { const E = ESC, k = E.f === 'sube' ? suave((E.u - .52) / .3) : 0; return { quieto: 1 - k, aterriza: k, t: .1 }; };

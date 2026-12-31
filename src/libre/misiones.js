@@ -8,6 +8,8 @@ import { PART, PUESTO, preparaPartido, pasoPartido, reinicia, marcador, balon } 
 import { C } from '../gfx/estadiogradas.js';
 import { paradas } from './megabus.js';
 import { manoEnPrimeraPersona as conHelado } from './helado.js';
+import { MIS2, preparaMis2, accionMis2, pasoMis2, puntos2, sitio2De } from './misiones2.js';
+import { sirve2 } from './sitios2.js';
 
 const LSK = 'tgv.misiones', CHICO = matchMedia('(pointer:coarse), (max-height:560px)');
 /* vitrinas de almacenes que ya están en la calle 19: nombre, sitio en el andén y hacia dónde se mira */
@@ -22,6 +24,7 @@ export const MIS = [
   { id: 'cardal', t: 'Comer arepa del Cardal', d: 'Calle 86 n.º 38a-227, en El Cardal', sitio: () => SIT.cardal && SIT.cardal.llega },
   { id: 'vitrinas', t: 'Ir a vitrinear al centro', d: 'Mira ' + NV + ' vitrinas de la calle 19', sitio: () => { const v = VIT.find(q => !vistas.has(q[0])) || VIT[0]; return [v[1] - Math.sin(v[3]) * .4, v[2] - 5, 0]; } },
   { id: 'lucerna', t: 'Ir a comer en La Lucerna', d: 'Calle 19 n.º 6-43, en el centro', sitio: () => W.sitioLucerna && W.sitioLucerna.llega },
+  ...MIS2,
 ];
 export const MISION = { hechas: new Set(), sel: null, abierta: true };
 let API = null, YO = null, el = null, sucio = true;
@@ -31,12 +34,12 @@ export function hecha(id) {
   const n = MISION.hechas.size, a = $('#misLogro'); a.querySelector('b').textContent = n === MIS.length ? '¡Todas las misiones cumplidas!' : 'Misión cumplida'; a.querySelector('span').textContent = m.t + ' · ' + n + ' de ' + MIS.length; a.classList.remove('on'); void a.offsetWidth; a.classList.add('on');
 }
 /* nombre de los sitios que el mapa no trae */
-export const sitioDe = (x, y) => { const c = SIT.cardal, t = SIT.tambo; return c && Math.hypot(c.x - x, c.y - y) < 160 ? ['Arepas del Cardal'] : t && Math.hypot(t.x - x, t.y - y) < 60 ? ['Mirador del Tambo'] : Math.hypot(C[0] - x, C[1] - y) < 190 ? ['Estadio'] : null; };
+export const sitioDe = (x, y) => { const c = SIT.cardal, t = SIT.tambo; return c && Math.hypot(c.x - x, c.y - y) < 160 ? ['Arepas del Cardal'] : t && Math.hypot(t.x - x, t.y - y) < 60 ? ['Mirador del Tambo'] : Math.hypot(C[0] - x, C[1] - y) < 190 ? ['Estadio'] : sitio2De(x, y); };
 /* a dónde lleva la misión elegida, para el radar */
 export const destino = () => { const m = MIS.find(q => q.id === MISION.sel), s = m && m.sitio(); return s ? { x: s[0], y: s[1] } : null; };
 
 export function preparaMisiones(api, yo, cont) {
-  API = api; YO = yo; const d = document.createElement('div'); d.id = 'misiones'; d.className = 'glass'; d.innerHTML = '<button type="button" id="misTit" aria-expanded="true"><b>Misiones</b><span></span><kbd>L</kbd></button><ol></ol>'; cont.appendChild(d);
+  API = api; YO = yo; preparaMis2(api, yo, { hecha, hechas: MISION.hechas, sienta, comida }); const d = document.createElement('div'); d.id = 'misiones'; d.className = 'glass'; d.innerHTML = '<button type="button" id="misTit" aria-expanded="true"><b>Misiones</b><span></span><kbd>L</kbd></button><ol></ol>'; cont.appendChild(d);
   const lo = document.createElement('div'); lo.id = 'misLogro'; lo.setAttribute('role', 'status'); lo.innerHTML = '<b></b><span></span>'; cont.appendChild(lo); el = d; const ol = d.querySelector('ol');
   for (const m of MIS) { const li = document.createElement('li'); li.innerHTML = '<button type="button" class="mis"><i aria-hidden="true"></i><span></span><em></em></button><div class="mas"><small></small><button type="button" class="ir">Ir en taxi</button></div>'; li.querySelector('.mis span').textContent = m.t; li.querySelector('small').textContent = m.d; m.li = li; ol.appendChild(li);
     li.querySelector('.mis').onclick = () => { MISION.sel = MISION.sel === m.id ? null : m.id; sucio = true; API.foco(); }; li.querySelector('.ir').onclick = () => { taxi(m); API.foco(); }; }
@@ -44,7 +47,7 @@ export function preparaMisiones(api, yo, cont) {
 }
 export function abre(si) { MISION.abierta = si; el.classList.toggle('cerrada', !si); $('#misTit').setAttribute('aria-expanded', si); }
 function taxi(m) {
-  if (YO.modo !== 'pie') { API.flash('Bájate primero para tomar el taxi'); return; } const s = m.sitio(); if (!s) { API.flash('Ese lugar todavía no está en el mapa'); return; }
+  if (YO.modo !== 'pie') { API.flash(YO.modo === 'nado' ? 'Sal del agua para tomar el taxi' : 'Bájate primero para tomar el taxi'); return; } const s = m.sitio(); if (!s) { API.flash('Ese lugar todavía no está en el mapa'); return; }
   if (CHICO.matches) abre(false);
   API.pasa(() => { const [x, y, h, z] = m.sitio(); API.pon(x, y, z == null ? null : z, h); YO.cam.yaw = h; YO.cam.pitch = -.1; if (z == null) YO.sitios = API.alrededor(x, y, h, 9); });
 }
@@ -52,7 +55,7 @@ function taxi(m) {
 let quita = null; export const recoge = () => { if (quita) quita(); quita = null; };
 function sienta(o) { API.pasa(() => { YO.modo = 'silla'; YO.vx = YO.vy = YO.v = 0; YO.aire = false; YO.cam.n = o.n || 0; YO.cam.yaw = o.p.h + (o.gira || 0); YO.cam.pitch = o.pitch == null ? -.22 : o.pitch; YO.cam.quieta = 9; let t = 0; o.ini && o.ini();
   YO.otro = { fov: o.fov, paso(dt) { const p = o.p; YO.x = p.x; YO.y = p.y; YO.z = YO.zv = p.z; YO.h = p.h; YO.lado = 0; YO.centro = { x: p.x, y: p.y, z: p.z + 1.15 }; if (!API.oscuro()) t += dt; const fin = o.paso(t, dt); API.accion(o.txt, fin ? o.listo : o.sub, () => API.pasa(() => { recoge(); YO.otro = null; YO.modo = 'pie'; YO.cam.n = 0; const q = o.sale; API.pon(q[0], q[1], q[2], q[3]); YO.cam.yaw = q[3]; })); }, tecla: () => false }; }); }
-const comida = (id, s, que, zt) => sienta({ ini: () => { if (zt) quita = sirve(s.puesto, zt); }, p: s.puesto, sale: s.sale, txt: 'Levantarte', sub: 'Buen provecho', listo: 'Quedaste lleno', gira: 2.6, paso: t => { if (t > 7) hecha(id); API.info(t > 7 ? que + ' · ¡delicioso!' : que); return t > 7; } });
+const comida = (id, s, que, zt, plato) => sienta({ ini: () => { if (zt) quita = plato ? sirve2(s.puesto, zt, plato) : sirve(s.puesto, zt); }, p: s.puesto, sale: s.sale, txt: 'Levantarte', sub: 'Buen provecho', listo: 'Quedaste lleno', gira: 2.6, paso: t => { if (t > 7) hecha(id); API.info(t > 7 ? que + ' · ¡delicioso!' : que); return t > 7; } });
 const cercaDe = (x, y, r) => Math.hypot(YO.x - x, YO.y - y) < r;
 /* lo que se puede hacer aquí, a pie */
 export function accionMision() {
@@ -61,15 +64,16 @@ export function accionMision() {
   const l = W.sitioLucerna; if (l && cercaDe(l.puesto.x, l.puesto.y, 2.5)) { API.accion('Comer en La Lucerna', 'Una mesa, una torta y un café', () => comida('lucerna', l, 'Torta con café', .8)); return true; }
   const t = SIT.tambo; if (t && cercaDe(t.x, t.y, 5) && YO.z > t.zp - .6) { API.accion('Mirar el paisaje', 'Tambo El Privilegio · 1.768 m', () => { YO.h = t.h; YO.cam.yaw = t.h; YO.cam.pitch = -.06; YO.cam.n = 0; hecha('tambo'); }); return true; }
   for (const v of VIT) if (!vistas.has(v[0]) && cercaDe(v[1], v[2], 3)) { API.accion('Mirar la vitrina', v[0] + ' · llevas ' + vistas.size + ' de ' + NV, () => { vistas.add(v[0]); YO.h = v[3]; YO.cam.yaw = v[3]; sucio = true; if (vistas.size >= NV) hecha('vitrinas'); else API.flash('Vitrina ' + vistas.size + ' de ' + NV + ' · ' + v[0]); }); return true; }
-  return false;
+  return accionMis2();
 }
 let tl = 0;
 export function pasoMisiones(dt) {
   if (conHelado()) hecha('lucerna');   /* un helado también es comer en La Lucerna */
   if (cercaDe(C[0], C[1], 420)) { preparaPartido(); PART.grupo.visible = true; if (PART.fin && YO.modo !== 'silla') reinicia(); pasoPartido(dt); } else if (PART.grupo) PART.grupo.visible = false;
+  pasoMis2(dt);
   tl -= dt; if (tl > 0 && !sucio) return; tl = .5; sucio = false; el.querySelector('#misTit span').textContent = MISION.hechas.size + '/' + MIS.length;
   for (const m of MIS) { const h = MISION.hechas.has(m.id), s = m.sitio(), em = m.li.querySelector('em'); m.li.classList.toggle('ok', h); m.li.classList.toggle('sel', MISION.sel === m.id); let q = ''; if (!s) q = 'pronto'; else if (!h || MISION.sel === m.id) { const d = Math.hypot(s[0] - YO.x, s[1] - YO.y); q = d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km'; } if (em.textContent !== q) em.textContent = q; m.li.querySelector('.ir').hidden = !s; }
 }
 export const visitas = () => VIT.filter(v => !vistas.has(v[0])).map(v => ({ x: v[1], y: v[2] }));
 /* círculos de la calle que marcan dónde se hace cada cosa */
-export const puntos = () => { const L = [{ x: PUERTA[0], y: PUERTA[1], z: PUERTA[2] }, ...visitas()]; if (SIT.tambo) L.push(SIT.tambo); if (SIT.cardal) L.push({ x: SIT.cardal.pide[0], y: SIT.cardal.pide[1], z: SIT.cardal.z }); if (W.sitioLucerna) L.push(W.sitioLucerna.puesto); return L; };
+export const puntos = () => { const L = [{ x: PUERTA[0], y: PUERTA[1], z: PUERTA[2] }, ...visitas()]; if (SIT.tambo) L.push(SIT.tambo); if (SIT.cardal) L.push({ x: SIT.cardal.pide[0], y: SIT.cardal.pide[1], z: SIT.cardal.z }); if (W.sitioLucerna) L.push(W.sitioLucerna.puesto); return L.concat(puntos2()); };

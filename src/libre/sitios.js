@@ -81,3 +81,6 @@ export function buildSitios() {
   SIT.cardal = CDL.sitio;   /* la casa, el patio y la mesa los hace gfx/cardal.js */
   G.scene.add(out); SIT.listo = true;
 }
+/* las piezas las usa también sitios2.js */
+export { marco, letrero, mesa, cubierta, baranda };
+export const matSitios = () => { if (!M) materiales(); return M; };
