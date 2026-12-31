@@ -52,10 +52,10 @@ function sinQuiebres(r, k = 6000) {
   const ax = alisa(X, k), ay = alisa(Y, k), P = X.map((_, i) => [ax[i], ay[i]]), T = [0]; for (let k = 1; k <= n; k++) T.push(T[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]));
   return { P, par: r.par.map(([m, s]) => { const g = clamp(s / S[S.length - 1] * n, 0, n), i = Math.min(n - 1, g | 0); return [m, T[i] + (T[i + 1] - T[i]) * (g - i)]; }) };
 }
-/* El paso por el Centro, en un solo sentido: la carrera 6 viene del oriente, el bus baja a la 7.ª y sigue al occidente. Son los ejes del mapa; delante
+/* El paso por el Centro, en un solo sentido: la carrera 6 viene del oriente, el bus baja a la 7.ª y sigue al occidente. Son los ejes de los carriles (gfx/c6t1.js y c6t2.js en la 6.ª); delante
    del centro comercial Estación Central va por el eje del carril que hace estacioncentral.js. Los extremos (sin nombre) quedan a más de 100 m de las
    paradas: ahí el bus sale de la escena y vuelve a empezar. En las dos esquinas espera el semáforo */
-const CENTRO = { ruta: 'T3', P: [[3591, 3578], [3555, 3583], [3543, 3584], [3499, 3589], [3477, 3592], [3443, 3596], [3419, 3599], [3400, 3601], [3311, 3612], [3219, 3622], [3125, 3633], [3033, 3644], [2939, 3655], [74, 6.3, 1], [-5, 6.3, 1], [2752, 3676], [2658, 3687], [2565, 3698], [2555, 3604], [2461, 3615], [2411, 3620], [2369, 3625], [2276, 3636], [2183, 3647], [2090, 3658], [1996.8, 3668.5], [1880, 3682]],
+const CENTRO = { ruta: 'T3', P: [[3591, 3578.7], [3555, 3583.1], [3543, 3584.6], [3499, 3589.8], [3470, 3593.0], [3452, 3596.2], [3443, 3597.3], [3419, 3600.1], [3408, 3601.5], [3400, 3601.5], [3311, 3612.0], [3219, 3622.9], [3125, 3633.3], [3033, 3644.0], [2956, 3653.2], [2939, 3654.9], [74, 6.3, 1], [-5, 6.3, 1], [2820, 3668.5], [2752, 3676.4], [2658, 3687.3], [2565, 3698], [2555, 3604], [2461, 3615], [2411, 3620], [2369, 3625], [2276, 3636], [2183, 3647], [2090, 3658], [1996.8, 3668.5], [1880, 3682]],
   par: ['Estacion Viaducto', 'Central', 'Claret', 'Cañarte K7-CL 28'], luz: [[2584, 3695.8], [2556.8, 3622]] };
 function porElCentro() {
   const Q = CENTRO.P.map(p => (p[2] ? enCentral(p[0], p[1]) : p)), P = [Q[0]];
