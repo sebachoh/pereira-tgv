@@ -139,7 +139,8 @@ src/
   gfx/props.js        farolas, señales, carros, pasos a nivel, señales ferroviarias
   gfx/estacion.js     la estación de salida, vestida al estilo de la SNCF: marquesina, rótulos, pantallas, reloj, vestíbulo y gradas al parque
   gfx/gobernacion.js  Gobernación de Risaralda: la torre de corona en voladizo, el ala oriental con su portal y la Asamblea
-  gfx/landmarks.js    hitos modelados a mano: antigua estación, viaducto César Gaviria Trujillo,
+  gfx/ferroviejo.js   Antigua Estación del Ferrocarril (Parque Olaya Herrera): primer piso con losa volada y terrazas, segundo piso art déco, torre ochavada con cuatro relojes en hora, zaguán, vagón verde y materas
+  gfx/landmarks.js    hitos modelados a mano: viaducto César Gaviria Trujillo,
                       Catedral, Plaza de Bolívar y Bolívar Desnudo
   gfx/olaya.js        Parque Olaya Herrera: prados, senderos de adoquín, Obelisco, Niña con Ánfora, plazoleta del sol, canchas, arboleda, setos, bancas, faroles y banderas
   gfx/avenida.js      Avenida 30 de Agosto frente al parque: fachadas pintadas local por local y la estación de servicio
@@ -409,7 +410,7 @@ Los ríos eran una cinta lisa de color verde azulado, plana a lo ancho y apoyada
 
 Están modelados a mano y sustituyen al volumen genérico que el mapa trae en su sitio:
 
-- **Antigua Estación del Ferrocarril** y el coche de viajeros que se conserva delante, al borde sur del Parque Olaya Herrera.
+- **Antigua Estación del Ferrocarril** y el coche de viajeros que se conserva al lado, al borde sur del Parque Olaya Herrera. Rehecha en diciembre de 2026 sobre Street View (2017, 2019, 2022 y febrero de 2026): lo anterior era una caja de dos pisos con balaustrada que no se parecía a la real. Ahora el primer piso es largo y crema, con una losa que vuela por los cuatro costados; encima va un segundo piso art déco más corto, con pabellones, almenas, cornisa de dentículos y cuerpo central curvo; la torre es ochavada, con cuatro relojes que dan la hora del juego; a los lados quedan las terrazas con baranda, toldos y mesas. El vagón es verde con techo rojo, sobre su base con escalinata. Se puede cruzar a pie de la carrera 14 al parque por el zaguán. *Aproximaciones:* las medidas salen de la planta del mapa y de las fotos, a ojo; el zaguán (boletería, escaño y tablero de la línea) es una recreación, porque no hay fotos del interior; el piso va unos centímetros sobre el parque y por eso tiene gradas hacia la calle, y las materas son más bajas que los arbustos de hoy para que se vea la fachada.
 - **Gobernación de Risaralda**, junto al parque: la torre, el ala oriental y la Asamblea, en `gfx/gobernacion.js`.
 - **Catedral de Nuestra Señora de la Pobreza**: ladrillo a la vista abajo, estuco verde oliva arriba, tres torres con cúpula y la cúpula del crucero.
 - **Plaza de Bolívar**, con sus mangos, y el **Bolívar Desnudo** de Arenas Betancourt (esculpido por programa mirando fotos; ver «Bolívar Desnudo» más abajo).
