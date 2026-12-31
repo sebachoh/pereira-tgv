@@ -23,6 +23,7 @@ import { box, cyl } from './victoria.js';
 import { MILAN as D } from './milandata.js';
 import { COO_IDS, COO_PARQ, enCoomnes } from './coomnes.js';
 import { COLM_IDS, enColmenares } from './colmenares.js';
+import { enSantaBarbara } from './santabarbara.js';
 import { enPlazaSol } from './plazasol.js';
 import { enUnad } from './unad.js';
 import { SMAR_IDS } from './santamaria.js';
@@ -78,13 +79,13 @@ export function buildMilan() {
   if (!MIL.ready) return;
   const O = new Obra('milan'), S = O.S, M = O.M; let fuera = 0;
   /* 1. edificios */
-  for (const o of D.edif) { if (UNICO.has(o.id) || COO_IDS.has(o.id) || COLM_IDS.has(o.id) || SMAR_IDS.has(o.id) || enSol(o.P) || enUnad(...centro(o.P))) continue; if (enVia(o.P)) { fuera++; continue; } const sp = ficha(o);
+  for (const o of D.edif) { if (UNICO.has(o.id) || COO_IDS.has(o.id) || COLM_IDS.has(o.id) || SMAR_IDS.has(o.id) || enSol(o.P) || enUnad(...centro(o.P)) || enSantaBarbara(...centro(o.P))) continue; if (enVia(o.P)) { fuera++; continue; } const sp = ficha(o);
     if (sp.c === 'cub') { O.cobertizo(o.P, sp); continue; }
     O.edificio(o.id === 1552131729 ? o.P.map(p => [p[0] - 3, p[1]]) : o.P, o.H, sp, Math.abs(o.id) % 97); MIL.n++; }   /* 1552131729 va 3 m al occidente: en OpenStreetMap pisa el zócalo de la torre */
 
   /* 2. calles de servicio de los conjuntos (las que el mapa no trae) y senderos */
   for (const v of D.vias) {
-    if (v.P.some(p => enCoomnes(p[0], p[1]) || enColmenares(p[0], p[1])) || casiEnSol(v.P) || v.P.filter(p => enUnad(p[0], p[1])).length > v.P.length * .5) continue;   /* las de Coomnes las hace coomnes.js */
+    if (v.P.some(p => enCoomnes(p[0], p[1]) || enColmenares(p[0], p[1]) || enSantaBarbara(p[0], p[1])) || casiEnSol(v.P) || v.P.filter(p => enUnad(p[0], p[1])).length > v.P.length * .5) continue;   /* las de Coomnes las hace coomnes.js */
     if (v.k === 'v') { let near = 0; for (const p of v.P) { const r = nearRoad(p[0], p[1], 2, 7); if (r && r.d < r.hw + 1.5) near++; } if (near > v.P.length * .6) continue; O.cinta(v.P, 2.6, .07, S.asf, 4); }
     else O.cinta(v.P, 1, .09, S.con, 2);
   }
