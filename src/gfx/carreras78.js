@@ -12,7 +12,7 @@ import { Buf } from './victoria.js';
 import { calle, N, S, CAL, rgb, enF, casa, caja, barra, tubo, disco, relieve, gt } from './calle.js';
 import { arbol } from './arboles.js';
 import { parqueado } from './megabusmodelo.js';
-import { EJE7, EJE8 } from './carreras78data.js';
+import { EJE6, EJE7, EJE8 } from './carreras78data.js';
 
 export const C78 = { tramos: [], group: null };
 export const A = (t, bg, fg, sub, o) => Object.assign({ t, bg, fg }, sub ? { sub } : {}, o || {});
@@ -26,7 +26,7 @@ export const local = (d, x, y, w, h, cols, o) => { o = o || {}; d.g(x, y, w, h, 
 export const letrero = (d, x, y, w, h, t, bg, fg, sub, o) => { o = o || {}; d.f(x - .03, y - .03, w + .06, h + .06, 'rgba(0,0,0,.35)'); d.f(x, y, w, h, bg); d.lit(x, y, w, h, 'rgba(255,255,255,.18)'); d.t(t, x + w / 2, y + h * (sub ? .62 : .5), h * (sub ? .36 : .5), fg, { mw: w * .92, wt: '900', it: o.it, ff: o.ff, lit: fg }); if (sub) d.t(sub, x + w / 2, y + h * .22, h * .17, o.fg2 || fg, { mw: w * .92, lit: o.fg2 || fg }); };
 export const ventanas = (d, x, y, w, h, n, o) => { const m = w / n; for (let k = 0; k < n; k++) { const a = x + m * (k + .5) - m * (o && o.k || .36), b = m * 2 * (o && o.k || .36); if (o && o.marco) d.f(a - .12, y - .12, b + .24, h + .24, o.marco); d.gl(a, y, b, h, Object.assign({ c0: '#73858f', c1: '#26323a', m: b / 2, fr: '#e6e3da', lit: d.R() < .4 ? 'rgba(255,220,160,.55)' : null }, o)); } };
 
-const EJES = { 7: EJE7, 8: EJE8 };
+const EJES = { 6: EJE6, 7: EJE7, 8: EJE8 };
 /* corrimiento del eje a cada x: [[x, desvío]…], con enlace entre puntos */
 const deX = (T, x) => { if (typeof T === 'number') return T; if (x <= T[0][0]) return T[0][1]; for (let k = 1; k < T.length; k++) if (x <= T[k][0]) return lerp(T[k - 1][1], T[k][1], (x - T[k - 1][0]) / (T[k][0] - T[k - 1][0])); return T[T.length - 1][1]; };
 function ejeDe(cra, x0, x1, corr) {
@@ -35,22 +35,22 @@ function ejeDe(cra, x0, x1, corr) {
   return [...X].sort((a, b) => a - b).map(x => { const [y, m] = Y(x), l = Math.hypot(1, m), d = deX(corr || 0, x); return [x - m / l * d, y + d / l]; });
 }
 
-/* cfg (en x del mapa, de occidente a oriente): cra 7|8 · x0, x1 · corr · HW · cruces [[x, nombre, {semáforo, cebra}]…] · casas [[lado, x0, x1, {spec}]…] ·
+/* cfg (en x del mapa, de occidente a oriente): cra 6|7|8 · x0, x1 · corr · HW · cruces [[x, nombre, {semáforo, cebra}]…] · casas [[lado, x0, x1, {spec}]…] ·
    libres [[lado, x0, x1, {spec}, retiro, fondo]…] · y lo demás, como en calle.js. */
 export function tramo(cfg) {
   const x0 = cfg.x0, x1 = cfg.x1, M = 40, AX = ejeDe(cfg.cra, x0 - M, x1 + M, cfg.corr), AD = [0]; for (let k = 1; k < AX.length; k++) AD.push(AD[k - 1] + Math.hypot(AX[k][0] - AX[k - 1][0], AX[k][1] - AX[k - 1][1]));
   const s = x => { let k = 1; while (k < AX.length - 1 && AX[k][0] < x) k++; const a = AX[k - 1], b = AX[k]; return AD[k - 1] + (x - a[0]) / (b[0] - a[0]) * (AD[k] - AD[k - 1]); };
-  const CR = cfg.cruces, HW = cfg.HW, SENT = cfg.cra === 7 ? -1 : 1;
+  const CR = cfg.cruces, HW = cfg.HW, SENT = cfg.cra === 8 ? 1 : -1;
   const eje = () => { const P = [], d = (x, y) => { let m = 1e9; for (let k = 1; k < AX.length; k++) { const a = AX[k - 1], b = AX[k], sx = b[0] - a[0], sy = b[1] - a[1], t = clamp(((x - a[0]) * sx + (y - a[1]) * sy) / (sx * sx + sy * sy), 0, 1); m = Math.min(m, Math.hypot(a[0] + sx * t - x, a[1] + sy * t - y)); } return m; };
     for (const r of W.roads) { if (r.cls > 6 || !r.P || P.includes(r.P)) continue; const Q = r.P; let n = 0, m = 0;
       for (let k = r.a; k < r.b; k++) { const ux = Q[k * 2 + 2] - Q[k * 2], uy = Q[k * 2 + 3] - Q[k * 2 + 1], l = Math.hypot(ux, uy); if (l < .5 || Math.abs(ux / l) < .93) continue; for (const t of [.1, .5, .9]) { const x = Q[k * 2] + ux * t, y = Q[k * 2 + 1] + uy * t; if (x < x0 || x > x1) continue; n++; if (d(x, y) < 6) m++; } }
       if (n && m / n > .7) P.push(Q); }
-    return P.length ? { AX, P } : null; };
+    return P.length || cfg.sinVia ? { AX, P } : null; };   /* sinVia: el mapa no trae esa calzada (la 6.ª entre las calles 22 y 24, solo de buses) */
   if (cfg.vario) for (const q of [...cfg.casas.map(r => r[3]), ...(cfg.libres || []).map(r => r[3])]) { q.va = 1; for (const m of q.multi || []) m[2].va = 1; }
   const tabla = cfg.casas.map(r => [r[0], s(r[1]), s(r[2]), r[3]]);
   const X = { s, cfg, HW, SENT, CR: CR.map(c => s(c[0])) };
   const T = calle(Object.assign({}, cfg.motor, {
-    id: cfg.id, rotulo: 'Cra. ' + cfg.cra, piso: cfg.piso, hondo: 60, lot1: s(x1) - 3.6, calles: CR.map(c => c[1]), eje, HW, BOCA: cfg.BOCA || 3.6, anden: cfg.anden || 3.3, S0: s(x0), S1: s(x1), cruces: CR.map(c => s(c[0])), tabla, esp: cfg.esp, sentido: SENT,
+    id: cfg.id, rotulo: 'Cra. ' + cfg.cra, piso: cfg.piso, hondo: 60, lot1: cfg.lot1 ? s(cfg.lot1) : s(x1) - 3.6, calles: CR.map(c => c[1]), eje, HW, BOCA: cfg.BOCA || 3.6, anden: cfg.anden || 3.3, S0: s(x0), S1: s(x1), cruces: CR.map(c => s(c[0])), tabla, esp: cfg.esp, sentido: SENT,
     semilla: cfg.semilla, lienzo: cfg.lienzo || [2048, 2048], paramento: (cfg.paramento || []).map(p => [p[0], s(p[1]), s(p[2]), p[3]]), hwFarola: HW, farola: cfg.farola === undefined ? -1 : cfg.farola, pasa: true,
     sinRemate: (i, sd, f) => (i === 0 && f < 0 && cfg.vecino) || (cfg.remate && !cfg.remate(i, sd, f)), salta: l => (cfg.salta || []).some(q => q[0] === l.sd && l.s0 > s(q[1]) - .3 && l.s1 < s(q[2]) + .3),
     comercio: cfg.comercio === undefined ? () => .8 : () => cfg.comercio, postes: cfg.postes === undefined ? S : cfg.postes, posteCol: cfg.posteCol || [.6, .59, .56], tono: cfg.tono || 1, libre: cfg.libre ? (q, sd) => cfg.libre(q, sd, s) : undefined,
