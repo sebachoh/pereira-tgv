@@ -47,7 +47,7 @@ export function preparaMisiones(api, yo, cont) {
 }
 export function abre(si) { MISION.abierta = si; el.classList.toggle('cerrada', !si); $('#misTit').setAttribute('aria-expanded', si); }
 function taxi(m) {
-  if (YO.modo !== 'pie') { API.flash('Bájate primero para tomar el taxi'); return; } const s = m.sitio(); if (!s) { API.flash('Ese lugar todavía no está en el mapa'); return; }
+  if (YO.modo !== 'pie') { API.flash(YO.modo === 'nado' ? 'Sal del agua para tomar el taxi' : 'Bájate primero para tomar el taxi'); return; } const s = m.sitio(); if (!s) { API.flash('Ese lugar todavía no está en el mapa'); return; }
   if (CHICO.matches) abre(false);
   API.pasa(() => { const [x, y, h, z] = m.sitio(); API.pon(x, y, z == null ? null : z, h); YO.cam.yaw = h; YO.cam.pitch = -.1; if (z == null) YO.sitios = API.alrededor(x, y, h, 9); });
 }

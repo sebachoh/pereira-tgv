@@ -21,9 +21,10 @@ import { MAT } from '../gfx/matecana.js';
 import { MAT_DATA as AD } from '../gfx/matecanadata.js';
 import { arbol } from '../gfx/arboles.js';
 import { TRK } from '../gfx/trackgfx.js';
-import { marco, letrero, mesa, baranda, matSitios } from './sitios.js';
+import { marco, letrero as letreroA, mesa, baranda, matSitios } from './sitios.js';
 
 export const SIT2 = { listo: false, group: null, piscina: null, canaan: null, oso: null, exquisita: null, peter: null, tri: 0 };
+const letrero = (g, p, z, w, h, ang, ...r) => letreroA(g, p, z, w, h, ang + Math.PI, ...r);   /* aquí ang es el rumbo hacia el que da la cara */
 const suelo = (x, y) => Math.max(gz(x, y), gzDraw(x, y)), rumbo = v => Math.atan2(v[0], v[1]);
 
 /* ───────── dónde va cada uno ───────── */
@@ -36,7 +37,7 @@ const iPI = inv(PI, [-3611, 2759]);
 const CO = [3063.5, 773], CA = marco(CO, -.4735), iCA = inv(CA, CO), ZCA = 1427.2, CLUB = [-47, 52, -75, 59];       /* a, hacia el norte; b, hacia el oriente */
 const CANCHAS = [{ a: 0, b: 0, L: 84, W: 45 }, { a: 2, b: -56.8, L: 78, W: 31 }];
 const AO = [9696, 4866], OS = marco(AO, -1.42), ROSO = 15; let ZOS = 2009.8;                              /* a, hacia el occidente: Pereira */
-const EXO = [2113.5, 3753.5], EX = marco(EXO, .103), EXL = 14.58, EXW = 9;
+const EXO = [2105, 3754], EX = marco(EXO, .103), EXL = 13.3, EXW = 7.9;
 
 /* antes del relieve: las dos explanadas de dentro del mapa */
 export function padSitios2() {
@@ -53,7 +54,7 @@ export function prepPiscinas() {
   W.pads.push({ x0: -3690, y0: 2680, x1: -3530, y1: 2830, top: fondo, cut: (x, y, z) => z });
 }
 export function prepSitios2() {
-  for (const [x, y, r] of [[2119, 3760, 7], [3088, 802, 8], [3094, 788, 8], [3106, 764, 8]]) { const b = findBld(x, y, r); if (b >= 0) W.bHide[b] = 1; }
+  for (const [x, y, r] of [[2110, 3761, 5], [3088, 802, 8], [3094, 788, 8], [3106, 764, 8]]) { const b = findBld(x, y, r); if (b >= 0) W.bHide[b] = 1; }
   const m = { en: (x, y) => { if (Math.hypot(x - AO[0], y - AO[1]) < ROSO + 9 || (Math.abs(iOS(x, y)[1]) < 16 && iOS(x, y)[0] > 0 && iOS(x, y)[0] < 70)) return true; const [a, b] = iCA(x, y); return a > CLUB[0] - 5 && a < CLUB[1] + 6 && b > CLUB[2] - 5 && b < CLUB[3] + 5; } };
   (W.sinMonte = W.sinMonte || []).push(m);
 }
@@ -149,12 +150,13 @@ function exquisita(g) {
   c(0, EXL, 0, EXW, -1.4, 1.4, X.baldosa, 1.6, false); c(0, EXL, EXW - .15, EXW, 0, H1, X.negroP); c(0, .18, 0, EXW, 0, H1, X.negroP); c(EXL - .18, EXL, 0, EXW, 0, H1, X.negroP); for (const a of [0, 4.7, 9.5, EXL - .35]) c(a, a + .35, 0, .35, 0, H1, X.negroP); c(0, EXL, 0, EXW, H1 - .12, .24, M.negro);
   { const B = new Buf(), P = (a, b, z) => [...EX(a, b), zp + z], h0 = H1 + .1, h1 = H1 + H2; for (const [a0, b0, a1, b1, u] of [[EXL, 0, 0, 0, 1], [0, 0, 0, EXW, .62], [EXL, EXW, EXL, 0, .62], [0, EXW, EXL, EXW, .02]]) B.quad(P(a1, b1, h0), P(a0, b0, h0), P(a0, b0, h1), P(a1, b1, h1), [0, 0, u, 0, u, 1, 0, 1]); g.add(B.mesh(X.casa, true, 0)); c(-.25, EXL + .25, -.35, EXW + .2, H1 + H2, .22, M.teja, 1.5); }
   const cal = rumbo([-EX.v[0], -EX.v[1]]); c(.3, EXL - .3, -.12, 0, H1 - .75, .72, X.negroP); letrero(g, EX(EXL / 2, -.14), zp + H1 - .74, 7.4, .7, cal, 'LA EXQUISITA', '#191512', '#e8c27a', 'Panadería · la avena de la 28');
+  c(EXL, EXL + 1.05, .02, 5.4, -1, 1 + H1 + H2, M.blanco || M.negro);
   /* por dentro: mostrador, estantes de pan, horno y las mesas junto a la calle */
   c(1.2, 9.6, 5.3, 6, 0, .95, M.tabla, 1.4); c(1.1, 9.7, 5.2, 6.1, .95, .05, M.negro); c(1.6, 5.2, 5.35, 5.9, 1, .4, X.vidrio2, 0, false); c(1.7, 5.1, 5.4, 5.85, 1.02, .12, X.amar, 0, false); c(5.8, 6.5, 5.4, 5.9, 1, .4, M.acero);
-  { const m = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 2.2), X.panes), p = EX(5.2, EXW - .32); m.position.set(p[0], zp + 1.75, -p[1]); m.rotation.y = Math.atan2(-EX.v[0], EX.v[1]); g.add(m); c(1, 9.4, EXW - .3, EXW - .15, .5, 2.4, M.tabla); } c(10.4, 13.6, 7, EXW - .2, 0, 2.1, M.acero); c(10.7, 13.3, 6.96, 7, .9, .7, M.negro, 0, false);
+  { const m = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 2.2), X.panes), p = EX(5.2, EXW - .32); m.position.set(p[0], zp + 1.75, -p[1]); m.rotation.y = Math.atan2(-EX.v[0], EX.v[1]); g.add(m); c(1, 9.4, EXW - .3, EXW - .15, .5, 2.4, M.tabla); } c(10.1, 12.9, 6.6, EXW - .2, 0, 2.1, M.acero); c(10.4, 12.6, 6.56, 6.6, .9, .7, M.negro, 0, false);
   /* la avena, en su jarra grande, con los vasos servidos */
   { const p = EX(7.9, 5.6); cyl(g, p, zp + 1, .17, .19, .42, X.avena, 16); cyl(g, p, zp + 1.42, .2, .2, .03, M.acero, 16); for (let k = 0; k < 4; k++) vaso(g, EX(8.4 + k * .16, 5.5), zp + 1); }
-  for (const a of [2.6, 12]) mesa(g, EX(a, 3), zp, rumbo(EX.u), { mat: M.tabla }); const s = mesa(g, EX(7.1, 2.5), zp, cal, { mat: M.tabla }); for (const a of [2.6, 7.2, 12]) { const p = EX(a, 3); cyl(g, p, zp + H1 - .8, .2, .05, .22, M.negro, 12, false); cyl(g, p, zp + H1 - .82, .09, .09, .05, X.foco, 10, false); }
+  for (const a of [2.6, 11.4]) mesa(g, EX(a, 3), zp, rumbo(EX.u), { mat: M.tabla }); const s = mesa(g, EX(7.1, 2.5), zp, cal, { mat: M.tabla }); for (const a of [2.6, 7.2, 11.4]) { const p = EX(a, 3); cyl(g, p, zp + H1 - .8, .2, .05, .22, M.negro, 12, false); cyl(g, p, zp + H1 - .82, .09, .09, .05, X.foco, 10, false); }
   SIT2.exquisita = { puesto: s, x: EX(7.8, 4.4)[0], y: EX(7.8, 4.4)[1], z: zp, zt: .755, sale: [...EX(6, 1), zp, cal], llega: [...EX(7, -1.6), cal + Math.PI] };
 }
 function vaso(g, p, z) { cyl(g, p, z, .032, .04, .13, X.avena, 12, false); cyl(g, p, z + .13, .041, .041, .012, X.hielo, 12, false); }
