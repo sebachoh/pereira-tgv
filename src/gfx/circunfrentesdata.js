@@ -219,7 +219,6 @@ export const PREDIOS = [
   /* ── norte: de La Rebeca a la glorieta ── */
   [N, '06926', 10, 'marco', { lado: '#4f7fb0' }],
   [N, '07007', 4.8, 'pichincha', { lado: '#e8b63a', car: [.1, .5, 2.8], esc: [.6, .8] }],
-  [N, '92284', 5, 'casanegra', { lado: '#232428', arb: [.15, 2.4, 'real', 6], mot: [.6, .95, 3] }],
   [N, '27447', 7, 'aletas', { lado: '#d9c79c', car: [.05, .7, 3.2], pis: '#a8574a' }],
   [N, '27446', 16.4, 'oncologos', { lado: '#c9c6be', jar: [.45, .92, .7], esc: [.22, .36] }],
   [N, '16762', 4.2, 'portada', { r: 'teja', lado: '#e9e4d4', arb: [.8, 2.6, 'platano', 4] }],
