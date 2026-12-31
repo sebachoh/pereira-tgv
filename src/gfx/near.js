@@ -175,6 +175,6 @@ export function updateNear(x, y, ms) {
   let best = null, bd = 1e9, pend = 0;
   for (const c of NEAR.cells.values()) { const d = dCell(c.a, c.b, x, y); if (d > NEAR.R2) { unload(c); continue; } if (c.stage < 3) { pend++; if (d < bd) { bd = d; best = c; } } }
   NEAR.pending = pend; if (!best) return 0;
-  const t1 = performance.now() + ms; while (performance.now() < t1) { if (step(best, t1)) { NEAR.pending--; break; } }
+  if (ms <= 0) return pend; const t1 = performance.now() + ms; while (performance.now() < t1) { if (step(best, t1)) { NEAR.pending--; break; } }
   return NEAR.pending;
 }

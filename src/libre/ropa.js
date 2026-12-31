@@ -6,6 +6,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { $ } from '../util.js';
 import { PER, filo } from './persona.js';
 import { MODOS, RIT } from '../ritmo.js';
+import { mideFluidez } from '../fluidez.js';
+import { G } from '../gfx/scene.js';
 
 const LSK = 'tgv-ropa', url = f => new URL('../../assets/' + f, import.meta.url).href;
 const PRENDAS = [{ id: 'chaqueta', n: 'Chaqueta', d: 'Paño gris con camisa', img: 'ropa-chaqueta.webp' }, { id: 'pereira', n: 'Deportivo Pereira', d: 'Camiseta de local 2026', img: 'ropa-pereira.webp', glb: 'camiseta-pereira.glb' }];
@@ -37,13 +39,23 @@ export function abreRopa(si) {
   if (si) { if (document.pointerLockElement) document.exitPointerLock(); D.keys.clear(); antes = null; if (YO.on && YO.modo === 'pie') { const C = YO.cam; antes = { yaw: C.yaw, pitch: C.pitch, n: C.n }; C.n = 0; C.yaw = YO.h + Math.PI; C.pitch = -.06; } panel.querySelector('[aria-checked=true]').focus({ preventScroll: true }); }
   else { if (antes && YO.on && YO.modo === 'pie') { const C = YO.cam; C.n = antes.n; if (YO.v < .05) { C.yaw = antes.yaw; C.pitch = antes.pitch; } } D.foco(); }
 }
+/* el medidor (fluidez.js): un letrero mientras mide y luego el resumen, con su botón de copiar */
+let cuadro = null;
+async function midela() {
+  if (cuadro) cuadro.remove(); const c = cuadro = document.createElement('section'); c.id = 'mide'; c.className = 'glass'; c.setAttribute('role', 'status'); c.innerHTML = '<b>Midiendo la fluidez</b><p>Sigue jugando 20 segundos: camina o maneja por donde notas los saltos.</p>'; $('#stage').appendChild(c);
+  const r = await mideFluidez(20, () => `${YO.on ? YO.modo : 'paseo'} · x ${Math.round(YO.x)}, y ${Math.round(YO.y)} · ${Math.floor(G.tod)} h`); if (cuadro !== c) return;
+  c.innerHTML = '<b></b><pre></pre><div><button type="button" class="btn">Copiar</button><button type="button" class="btn">Cerrar</button></div>'; c.querySelector('b').textContent = `${r.fps} cuadros por segundo · ${r.largos} saltos`; const p = c.querySelector('pre'); p.textContent = r.texto; if (document.pointerLockElement) document.exitPointerLock();
+  const [a, b] = c.querySelectorAll('button'); b.onclick = () => { c.remove(); cuadro = null; D.foco(); };
+  a.onclick = async () => { try { await navigator.clipboard.writeText(r.texto); a.textContent = 'Copiado'; } catch (_) { const s = getSelection(); s.selectAllChildren(p); a.textContent = 'Selecciónalo y copia'; } };
+}
 export function preparaRopa(deps, yo) {
   D = deps; YO = yo; tuerca = document.createElement('button'); tuerca.type = 'button'; tuerca.id = 'btnConf'; tuerca.className = 'hchip'; tuerca.title = 'Configuraciones (O)'; tuerca.setAttribute('aria-label', 'Configuraciones'); tuerca.setAttribute('aria-expanded', 'false'); tuerca.setAttribute('aria-controls', 'conf');
   const n = 8, L = []; for (let k = 0; k < n; k++) for (const [a, r] of [[-.29, 7.4], [-.19, 10.4], [.19, 10.4], [.29, 7.4]]) { const g = (k + a) * 2 * Math.PI / n; L.push((12 + Math.sin(g) * r).toFixed(2) + ' ' + (12 - Math.cos(g) * r).toFixed(2)); }
   tuerca.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M' + L.join('L') + 'ZM12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2Z"/></svg>';
   $('.tl').appendChild(tuerca);
   panel = document.createElement('section'); panel.id = 'conf'; panel.className = 'glass'; panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Configuraciones');
-  panel.innerHTML = '<header><h2>Configuraciones</h2><button type="button" class="cierra" aria-label="Cerrar">×</button></header><h3 id="confRopa">Ropa</h3><div class="prendas" role="radiogroup" aria-labelledby="confRopa">' + PRENDAS.map(p => `<button type="button" role="radio" data-ropa="${p.id}"><img src="${url(p.img)}" alt="" width="132" height="150" loading="lazy"><b>${p.n}</b><small>${p.d}</small></button>`).join('') + '</div><h3 id="confRitmo">Rendimiento</h3><div class="ritmos" role="group" aria-labelledby="confRitmo">' + MODOS.map(m => `<button type="button" data-ritmo="${m.id}"><b>${m.n}</b><small>${m.d}</small></button>`).join('') + '</div>';
+  panel.innerHTML = '<header><h2>Configuraciones</h2><button type="button" class="cierra" aria-label="Cerrar">×</button></header><h3 id="confRopa">Ropa</h3><div class="prendas" role="radiogroup" aria-labelledby="confRopa">' + PRENDAS.map(p => `<button type="button" role="radio" data-ropa="${p.id}"><img src="${url(p.img)}" alt="" width="132" height="150" loading="lazy"><b>${p.n}</b><small>${p.d}</small></button>`).join('') + '</div><h3 id="confRitmo">Rendimiento</h3><div class="ritmos" role="group" aria-labelledby="confRitmo">' + MODOS.map(m => `<button type="button" data-ritmo="${m.id}"><b>${m.n}</b><small>${m.d}</small></button>`).join('') + '</div><button type="button" id="btnMide">Medir la fluidez<small>Juega 20 segundos donde notes los saltos y te da un resumen para copiar</small></button>';
+  panel.querySelector('#btnMide').onclick = () => { abreRopa(false); midela(); };
   const ritmo = () => { for (const b of panel.querySelectorAll('[data-ritmo]')) b.setAttribute('aria-pressed', b.dataset.ritmo === RIT.modo.id); }; ritmo(); for (const b of panel.querySelectorAll('[data-ritmo]')) b.onclick = () => { RIT.pon(b.dataset.ritmo); ritmo(); };
   $('#stage').appendChild(panel); marca();
   tuerca.onclick = () => abreRopa(!ROPA.abierto); panel.querySelector('.cierra').onclick = () => abreRopa(false); for (const b of panel.querySelectorAll('[data-ropa]')) b.onclick = () => elige(b.dataset.ropa);

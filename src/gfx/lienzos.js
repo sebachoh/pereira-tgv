@@ -133,8 +133,8 @@ export function pasoLienzos(dt, congela = true) {
     const q = toca(e, e.d, mas); if (e.est === 'quieta') { if (q < e.niv) { e.pide = q; e.est = 'cola'; cola.push(e); } else if (q > e.niv) cambia(e, q, L => q === K ? null : copia(L[0], L.gl, e, e.niv, q)); }
     else if (e.est === 'cola') { if (q >= e.niv) { e.est = 'quieta'; cola.splice(cola.indexOf(e), 1); } else e.pide = q; } else if (e.est === 'abriendo' && q < e.pide) e.pide = q; }
   const enSalto = t0 - tPar < 1000; let abiertas = 0; for (const e of enObra) abiertas += e.w * e.h; if (cola.length) { cola.sort((x, y) => x.d - radio(x, 1) - y.d + radio(y, 1)); while (cola.length && (abiertas < 3.4e7 || (enSalto && abiertas < 7e7))) { const e = cola.shift(); abre(e); enObra.push(e); abiertas += e.w * e.h; } }
-  /* unos 8 MB por cuadro, o 2 ms; si se acaba de saltar, todo lo que esté listo */
-  if (enObra.length) { const tope = enSalto ? 60 : 2; let i = 0, mb = 0; while (i < enObra.length && performance.now() - t0 < tope && (enSalto || mb < 8)) { const e = enObra[i]; if (e.est === 'rota') { enObra.splice(i, 1); continue; } const tira = e.fila < (e.tiras ? e.tiras.length : 0), s = sube(e); if (s === null) { i++; continue; } mb += tira ? e.w * TIRA * 4e-6 : e.w * e.h * 1e-6;   /* reservar, hacer los mipmaps y cambiar también pesan */ if (s) enObra.splice(i, 1); } }
+  /* unos 4 MB por cuadro, o 2 ms (una tira de las grandes; con 8 la tarjeta llegaba tarde al cuadro); si se acaba de saltar, todo lo que esté listo */
+  if (enObra.length) { const tope = enSalto ? 60 : 2; let i = 0, mb = 0; while (i < enObra.length && performance.now() - t0 < tope && (enSalto || mb < 4)) { const e = enObra[i]; if (e.est === 'rota') { enObra.splice(i, 1); continue; } const tira = e.fila < (e.tiras ? e.tiras.length : 0), s = sube(e); if (s === null) { i++; continue; } mb += tira ? e.w * TIRA * 4e-6 : e.w * e.h * 1e-6;   /* reservar, hacer los mipmaps y cambiar también pesan */ if (s) enObra.splice(i, 1); } }
   LIEN.ms = performance.now() - t0; if (!enSalto || !congela) return false; const urge = e => e.d < radio(e, 1); return enObra.some(urge) || cola.some(urge);
 }
 const enObra = [];

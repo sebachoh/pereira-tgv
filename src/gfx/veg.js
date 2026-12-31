@@ -163,8 +163,8 @@ export function updateVeg(x, y, ms) {
   for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const ci = b * W.gx + a; if (VEG.cells.has(ci)) continue; const d = dCell(a, b, x, y); if (d > R1) continue; pend++; if (d < bd) { bd = d; best = ci; } }
   for (const [ci, m] of VEG.cells) { if (dCell(ci % W.gx, (ci / W.gx) | 0, x, y) > VEG.R2) { if (m) { VEG.group.remove(m); VEG.count -= m.count; m.geometry.dispose(); m.dispose(); } VEG.cells.delete(ci); if (VEG.b3) VEG.b3(ci); } }
   const t1 = performance.now() + ms;
-  while (best >= 0) { const m = plant(best); VEG.cells.set(best, m); if (m) VEG.group.add(m); pend--; if (performance.now() > t1) break;
+  while (best >= 0 && ms > 0) { const m = plant(best); VEG.cells.set(best, m); if (m) VEG.group.add(m); pend--; if (performance.now() > t1) break;
     best = -1; bd = 1e9; for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const ci = b * W.gx + a; if (VEG.cells.has(ci)) continue; const d = dCell(a, b, x, y); if (d <= R1 && d < bd) { bd = d; best = ci; } } }
-  VEG.rOk = pend > 0 && best >= 0 ? Math.min(R1, dCell(best % W.gx, (best / W.gx) | 0, x, y)) : R1; if (VEG.extra) VEG.extra(x, y, ms * .6);
+  VEG.rOk = pend > 0 && best >= 0 ? Math.min(R1, dCell(best % W.gx, (best / W.gx) | 0, x, y)) : R1; if (VEG.extra) ms > 0 && VEG.extra(x, y, ms * .6);
   return pend;
 }
