@@ -263,7 +263,6 @@ export const PREDIOS = [
   [S, '76955', 4.8, 'casonateja', { r: 'teja', lado: BL, c: '#f2f1ec', ver: [.02, .6, .5, 3.6] }],
   [S, '76956', 6.4, 'marconaranja', { lado: BL }],
   /* ── sur: calles 6 a 3 ── */
-  [S, '21838', 6.8, 'potrillo', { r: 'teja', lado: '#f1efe8', rej: [0, 1, 2.8, 1], mes: [.05, .7, 1, 2, '#c8281f'], arb: [.85, 2, 'areca', 3] }],
   [S, '21840', 6.8, 'trio', { lado: '#eceae6', mes: [.36, .95, 1, 2, '#f2c230'], mot: [.02, .3, 2.4] }],
   [S, '21826', 5.2, 'gallery', { lado: '#eceae4', ver: [.02, .28, .6, 4], esc: [.3, .62], arb: [.1, 2.6, 'mango', 7], car: [.66, .95, 3] }],
   [S, [879, 892, 9.6, 21], 4.6, 'corrugado', { c: '#a33a30', t: 'LA TERRAZA', lado: '#a33a30', r: 'fib', mes: [.05, .95, .7, .8, '#a33a30'] }],
