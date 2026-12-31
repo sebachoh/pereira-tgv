@@ -19,6 +19,7 @@ import { arbol, ARB } from './arboles.js';
 import { tinte as C } from './plazasol.js';
 import { CIRC, materiales } from './circunvalar.js';
 import { REBECA as D } from './juanbdata.js';
+import { CLIN } from './comfamiliar.js';
 
 export const REBE = { ready: false, listo: false, group: null, tri: 0, arboles: 0, bancas: 0, faroles: 0, carros: 0, ocultos: 0, quitados: 0 };
 const B = D.bordes, p3 = (p, z) => [p[0], p[1], z], mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)], dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), uni = (a, b) => { const l = dist(a, b) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
@@ -190,8 +191,8 @@ export function buildRebeca() {
     const r0 = [4378.6, 2752.4], r1 = [4408.2, 2798.8], m = 14, U = A.uv('ramas'); for (let k = 0; k < m; k++) { if (k === 2) continue; const p = mix(r0, r1, k / m), q = mix(r0, r1, (k + 1) / m), zp = zs(p), zq = zs(q); Bc.wall(p, q, zp + .85, zq + .85, zp - .2, zq - .2, .35, 2, C('#6e6a62')); Q.quad([p[0], p[1], zp + .85], [q[0], q[1], zq + .85], [q[0], q[1], zq + 2.5], [p[0], p[1], zp + 2.5], U); } }
   /* reja negra al pie de la casa azul */
   { const a = [4425.4, 2816.4], b = [4410.6, 2807.6], U = A.uv('reja'), n = 6; for (let k = 0; k < n; k++) { const p = mix(a, b, k / n), q = mix(a, b, (k + 1) / n), z = Math.max(zs(p), zs(q)) + .3; Bc.wall(p, q, z + .3, z + .3, z - .6, z - .6, .2, 2, C('#8c5a45')); Q.quad(p3(p, z + .3), p3(q, z + .3), p3(q, z + 1.6), p3(p, z + 1.6), U); } }
-  /* caseta de la avenida (IGAC) */
-  O.edificio([[4370.6, 2736.4], [4380.3, 2750.7], [4376.3, 2753.4], [4366.5, 2739]], [], { n: 1, e: 'bla', r: 'losa', pp: .5 }, 3);
+  /* caseta de la avenida (IGAC): es la portería de la clínica, que levanta comfamiliar.js */
+  if (!CLIN.ready) O.edificio([[4370.6, 2736.4], [4380.3, 2750.7], [4376.3, 2753.4], [4366.5, 2739]], [], { n: 1, e: 'bla', r: 'losa', pp: .5 }, 3);
 
   /* 9. árboles: los del inventario, cada uno con su altura; fuera los que otros módulos hayan puesto dentro del parque */
   { const n0 = ARB.lista.length, mio = new Set(), CLA = [[4391, 2823.8, 14.5], [4399.6, 2820.6, 12.5], [4392.6, 2809.6, 13.5]]; const zona = (x, y) => (dentro(x, y, PARQUE) || dlinea(x, y, PARQUE, true) < 1.6) && Math.hypot(x - FU[0], y - FU[1]) > 4;

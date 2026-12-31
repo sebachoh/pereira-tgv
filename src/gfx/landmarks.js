@@ -1,6 +1,5 @@
 /* Hitos de Pereira, modelados a mano a partir de fotografías:
-   · Antigua Estación del Ferrocarril (Parque Olaya Herrera): dos pisos en amarillo y blanco, zócalo azul, corredor con balcón
-     y torre del reloj; delante, el coche de viajeros que se conserva.
+   · (la Antigua Estación del Ferrocarril tiene su propio módulo, ferroviejo.js; aquí solo se aparta su volumen del mapa)
    · (la Gobernación de Risaralda tiene su propio módulo, gobernacion.js)
    · Viaducto César Gaviria Trujillo: atirantado, 211 m de vano central, dos pilonos en Y invertida.
    Cada uno sustituye al volumen genérico que el mapa trae en su sitio. */
@@ -48,67 +47,6 @@ export class Geo {
 /* polígono desplazado d metros hacia fuera (d < 0, hacia dentro); vale para plantas sencillas en sentido antihorario */
 export function offset(P, d) { const n = P.length, out = []; for (let k = 0; k < n; k++) { const a = P[(k + n - 1) % n], b = P[k], c = P[(k + 1) % n], e1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, e2 = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, n1 = [(b[1] - a[1]) / e1, -(b[0] - a[0]) / e1], n2 = [(c[1] - b[1]) / e2, -(c[0] - b[0]) / e2], den = Math.max(.35, 1 + n1[0] * n2[0] + n1[1] * n2[1]); out.push([b[0] + (n1[0] + n2[0]) / den * d, b[1] + (n1[1] + n2[1]) / den * d]); } return out; }
 
-/* ───────── antigua estación ───────── */
-function station(g) {
-  const S = HERO.station; if (!S || S.P.length !== 4) return;
-  /* el frente es el lado largo que da al sur, a la avenida */
-  let P = S.P; { let k0 = 0, best = -1e9; for (let k = 0; k < 4; k++) { const a = P[k], b = P[(k + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]), s = l - (a[1] + b[1]) * .5 * .2; if (s > best) { best = s; k0 = k; } } P = [0, 1, 2, 3].map(k => P[(k0 + k) % 4]); }
-  const [A, B, C, D] = P, L = Math.hypot(B[0] - A[0], B[1] - A[1]), dep = Math.hypot(C[0] - B[0], C[1] - B[1]), tx = (B[0] - A[0]) / L, ty = (B[1] - A[1]) / L, nx = ty, ny = -tx, yaw = Math.atan2(ty, tx);
-  const z0 = Math.max(...P.map(p => gz(p[0], p[1]))) + .25, zb = Math.min(...P.map(p => gz(p[0], p[1]))) - 1, H1 = 4.5, H2 = 4.1, PAR = 1.1, zt = z0 + H1 + H2 + PAR, NB = 9;
-  /* colores tomados de Street View (feb. 2026): muro crema, molduras claras, zócalo piedra y carpintería terracota; nada de azul */
-  const YEL = '#e7dcc1', WHITE = '#f2ebd9', BLUE = '#b7ab8f', WOOD = '#9e4a33';
-  const facade = lit => tex(2048, 512, (c, w, h) => {
-    const Y = m => h - m / (H1 + H2 + PAR) * h, bw = w / NB;
-    if (lit) { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); } else { c.fillStyle = YEL; c.fillRect(0, 0, w, h); for (let k = 0; k < 2600; k++) { c.fillStyle = Math.random() < .5 ? 'rgba(120,96,40,.06)' : 'rgba(255,255,255,.08)'; c.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 9, 2 + Math.random() * 5); }
-      c.fillStyle = BLUE; c.fillRect(0, Y(.95), w, h - Y(.95)); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, Y(.95), w, 3);
-      c.fillStyle = WHITE; c.fillRect(0, Y(H1 + .22), w, Y(H1 - .12) - Y(H1 + .22)); c.fillRect(0, Y(H1 + H2 + .2), w, Y(H1 + H2 - .16) - Y(H1 + H2 + .2)); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(0, Y(H1 - .12), w, 3); c.fillRect(0, Y(H1 + H2 - .16), w, 3);
-      /* balaustrada del remate */
-      c.fillStyle = YEL; c.fillRect(0, 0, w, Y(H1 + H2 + .2)); c.fillStyle = WHITE; c.fillRect(0, 0, w, 7); for (let x = 6; x < w; x += 15) { c.fillRect(x, 7, 6, Y(H1 + H2 + .2) - 7); } c.fillStyle = 'rgba(40,36,30,.55)'; for (let x = 12; x < w; x += 15) c.fillRect(x, 9, 9, Y(H1 + H2 + .2) - 11); }
-    for (let k = 0; k < NB; k++) { const x = k * bw, cx = x + bw / 2;
-      if (!lit) { c.fillStyle = WHITE; c.fillRect(x - 9, Y(H1 + H2 - .16), 18, Y(0) - Y(H1 + H2 - .16)); c.fillRect(x + bw - 9, Y(H1 + H2 - .16), 18, Y(0) - Y(H1 + H2 - .16)); }
-      /* planta baja: puerta con arco; arriba, ventana con postigos y antepecho */
-      const dw = bw * .36, dh = 3.0, wy0 = Y(H1 + 3.05), wy1 = Y(H1 + .95);
-      if (lit) { if ((k * 7 + 3) % 5 < 3) { c.fillStyle = '#ffd596'; c.fillRect(cx - dw * .42, wy0 + 6, dw * .84, wy1 - wy0 - 10); } if (k % 3 === 1) { c.fillStyle = '#ffcf8a'; c.fillRect(cx - dw / 2 + 8, Y(dh - .5), dw - 16, Y(1.4) - Y(dh - .5)); } continue; }
-      c.fillStyle = WHITE; c.beginPath(); c.moveTo(cx - dw / 2 - 9, Y(0)); c.lineTo(cx - dw / 2 - 9, Y(dh - .7)); c.arc(cx, Y(dh - .7), dw / 2 + 9, Math.PI, 0); c.lineTo(cx + dw / 2 + 9, Y(0)); c.fill();
-      c.fillStyle = WOOD; c.beginPath(); c.moveTo(cx - dw / 2, Y(0)); c.lineTo(cx - dw / 2, Y(dh - .7)); c.arc(cx, Y(dh - .7), dw / 2, Math.PI, 0); c.lineTo(cx + dw / 2, Y(0)); c.fill();
-      c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(cx - 2, Y(dh - .7), 4, Y(0) - Y(dh - .7)); c.fillStyle = 'rgba(30,40,50,.75)'; c.beginPath(); c.arc(cx, Y(dh - .7), dw / 2 - 7, Math.PI, 0); c.fill(); c.fillStyle = 'rgba(255,255,255,.1)'; for (const q of [-.25, .25]) c.fillRect(cx + dw * q - 9, Y(dh - 1.0), 18, Y(.5) - Y(dh - 1.0));
-      c.fillStyle = WHITE; c.fillRect(cx - dw * .5 - 8, wy0 - 8, dw + 16, wy1 - wy0 + 16); c.fillStyle = '#2c3a46'; c.fillRect(cx - dw * .42, wy0, dw * .84, wy1 - wy0); c.fillStyle = WOOD; c.fillRect(cx - dw * .42, wy0, dw * .2, wy1 - wy0); c.fillRect(cx + dw * .22, wy0, dw * .2, wy1 - wy0); c.fillStyle = WHITE; c.fillRect(cx - 2, wy0, 4, wy1 - wy0); c.fillRect(cx - dw * .42, (wy0 + wy1) / 2 - 2, dw * .84, 4); }
-  });
-  const tF = facade(false), mF = new THREE.MeshStandardMaterial({ map: tF, roughness: .86, emissive: 0xffffff, emissiveMap: facade(true), emissiveIntensity: 0 }); mF.userData.night = 1; TRK.nightMats = (TRK.nightMats || []).concat(mF);
-  const mPlain = new THREE.MeshStandardMaterial({ color: 0xe7dcc1, roughness: .9 }), mWhite = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: .8 }), mSlab = new THREE.MeshStandardMaterial({ color: 0x9c9890, roughness: .9 }), mRed = new THREE.MeshStandardMaterial({ color: 0x8e3327, roughness: .7 }), mBase = new THREE.MeshStandardMaterial({ color: 0xb7ab8f, roughness: .9 });
-  const F = new Geo(), sideU = dep / L;
-  F.wall(A, B, z0, zt, 0, 0, 1, 1); F.wall(C, D, z0, zt, 0, 0, 1, 1); F.wall(B, C, z0, zt, 0, 0, sideU, 1); F.wall(D, A, z0, zt, 0, 0, sideU, 1); g.add(F.mesh(mF));
-  const base = new Geo(); for (let k = 0; k < 4; k++) base.wall(P[k], P[(k + 1) % 4], zb, z0, 0, 0, 1, 1); g.add(base.mesh(mBase));
-  const roof = new Geo(); roof.poly(offset(P, -.25), zt - PAR, true); for (let k = 0; k < 4; k++) { const I = offset(P, -.25); roof.wall(I[(k + 1) % 4], I[k], zt - PAR, zt, 0, 0, 1, 1); } g.add(roof.mesh(mSlab));
-  /* relieve de la fachada, que en la textura solo iba pintado: pilastras, cornisas, alféizares y los machones de la balaustrada */
-  { const rl = new Geo(), HT2 = H1 + H2, al = (u, o) => [A[0] + tx * u + nx * o, A[1] + ty * u + ny * o], bw2 = L / NB;
-    for (const o of [.07, -dep - .07]) { for (let k = 0; k <= NB; k++) { const u = clamp(k * bw2, .23, L - .23); rl.box(...al(u, o), z0 + HT2 / 2, .46, .16, HT2, yaw); rl.box(...al(u, o > 0 ? -.02 : -dep + .02), zt - PAR / 2 + .08, .4, .4, PAR + .16, yaw); } for (let k = 0; k < NB; k++) rl.box(...al((k + .5) * bw2, o + (o > 0 ? .05 : -.05)), z0 + H1 + .9, bw2 * .46, .22, .1, yaw); }
-    for (const u of [-.07, L + .07]) for (const f of [.02, .34, .66, .98]) { rl.box(...al(u, -dep * f), z0 + HT2 / 2, .16, .46, HT2, yaw); rl.box(...al(u < 0 ? .02 : L - .02, -dep * f), zt - PAR / 2 + .08, .4, .4, PAR + .16, yaw); }
-    for (const [zc, hh, out] of [[z0 + H1 + .05, .34, .16], [z0 + HT2 + .02, .36, .26], [zt + .07, .14, .1]]) rl.box(...al(L / 2, -dep / 2), zc, L + out * 2, dep + out * 2, hh, yaw);
-    g.add(rl.mesh(new THREE.MeshStandardMaterial({ color: 0xefe8d6, roughness: .85 }))); }
-  /* corredor del frente: losa con balcón sobre columnas */
-  const along = (u, o) => [A[0] + tx * u + nx * o, A[1] + ty * u + ny * o], can = new Geo(), wh = new Geo(), bw = L / NB;
-  can.box(...along(L / 2, 1.5), z0 + H1 - .05, L + .6, 3.2, .22, yaw); for (let k = 0; k <= NB; k++) can.box(...along(clamp(k * bw, .25, L - .25), 2.75), z0 + H1 / 2 - .1, .22, .22, H1 - .2, yaw); g.add(can.mesh(mPlain));
-  wh.box(...along(L / 2, 3.05), z0 + H1 + .95, L + .6, .07, .07, yaw); wh.box(...along(L / 2, 3.05), z0 + H1 + .5, L + .6, .05, .05, yaw); for (let u = 0; u <= L + .01; u += .62) wh.box(...along(u, 3.05), z0 + H1 + .52, .05, .05, .9, yaw);
-  /* torre del reloj, al centro del frente */
-  const tw = 4.4, tc = along(L / 2, -tw / 2 - .1), zc = zt - .2, th = 5.6, T = new Geo(), q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(e => [tc[0] + tx * e[0] * tw / 2 + nx * -e[1] * tw / 2, tc[1] + ty * e[0] * tw / 2 + ny * -e[1] * tw / 2]);
-  const tClock = tex(256, 320, (c, w, h) => { c.fillStyle = YEL; c.fillRect(0, 0, w, h); c.fillStyle = WHITE; c.fillRect(0, 0, 14, h); c.fillRect(w - 14, 0, 14, h); c.fillRect(0, 0, w, 16); c.fillRect(0, h - 22, w, 22); c.fillRect(0, h * .56, w, 10);
-    c.fillStyle = '#7b3626'; c.fillRect(w * .1, h * .1, w * .8, h * .4); c.fillStyle = '#cdbf9c'; c.beginPath(); c.arc(w / 2, h * .3, 62, 0, 7); c.fill(); c.fillStyle = '#f4f2ea'; c.beginPath(); c.arc(w / 2, h * .3, 50, 0, 7); c.fill(); c.strokeStyle = '#1d2430'; c.lineWidth = 5; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; c.beginPath(); c.moveTo(w / 2 + Math.cos(a) * 38, h * .3 + Math.sin(a) * 38); c.lineTo(w / 2 + Math.cos(a) * 46, h * .3 + Math.sin(a) * 46); c.stroke(); } c.lineWidth = 6; c.beginPath(); c.moveTo(w / 2, h * .3); c.lineTo(w / 2 + 20, h * .3 - 20); c.moveTo(w / 2, h * .3); c.lineTo(w / 2 - 6, h * .3 - 38); c.stroke();
-    c.fillStyle = '#7b3626'; c.fillRect(w * .28, h * .62, w * .44, h * .28); c.fillStyle = 'rgba(0,0,0,.35)'; for (let y = h * .64; y < h * .9; y += 10) c.fillRect(w * .28, y, w * .44, 4); });
-  for (let k = 0; k < 4; k++) T.wall(q[k], q[(k + 1) % 4], zc, zc + th, 0, 0, 1, 1); g.add(T.mesh(new THREE.MeshStandardMaterial({ map: tClock, roughness: .85 })));
-  wh.box(tc[0], tc[1], zc + th + .12, tw + .5, tw + .5, .24, yaw); g.add(wh.mesh(mWhite));
-  const cap = new Geo(), apex = [tc[0], tc[1], zc + th + 2.5], qo = offset(q, .3); for (let k = 0; k < 4; k++) { const a = qo[k], b = qo[(k + 1) % 4]; const n = cap.pos.length / 3; cap.pos.push(a[0], zc + th + .24, -a[1], b[0], zc + th + .24, -b[1], apex[0], apex[2], -apex[1]); cap.uv.push(0, 0, 1, 0, .5, 1); cap.idx.push(n, n + 1, n + 2); } cap.box(tc[0], tc[1], zc + th + 3, .12, .12, 1.2, yaw); g.add(cap.mesh(mRed));
-  /* el coche de viajeros que se conserva delante, sobre su tramo de vía */
-  { const lv = M.labels.find(l => /Vag[oó]n/.test(l[0]) && Math.hypot(l[1] - A[0], l[2] - A[1]) < 120), wc = lv ? [lv[1] + 5, lv[2] + 1] : along(L * .86, 6.2), wz = gz(wc[0], wc[1]) + .1,   /* el vagón, donde lo sitúa el mapa: al costado oriental, no delante de la fachada */ Wg = new Geo(), Rr = new Geo(), Dk = new Geo(), LW = 15.5;
-    const tW = tex(1024, 128, (c, w, h) => { c.fillStyle = '#39423c'; c.fillRect(0, 0, w, h); for (let k = 0; k < 14; k++) { const x = 40 + k * 68; c.fillStyle = '#20262a'; c.fillRect(x, 26, 44, 46); c.fillStyle = 'rgba(180,200,210,.25)'; c.fillRect(x + 3, 29, 38, 20); c.fillStyle = '#4a544c'; c.fillRect(x - 3, 72, 50, 4); } c.fillStyle = '#d9b520'; c.font = '700 26px "Barlow Condensed","Arial Narrow",sans-serif'; c.textAlign = 'center'; c.fillText('FERROCARRIL DE CALDAS', w / 2, 108); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, h - 6, w, 6); });
-    const c2 = Math.cos(yaw), s2 = Math.sin(yaw), R = (x, y) => [wc[0] + x * c2 - y * s2, wc[1] + x * s2 + y * c2], bq = [R(-LW / 2, -1.4), R(LW / 2, -1.4), R(LW / 2, 1.4), R(-LW / 2, 1.4)];
-    Wg.wall(bq[0], bq[1], wz + 1.0, wz + 3.5, 0, 0, 1, 1); Wg.wall(bq[2], bq[3], wz + 1.0, wz + 3.5, 0, 0, 1, 1); Wg.wall(bq[1], bq[2], wz + 1.0, wz + 3.5, 0, 0, .12, 1); Wg.wall(bq[3], bq[0], wz + 1.0, wz + 3.5, 0, 0, .12, 1); Wg.poly(bq, wz + 1.0, false); g.add(Wg.mesh(new THREE.MeshStandardMaterial({ map: tW, roughness: .7, metalness: .2 })));
-    /* techo abombado, rojo */
-    for (let k = 0; k < 6; k++) { const a0 = -1.15 + k * (2.3 / 6), a1 = a0 + 2.3 / 6, p = a => [Math.sin(a) * 1.58, wz + 3.5 + (Math.cos(a) - Math.cos(1.15)) * .95]; const [y0, h0] = p(a0), [y1, h1] = p(a1), e0 = R(-LW / 2 - .5, y0), e1 = R(LW / 2 + .5, y0), e2 = R(LW / 2 + .5, y1), e3 = R(-LW / 2 - .5, y1); Rr.quad([e0[0], e0[1], h0], [e1[0], e1[1], h0], [e2[0], e2[1], h1], [e3[0], e3[1], h1], 0, 0, 1, 1); } g.add(Rr.mesh(mRed));
-    for (const x of [-LW / 2 + 2.4, LW / 2 - 2.4]) { const b = R(x, 0); Dk.box(b[0], b[1], wz + .62, 2.6, 2.2, .5, yaw); for (const dx of [-.8, .8]) { const wq = R(x + dx, 0); Dk.box(wq[0], wq[1], wz + .42, .8, 1.5, .8, yaw); } } Dk.box(wc[0], wc[1], wz + .95, LW + 1.6, 2.5, .16, yaw);
-    for (const y of [-.72, .72]) { const r = R(0, y); Dk.box(r[0], r[1], wz + .03, LW + 6, .08, .14, yaw); } g.add(Dk.mesh(new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: .6, metalness: .5 })));
-    const bal = new Geo(); bal.box(wc[0], wc[1], wz - .12, LW + 7, 3.2, .3, yaw); g.add(bal.mesh(new THREE.MeshStandardMaterial({ color: 0x8a8378, roughness: 1 }), false)); }
-}
 /* ───────── viaducto César Gaviria Trujillo ───────── */
 function viaducto(g) {
   const V = M.viaducto; if (!V || !V.p || V.p.length < 20) return;
@@ -311,6 +249,6 @@ function monuments(g) {
 }
 export function buildLandmarks() {
   const g = new THREE.Group(); g.name = 'hitos';
-  station(g); viaducto(g); catedral(g); monuments(g);
+  viaducto(g); catedral(g); monuments(g);
   G.scene.add(g);
 }

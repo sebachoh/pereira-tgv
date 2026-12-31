@@ -30,6 +30,7 @@ const AD = [0]; for (let k = 1; k < AX.length; k++) AD.push(AD[k - 1] + Math.hyp
 function at(s) { let a = 1, b = AX.length - 1; while (a < b) { const m = (a + b) >> 1; if (AD[m] < s) a = m + 1; else b = m; } const p = AX[Math.max(0, a - 2)], q = AX[Math.min(AX.length - 1, a + 1)], u = AX[a - 1], v = AX[a], t = clamp((s - AD[a - 1]) / (AD[a] - AD[a - 1]), 0, 1), l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [lerp(u[0], v[0], t), lerp(u[1], v[1], t), (q[0] - p[0]) / l, (q[1] - p[1]) / l]; }
 const pt = (s, o) => { const q = at(s); return [q[0] - q[3] * o, q[1] + q[2] * o]; };
 /* abscisa y desvío; null a más de lim metros. Se busca primero cada 12 puntos y luego alrededor del mejor */
+JUAN.pt = pt; JUAN.st = (x, y, lim) => st(x, y, lim);
 function st(x, y, lim) {
   if (x < X0 - 60 || x > X1 + 60 || y < Y0 - 60 || y > Y1 + 60) return null; let bk = 0, bd = 1e9; for (let k = 0; k < AX.length; k += 12) { const d = (AX[k][0] - x) ** 2 + (AX[k][1] - y) ** 2; if (d < bd) { bd = d; bk = k; } }
   bd = lim * lim; let bs = -1, bo = 0; for (let k = Math.max(1, bk - 13); k <= Math.min(AX.length - 1, bk + 14); k++) { const a = AX[k - 1], b = AX[k], sx = b[0] - a[0], sy = b[1] - a[1], l2 = sx * sx + sy * sy, t = clamp(((x - a[0]) * sx + (y - a[1]) * sy) / l2, 0, 1), dx = x - a[0] - sx * t, dy = y - a[1] - sy * t, d = dx * dx + dy * dy; if (d < bd) { const l = Math.sqrt(l2); bd = d; bs = AD[k - 1] + l * t; bo = (sx * dy - sy * dx) / l; } }
@@ -100,5 +101,5 @@ export function buildJuanB() {
     const Bc = O.buf(M.negro, false); for (let i = 1; i < F.length; i++) for (const o of [-.7, 0, .7]) { const a = F[i - 1], b = F[i], v = (t, dz) => [lerp(a[0][0] + a[2][0] * o, b[0][0] + b[2][0] * o, t), lerp(a[0][1] + a[2][1] * o, b[0][1] + b[2][1] * o, t), lerp(a[1], b[1], t) - Math.sin(Math.PI * t) * .55 + dz]; for (let k = 0; k < 5; k++) Bc.quad(v(k / 5, 0), v((k + 1) / 5, 0), v((k + 1) / 5, .03), v(k / 5, .03)); } }
   /* carros: suben por la derecha (o < medio) y bajan por la izquierda */
   for (const f of [-.75, -.25, .25, .75]) for (let s = S0 + 10 + R() * 40; s < S1 - 6; s += 26 + R() * 70) { if (enZ(s, 6)) continue; const q = at(s), p = pt(s, medio(s) + (KI(s) - medio(s)) * f), g = f < 0 ? 1 : -1, h = 2, za = suelo(...pt(s - h, 0)), zb = suelo(...pt(s + h, 0)); auto(O, M, p, [q[2] * g, q[3] * g], R() < .2 ? 7 : (R() * 7) | 0, (za + zb) / 2 + ZC); JUAN.carros++; }
-  const g = O.fin(); G.scene.add(g); JUAN.group = g; JUAN.tri = O.tri; JUAN.pt = pt; JUAN.st = st; JUAN.ready = true;
+  const g = O.fin(); G.scene.add(g); JUAN.group = g; JUAN.tri = O.tri; JUAN.ready = true;
 }
