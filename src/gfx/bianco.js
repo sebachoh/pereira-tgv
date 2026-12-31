@@ -74,7 +74,7 @@ export function buildBianco() {
   function muro(F, s0, s1, z0, z1, H, th, cf, cd) {
     s0 -= .004; s1 += .004;   /* las esquinas se montan un pelo: sin rendijas de luz */
     const S = new Set([s0, s1]); for (const h of H) for (const s of cortes(h)) if (s > s0 && s < s1) S.add(s); const L = [...S].sort((x, y) => x - y), A = t(cf), D = t(cd), J = A.map(x => x * .9);
-    const cara = (a, c, za, zc, ya, yc) => { if (ya - za < .002 && yc - zc < .002) return; muros.quad(E(F, a, 0, za), E(F, c, 0, zc), E(F, c, 0, yc), E(F, a, 0, ya), null, A); const i = Math.max(a, s0 + .03), j = Math.min(c, s1 - .03); salon.quad(E(F, j, -th, zc), E(F, i, -th, za), E(F, i, -th, ya), E(F, j, -th, yc), null, D); };
+    const cara = (a, c, za, zc, ya, yc) => { if (ya - za < .002 && yc - zc < .002) return; muros.quad(E(F, a, 0, za), E(F, c, 0, zc), E(F, c, 0, yc), E(F, a, 0, ya), null, A); const i = Math.max(a, s0 + F.e0), j = Math.min(c, s1 - F.e1); if (j <= i) return; salon.quad(E(F, j, -th, zc), E(F, i, -th, za), E(F, i, -th, ya), E(F, j, -th, yc), null, D); };
     for (let k = 1; k < L.length; k++) { const a = L[k - 1], c = L[k], m = (a + c) / 2, V = H.filter(h => m > h.a && m < h.b).sort((x, y) => x.z0 - y.z0); let pa = z0, pc = z0;
       for (const h of V) { cara(a, c, pa, pc, h.z0, h.z0); const ya = techo(h, a), yc = techo(h, c); muros.quad(E(F, a, 0, h.z0), E(F, c, 0, h.z0), E(F, c, -th, h.z0), E(F, a, -th, h.z0), null, J); muros.quad(E(F, a, -th, ya), E(F, c, -th, yc), E(F, c, 0, yc), E(F, a, 0, ya), null, J); pa = ya; pc = yc; }
       cara(a, c, pa, pc, z1, z1); }
@@ -90,7 +90,7 @@ export function buildBianco() {
     for (let k = 1; k < X.length; k++) { const lib = libre(X[k - 1], X[k]); if (!lib) caja(menudo, { a: F.a, tx: F.tx, ty: F.ty, nx: F.nx, ny: F.ny }, X[k - 1], X[k], o - .03, o + .03, h.z0, h.z0 + .06, t(NE)); for (const z of filas) if (!(lib && z < pz)) { let a = X[k - 1], c = X[k]; while (techo(h, a) < z && a < c) a += .05; while (techo(h, c) < z && c > a) c -= .05; bar(menudo, E(F, a, o, z), E(F, c, o, z), .02, NE); } }
     for (let k = 1; k < C.length; k++) { const m = (C[k - 1] + C[k]) / 2, lib = paso && m > paso[0] && m < paso[1], a = C[k - 1], c = C[k], z = lib ? pz : h.z0, ya = techo(h, a), yc = techo(h, c); if (Math.max(ya, yc) > z) vid.quad(E(F, a, o, Math.min(z, ya)), E(F, c, o, Math.min(z, yc)), E(F, c, o, yc), E(F, a, o, ya), null, t(tono || '#cfe3e6')); }
   }
-  const [FR, CH, OR, ES, NO, OC] = CASA.map((p, k) => marco(p, CASA[(k + 1) % 6]));
+  const RIN = [.22, .07, .09, .08, .08, .22], [FR, CH, OR, ES, NO, OC] = CASA.map((p, k) => ({ ...marco(p, CASA[(k + 1) % 6]), e0: RIN[k], e1: RIN[(k + 1) % 6] }));   /* e0, e1: lo que se recorta la cara de adentro en cada rincón */
 
   /* ── muros ── */
   const aF = { a: .35, b: 4.75, z0: 0, z1: 2.85, arco: 1.15, n: 2.4 }, aFs = { a: 1.24, b: 4.89, z0: 4, z1: 6.15, arco: .95, n: 2.2 };
