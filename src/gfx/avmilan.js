@@ -144,8 +144,8 @@ export function prepAvMilan() {
       if (sal && sal[0] > 9 && sal[0] < S1 - 3) B.push({ s: sal[0], sd: sal[1] > 0 ? 1 : -1, hb: clamp(Q.hw + .7, 2.3, 4.4), cls: Q.cls }); } }
   /* las portadas de los conjuntos y la transversal 21 hacia Coomnes, que es de este módulo */
   const en = (x, y, d) => (AV.st(x, y, 30) || [d])[0];
-  AVM.SG = en(5024.1, 5133.8, 399); AVM.SR = en(5047, 5122.4, 421.5); AVM.ST = en(5120.5, 5103, 498); AVM.SB = en(4930, 5132, 303);
-  for (const [s, sd, hb] of [[AVM.SG, 1, 3.7], [AVM.SR, -1, 3.4], [AVM.ST, -1, 3], [AVM.SB, -1, 3.2], [SJ - 2, -1, 5.9]]) { const v = B.find(b => b.sd === sd && Math.abs(b.s - s) < hb + 3); if (v) { v.s = s; v.hb = Math.max(v.hb, hb); v.fija = 1; } else B.push({ s, sd, hb, cls: 6, fija: 1 }); }
+  AVM.SG = en(5024.1, 5133.8, 399); AVM.SR = en(5047, 5122.4, 421.5); AVM.ST = en(5120.5, 5103, 498); AVM.SB = en(4933, 5132.7, 308);
+  for (const [s, sd, hb] of [[AVM.SG, 1, 3.7], [AVM.SR, -1, 3.4], [AVM.ST, -1, 3], [AVM.SB, -1, 3.9], [SJ - 2, -1, 5.9]]) { const v = B.find(b => b.sd === sd && Math.abs(b.s - s) < hb + 3); if (v) { v.s = s; v.hb = Math.max(v.hb, hb); v.fija = 1; } else B.push({ s, sd, hb, cls: 6, fija: 1 }); }
   B.sort((a, b) => a.sd - b.sd || a.s - b.s); const R = [];
   for (const m of B) { const u = R[R.length - 1]; if (u && u.sd === m.sd && m.s - m.hb < u.s + u.hb + 1.2) { const a = Math.min(u.s - u.hb, m.s - m.hb), b = Math.max(u.s + u.hb, m.s + m.hb); u.s = (a + b) / 2; u.hb = (b - a) / 2; u.cls = Math.min(u.cls, m.cls); } else R.push(m); }
   AVM.bocas = R; AVM.vias = mias.size;
@@ -205,7 +205,6 @@ function calcas() {
   A.add('guaduales', 8.4, .7, 100, d => { d.rr(0, 0, 8.4, .7, '#22335f'); d.texto('GUADUALES DE MILÁN', 4.2, .17, .44, '#f2f2ee', '700', PALO); });
   A.add('reservas', 4.2, 1.2, 110, d => { d.rr(0, 0, 4.2, 1.2, '#f1f0ea'); d.r(0, 0, 4.2, .09, '#2c8a93'); d.texto('RESERVAS DE MILÁN', 2.1, .62, .36, '#1f6f77', '700', PALO); d.texto('DG 25 F No. 19 82', 2.1, .26, .2, '#4b4f52', '600', PALO); });
   A.add('terrazas', 3.2, 1.1, 120, d => { d.rr(0, 0, 3.2, 1.1, '#8f8c84'); for (let k = 0; k < 60; k++) d.r((k * .617) % 3.2, (k * .371) % 1.1, .22, .1, k & 1 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.08)'); d.texto('CONJUNTO RESIDENCIAL', 1.6, .74, .17, '#26241f', '600', PALO); d.texto('TERRAZAS DE MILÁN', 1.6, .3, .29, '#26241f', '700', PALO); });
-  A.add('barbara', 5.6, .7, 100, d => { d.rr(0, 0, 5.6, .7, '#9a553c'); d.texto('SANTA BÁRBARA', 2.8, .17, .42, '#f3efe6', '700', PALO); });
   A.add('semaforo', .32, .98, 160, d => { d.rr(0, 0, .32, .98, '#141516'); for (const [y, col, luz] of [[.8, '#ff3b2a', '#ff2a18'], [.49, '#4a3a0c', '#000'], [.18, '#0f3a1a', '#000']]) { disco(d, d.c, .16, y, .105, col); disco(d, d.e, .16, y, .105, luz); } });
   return A;
 }
@@ -346,9 +345,8 @@ export function buildAvMilan() {
     /* la esquina y el costado de la transversal 21 */
     const oW = t => TV.col(t, 2) - 2.25, zw = t => { const p = TV.pt(t, oW(t)); return (t <= 50 ? Pt(t) : gz(p[0], p[1])) + ZA - .04; }, a = AV.pt(506, oF(506)), b = TV.pt(11, oW(11)); muro(a, b, Math.min(zf(506), zw(11)) - .25, .95, .22, M.lad); reja(a, b, zf(506) + .7, zw(11) + .7, 1.5); cerca(TV, oW, zw, 11, 58);
     { const c = TV.pt(58, oW(58)), e = [5123.6, 5052.9], zc = zw(58), ze = gz(e[0], e[1]) + .2; muro(c, e, Math.min(zc, ze) - .25, .95, .22, M.lad); reja(c, e, zc + .7, ze + .7, 1.5); box(O.parts, c, zc, .3, .3, 2.3, [1, 0], O.M.blanco, false); } }   /* cierre con la esquina de Coomnes */
-  /* el lote tapiado del costado sur y el portal de ladrillo de Santa Bárbara */
+  /* el lote tapiado del costado sur (el portal de Santa Bárbara lo hace santabarbara.js) */
   for (let u = 198; u < 242; u += 4) muro(AV.pt(u, kD(u) - 2.55), AV.pt(u + 4, kD(u + 4) - 2.55), Pz(u) - .1, 2.7, .2, O.M.blanco);
-  { const s = AVM.SB, o = kD(s) - 3.4, z = Pz(s) + ZC, q = AV.at(s), dir = [q[2], q[3]]; for (const u of [-3.9, 3.9]) box(O.parts, AV.pt(s + u, o), z, 1, 1, 4.3, dir, M.lad); box(O.parts, AV.pt(s, o), z + 4.3, 8.8, 1, 1.1, dir, M.lad); rotulo('barbara', AV.pt(s, o + .52), [-q[3], q[2]], 5.6, .7, z + 4.5); }
   /* bolardos del frente de la torre, entre la bahía y el andén rojo */
   for (let s = 465; s <= 489; s += 2) { const p = AV.pt(s, kI(s) + 2.75); cyl(O.parts, p, Pz(s) + ZA, .09, .09, .8, M.negro, 6, false); }
 
