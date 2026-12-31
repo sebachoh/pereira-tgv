@@ -399,8 +399,11 @@ function waysCross(A, B) { const na = A.length / 2, nb = B.length / 2;
 /* Puentes largos que el mapa trae como una sola recta y sin cota oficial: su perfil a mano. `a` y `b` son los extremos de la vía en el mapa
    y `pf` son pares (fracción del largo, subida en metros sobre la cuerda tendida entre los dos extremos).
    · Carrera 9 sobre la avenida del Ferrocarril (Pereira): sale a nivel de la calle 10, pasa sobre la avenida y la vía, y baja a la calle 12
-     entre dos calzadas de servicio (Street View, marzo de 2024). Con una sola subida para toda la recta quedaba 5 m en el aire en las dos puntas. */
-const PERFILES = [{ a: [3733, 3277], b: [3490, 3307], pf: [0, 0, .1, 1.4, .2, 2.6, .32, 3.8, .45, 3.8, .6, 2.7, .8, 1, 1, 0] }];
+     entre dos calzadas de servicio (Street View, marzo de 2024). Con una sola subida para toda la recta quedaba 5 m en el aire en las dos puntas.
+   · Puente Barranquero (calle 13, barranquero.js): sale a ras de la carrera 12 Bis, sube al 4 % hasta el lomo y sigue en rampa hacia la calle 12.
+     Subido entero, la rampa llegaba hasta la Circunvalar y la calle 13 trepaba desde ella entre dos muros. */
+const PERFILES = [{ a: [3733, 3277], b: [3490, 3307], pf: [0, 0, .1, 1.4, .2, 2.6, .32, 3.8, .45, 3.8, .6, 2.7, .8, 1, 1, 0] },
+  { a: [3424, 2953], b: [3430, 3050], pf: [0, 0, .1, .6, .2, 1.45, .3, 2.3, .4, 3.2, .52, 4.3, .66, 5.55, .8, 6.6, .9, 7, 1, 7] }];
 /* Puentes. El relieve de 30 m no ve ni las quebradas ni los pasos elevados, así que cada puente se clasifica por lo que cruza:
    sobre una vaguada honda queda tendido de estribo a estribo; sobre otra calle o sobre la vía sube 6 m; sobre una quebrada, 1,4 m.
    Las calles que llegan a él suben en rampa (7 %). */

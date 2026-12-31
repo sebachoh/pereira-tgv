@@ -42,7 +42,9 @@ function dBorde(x, y) { let d = CEL; const i = Math.floor(x / CEL), j = Math.flo
 const CZ = [...D.asf, ...D.con].map(([P, H]) => ({ P, H, b: bbox(P, 0) }));
 const enCalzada = (x, y) => CZ.some(c => x > c.b[0] && x < c.b[2] && y > c.b[1] && y < c.b[3] && dentro(x, y, c.P) && !c.H.some(h => dentro(x, y, h)));
 const enVia = (x, y, m) => enCaja(x, y) && (enCalzada(x, y) || dBorde(x, y) < m);
-const ED = D.edif.map(([id, h, t, e, P]) => ({ id, h, t, e, P, b: bbox(P, 0), c: centro(P) }));
+/* los que dan a la Circunvalar entre las calles 9 y 7 los levanta circunfrentes.js */
+const CIRCUN = new Set(['g31', 'g8', '2224', '2225', '2226', '1883', '1884', '1885', '1886']);
+const ED = D.edif.filter(e => !CIRCUN.has(e[0])).map(([id, h, t, e, P]) => ({ id, h, t, e, P, b: bbox(P, 0), c: centro(P) }));
 const enEdif = (x, y, m, sin) => { for (const e of ED) if (e !== sin && x > e.b[0] - m && x < e.b[2] + m && y > e.b[1] - m && y < e.b[3] + m && (dentro(x, y, e.P) || (m > 0 && dlinea(x, y, e.P, true) < m))) return e; return null; };
 
 /* ───────── un eje con abscisas ───────── */
