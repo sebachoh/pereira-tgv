@@ -71,7 +71,7 @@ export function pasoCarro(dt) {
   const hx = Math.sin(A.h), hy = Math.cos(A.h), n = Math.max(1, Math.ceil(Math.hypot(v, A.vl) * dt / .28)), h = dt / n, listo = listaEn(A.x, A.y) && listaEn(A.x + hx * 4 * Math.sign(v || 1), A.y + hy * 4 * Math.sign(v || 1)); if (!listo) v = clamp(v, -6, 16);
   let vx = hx * v + hy * A.vl, vy = hy * v - hx * A.vl, choque = 0; const zi = A.z;
   for (let i = 0; i < n; i++) {
-    A.x = clamp(A.x + vx * h, -9600, W.lx * CELL - 30); A.y = clamp(A.y + vy * h, A.y < -1000 ? -3220 : 30, A.y < -1000 ? -2060 : W.ly * CELL - 30); if (A.y < -1000) A.x = clamp(A.x, 11640, 12800);
+    A.x = clamp(A.x + vx * h, -10230, W.lx * CELL - 30); A.y = clamp(A.y + vy * h, A.y < -1000 ? -3220 : 30, A.y < -1000 ? -2060 : W.ly * CELL - 30); if (A.y < -1000) A.x = clamp(A.x, 11640, 12800);
     if (listo) for (const a of mt ? [.66, -.62] : [A.L / 2 - A.W / 2, -(A.L / 2 - A.W / 2), 0]) {
       const cx = pt.x = A.x + Math.sin(A.h) * a, cy = pt.y = A.y + Math.cos(A.h) * a, r = mt ? .3 : A.W / 2 - .02; pt.z = A.z + Math.sin(A.pend) * a; empuja(pt, r, mt ? 1.6 : 1.9 * r + .5, .4); let ex = pt.x - cx, ey = pt.y - cy; const topa = (e, f, otro) => { const l = Math.hypot(e, f); if (l < 1e-4) return; const nx = e / l, ny = f / l; A.x += e; A.y += f; A.h += clamp((Math.cos(A.h) * e - Math.sin(A.h) * f) * a / (a * a + 1.6) * .8, -.06, .06); const vn = vx * nx + vy * ny; if (vn < 0) { const k = otro && !mt ? .62 : 1.12; vx -= nx * vn * k; vy -= ny * vn * k; const ro = otro ? 1 : .985; vx *= ro; vy *= ro; if (-vn > choque) choque = -vn; if (otro) { const c = otro.largo ? -vn > 2.2 ? arranca(otro) : null : otro; if (c) golpea(c, nx * vn * .62, ny * vn * .62); } } };
       topa(ex, ey);

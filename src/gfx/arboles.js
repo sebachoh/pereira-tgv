@@ -314,7 +314,7 @@ const LEJOS = { mango: 0, ficus: 0, saman: 0, almendro: 0, ceiba: 1, guayacan: 6
 const ALCANCE = { c: [80, 240, 1500], f: [80, 240, 1500], p: [80, 260, 1500], g: [80, 240, 1500], m: [150, 150, 420] }, MONTE = { c: [46, 135, 1500], f: [46, 135, 1500], p: [46, 135, 1500], g: [46, 135, 1500], m: [60, 60, 420] };
 const mt = new THREE.Matrix4(), qt = new THREE.Quaternion(), ax = new THREE.Vector3(0, 1, 0), ps = new THREE.Vector3(), sc = new THREE.Vector3();
 
-/* un árbol: (x, y) del mapa, talla h (m), especie y, si hace falta, o = { ancho: tope de copa, dz: resalto sobre el suelo, z: cota fija, rot, tinte: [r, g, b] } */
+/* un árbol: (x, y) del mapa, talla h (m), especie y, si hace falta, o = { ancho: tope de copa, dz: resalto sobre el suelo, z: cota fija, rot, tinte: [r, g, b], lejos: tinte de la silueta lejana } */
 export function arbol(x, y, h, esp, o) { if (!ESP[esp]) return; if (ESP[esp].tipo !== 'm') { const k = kF(x, y); (FIJOS.get(k) || FIJOS.set(k, []).get(k)).push(x, y); } ARB.lista.push({ x, y, h, esp, o: o || null, ci: -1 }); }
 /* ¿hay ya un árbol puesto a mano a menos de r metros (r ≤ 6)? lo pregunta veg.js, para no sembrar encima */
 const FIJOS = new Map(), kF = (x, y) => Math.floor(x / 6) * 65536 + Math.floor(y / 6);
@@ -381,7 +381,7 @@ function alta(a) {
   const T = { x: a.x, y: a.y, z: z + a.h * .6, gr, m: new Float32Array(mt.elements), c: [Math.min(1.6, t[0] * b * (.95 + r2 * .1)), Math.min(1.6, t[1] * b), Math.min(1.6, t[2] * b * (.92 + r1 * .16))], cw: .9 + r3 * .2,
     d0: A[0] * A[0], d1: A[1] * A[1], ds: A[2] * A[2], mon: o.monte ? 1 : 0, alc: o.alc ? alcorque(a.x, a.y, o.alc) : null, sp: -1, ms: null, cs: null };
   const sp = LEJOS[a.esp];
-  if (sp != null && a.h >= .8) { const w = gr.ancho * sx * (S.tipo === 'p' ? .8 : 1.04), k = a.esp === 'rosado' ? [1, .62, .78] : a.esp === 'guayacan' ? [1, 1, 1] : t;
+  if (sp != null && a.h >= .8) { const w = gr.ancho * sx * (S.tipo === 'p' ? .8 : 1.04), k = o.lejos ? o.lejos : a.esp === 'rosado' ? [1, .62, .78] : a.esp === 'guayacan' ? [1, 1, 1] : t;
     qt.setFromAxisAngle(ax, r1 * 3.14); sc.set(w, a.h, w); mt.compose(ps, qt, sc); T.sp = sp; T.ms = new Float32Array(mt.elements); T.cs = [Math.min(1, k[0] * b), Math.min(1, k[1] * b), Math.min(1, k[2] * b)]; }
   let B = ARB.B.get(a.ci); if (!B) { const ca = a.ci % W.gx, cb = (a.ci / W.gx) | 0; ARB.B.set(a.ci, B = { x: (ca + .5) * CHUNK, y: (cb + .5) * CHUNK, fijo: a.ci < 0, T: [] }); }
   B.T.push(T); ARB.total++;
