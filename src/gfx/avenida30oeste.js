@@ -247,10 +247,18 @@ function buildAvenidaOeste() {
   A3O.fachadas = A3O.trozos.reduce((s, t) => s + t.Q.length, 0);
   G.scene.add(g); A3O.group = g; A3O.ready = true;
 }
-/* cada tanto escoge el tramo de fachadas más cercano que falte y suelta el que ya quedó lejos; lo que se está pintando gasta unos pocos milisegundos por cuadro */
+/* Durante la carga: se pintan todos los tramos y cada uno pasa enseguida a gfx/lienzos.js, que lo guarda comprimido y lo sube por tiras al acercarse.
+   Pintarlos al andar congelaba el juego: una sola fachada puede costar más que un cuadro entero, y el tramo terminado subía de golpe. */
+async function pintaAvenidaOeste(cede, guarda) {
+  if (!A3O.ready) return; let t0 = performance.now();
+  for (const t of A3O.trozos) { const E = atlasPorPartes(t.Q, 4096, 2048); let r; while (!(r = E.next()).done) if (performance.now() - t0 > 40) { await cede(); t0 = performance.now(); }
+    const A = r.value; A.mesh.name = 'avenida30o-fachadas'; A.mesh.userData.lejos = 900; A.mesh.updateMatrixWorld(); TRK.nightMats = (TRK.nightMats || []).concat([A.mat]); t.mesh = A.mesh; t.mat = A.mat; t.escala = A.scale; A3O.group.add(A.mesh); await guarda(); }
+  A3O.pintado = true;
+}
+/* Lo de abajo solo trabaja si el navegador no puede guardar los dibujos comprimidos: cada tanto escoge el tramo de fachadas más cercano que falte y suelta el que ya quedó lejos; lo que se está pintando gasta unos pocos milisegundos por cuadro */
 let cuenta = 0, obra = null;
 function pasoAvenidaOeste(cam, ya) {
-  if (!A3O.ready) return;
+  if (!A3O.ready || A3O.pintado) return;
   if (!obra) { if (!ya && ++cuenta % 12) return; let t = null, td = ya || 500;
     for (const q of A3O.trozos) { const d = Math.hypot(q.x - cam.position.x, -q.y - cam.position.z, Math.max(0, cam.position.y - gz(q.x, q.y))) - TROZO / 2; if (q.mesh) { if (d > 720 && !ya) { A3O.group.remove(q.mesh); q.mesh.geometry.dispose(); q.mat.map.dispose(); q.mat.emissiveMap.dispose(); q.mat.dispose(); TRK.nightMats = TRK.nightMats.filter(m => m !== q.mat); q.mesh = q.mat = null; } } else if (d < td) { td = d; t = q; } }
     if (!t) return; obra = { t, G: atlasPorPartes(t.Q, 4096, 2048), ms: 0, n: 0 }; }
@@ -324,10 +332,11 @@ function piezas(X) {
     for (const [u0, u1] of [[-v, m], [l + v, m]]) { const e = z + za - v * (zb - za) / m, c = z + zb, P = (u, o, y) => enF(f, u, o, y), A = [P(u0, v, e), P(u1, v, c), P(u1, -fo - .4, c), P(u0, -fo - .4, e)]; for (const [dz, cc] of [[.12, C], [-.12, D]]) { const Q = A.map(p => [p[0], p[1], p[2] + dz]); if ((u0 < u1) !== (dz > 0)) Q.reverse(); B.quad(Q[0], Q[1], Q[2], Q[3], null, cc); } barra(B, P(u0, v, e), P(u1, v, c), .2, D); barra(B, P(u0, v, e), P(u0, -fo - .4, e), .14, D); } }
   for (const [ax, ay, bx, by, fo, za, zb] of TECHOS) { const l = Math.hypot(bx - ax, by - ay), f = F([ax, ay], [(bx - ax) / l, (by - ay) / l]), z = gz((ax + bx) / 2, (ay + by) / 2) + ZA, B = BL(f.a), C = rgb('#4a4d50'); B.quad(enF(f, 0, .6, z + za), enF(f, l, .6, z + za), enF(f, l, -fo, z + zb), enF(f, 0, -fo, z + zb), null, C); B.quad(enF(f, 0, -fo, z + zb - .08), enF(f, l, -fo, z + zb - .08), enF(f, l, .6, z + za - .08), enF(f, 0, .6, z + za - .08), null, C.map(v => v * .8)); caja(B, f, 0, l, .5, .64, z + za - .3, z + za + .04, C); for (let u = .2, n = Math.round(l / 2.4), k = 0; k <= n; k++) { const x = lerp(u, l - .2, k / n); barra(B, enF(f, x, .4, z + za - .1), enF(f, x, -fo, z + zb - .1), .05, ACERO); barra(B, enF(f, x, .1, z + 7.6), enF(f, x, .1, z + za - .1), .05, ACERO); barra(B, enF(f, x, -fo + .2, z + 7.4), enF(f, x, -fo + .2, z + zb - .1), .05, ACERO); } }
 }
-return { A3O, pad: padAvenidaOeste, prep: prepAvenidaOeste, build: buildAvenidaOeste, paso: pasoAvenidaOeste };
+return { A3O, pad: padAvenidaOeste, prep: prepAvenidaOeste, build: buildAvenidaOeste, paso: pasoAvenidaOeste, pinta: pintaAvenidaOeste };
 }
 
 /* de oriente a occidente */
 export const TRECHOS = [avenida(EJE1, DAT1, [SUR0[0], NOR0[0]], 2126), avenida(DATM.EJEM, DATM, null, 335), avenida(EJE_M, MARAYA, null, 130), avenida(EJE_B, BATALLON, null, 0), avenida(DAT6.EJE_C, DAT6.CERCA, null, -692), avenida(DAT6.EJE_D, DAT6.TALUD, null, -1310), avenida(DAT6.EJE_V, DAT6.VIAJERO, null, -1440)];
 export const A3O = TRECHOS[0].A3O;
 export const padAvenidaOeste = () => TRECHOS.forEach(t => t.pad()), prepAvenidaOeste = () => TRECHOS.forEach(t => t.prep()), buildAvenidaOeste = () => TRECHOS.forEach(t => t.build()), pasoAvenidaOeste = (cam, ya) => TRECHOS.forEach(t => t.paso(cam, ya));
+export const pintaAvenidaOeste = async (cede, guarda) => { for (const t of TRECHOS) await t.pinta(cede, guarda); };

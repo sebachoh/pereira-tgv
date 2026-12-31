@@ -17,12 +17,15 @@ function clase(o) {
   if (m.isShaderMaterial || m.blending === THREE.AdditiveBlending || (m.alphaTest > 0 && !m.isMeshStandardMaterial) || o.userData.sinChoque) return 0;
   return 1;
 }
-function candidatas() {
-  const L = COL.cand; L.length = 0;
-  const anda = o => { if (o.isMesh) { let i = info.get(o); if (!i) { const c = clase(o); i = { c, x: 0, y: 0, r: -1 }; if (c) { if (!o.isInstancedMesh) { const g = o.geometry; if (!g.boundingSphere) { if (!g.attributes.position.array) i.c = 0; else g.computeBoundingSphere(); } if (i.c) { v.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); i.x = v.x; i.y = -v.z; i.r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); } } } info.set(o, i); }
-      if (i.c && o.geometry.attributes.position.array) L.push(o); }
-    for (const h of o.children) anda(h); };
-  for (const h of G.scene.children) if (!FUERA.has(h.name)) { if (h.isMesh && h.renderOrder <= -10) continue; anda(h); }
+function hoja(o, L) { if (o.isMesh) { let i = info.get(o); if (!i) { const c = clase(o); i = { c, x: 0, y: 0, r: -1 }; if (c) { if (!o.isInstancedMesh) { const g = o.geometry; if (!g.boundingSphere) { if (!g.attributes.position.array) i.c = 0; else g.computeBoundingSphere(); } if (i.c) { v.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); i.x = v.x; i.y = -v.z; i.r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); } } } info.set(o, i); }
+      if (i.c && o.geometry.attributes.position.array) L.push(o); } }
+/* la lista de mallas que estorban se rehace cada poco, y son más de diez mil: también a ratos, y se cambia entera al terminar */
+function* candidatas() {
+  const L = []; let c = 0;
+  function* anda(o) { if ((++c & 511) === 0) yield; hoja(o, L);
+    for (const h of o.children) if (h.children.length) yield* anda(h); else { if ((++c & 511) === 0) yield; hoja(h, L); } }
+  for (const h of G.scene.children) if (!FUERA.has(h.name)) { if (h.isMesh && h.renderOrder <= -10) continue; yield* anda(h); }
+  COL.cand = L; COL.candT = performance.now(); COL.rev = true;
 }
 const toca = (o, x0, y0) => { const i = info.get(o); return i.r < 0 || (i.x + i.r > x0 && i.x - i.r < x0 + RG && i.y + i.r > y0 && i.y - i.r < y0 + RG); };
 
@@ -61,10 +64,14 @@ const firma = L => { let h = L.length; for (const m of L) h = (h * 31 + m.id * 7
 /* mantiene las baldosas a menos de r metros de (x, y); devuelve cuántas faltan. Con `lejos` prepara además, sin prisa y una sola vez, las que
    quedan hasta esa distancia: las usa el tráfico (trafico.js) para asentar sus carros en la calzada */
 export function preparaCol(x, y, ms, r = 34, lejos = 0) {
-  const now = performance.now(), fin = now + ms, nec = [], aro = []; if (now - COL.candT > 900) { COL.candT = now; candidatas(); COL.rev = true; }
+  const now = performance.now(), fin = now + ms, nec = [], aro = [];
+  if (!COL.busca && now - COL.candT > 900) COL.busca = candidatas();
+  if (COL.busca) { const f = COL.cand.length ? now + Math.min(ms, 1.5) : Infinity; do { if (COL.busca.next().done) { COL.busca = null; break; } } while (performance.now() < f); }
   const D = Math.max(r, lejos);
   for (let j = Math.floor((y - D) / RG); j <= Math.floor((y + D) / RG); j++) for (let i = Math.floor((x - D) / RG); i <= Math.floor((x + D) / RG); i++) { const k = i * 4096 + j, c = i * RG < x + r && i * RG + RG > x - r && j * RG < y + r && j * RG + RG > y - r; let R = COL.reg.get(k); if (!R) { R = { k, x: i * RG, y: j * RG, sig: null, listo: false, n: 0, vis: null, H: null }; COL.reg.set(k, R); } R.uso = now; (c ? nec : aro).push(R); }
-  if (COL.rev || nec.some(R => R.sig === null) || aro.some(R => R.sig === null)) { COL.rev = false; for (const R of aro.length ? nec.concat(aro.filter(q => q.sig === null)) : nec) { if (COL.obra && COL.obra.R === R) continue; const L = COL.cand.filter(m => toca(m, R.x, R.y)), s = firma(L); if (s !== R.sig) { R.sig = s; R.L = L; R.pide = true; } } }
+  if (COL.rev) { COL.rev = false; COL.repasa = new Set(COL.reg.values()); }
+  { let una = false; for (const R of nec.concat(aro)) { if (COL.obra && COL.obra.R === R) continue; if (R.sig !== null) { if (una || !COL.repasa || !COL.repasa.delete(R) || aro.includes(R)) continue; una = true; } else if (aro.includes(R)) { if (una) continue; una = true; }   /* las de debajo, ya; el resto, una por cuadro */
+    const L = COL.cand.filter(m => toca(m, R.x, R.y)), s = firma(L); if (s !== R.sig) { R.sig = s; R.L = L; R.pide = true; } } }
   while (performance.now() < fin) {
     if (!COL.obra) { let b = null, bd = 1e9; const elige = (L, m) => { for (const R of L) if (R.pide) { const d = Math.hypot(R.x + 32 - x, R.y + 32 - y) + (R.listo ? m : 0); if (d < bd) { bd = d; b = R; } } }; elige(nec, 500); if (!b || b.listo) elige(aro, 900); if (!b) break; b.pide = false; COL.obra = { R: b, it: obra(b, b.L) }; }
     if (COL.obra.it.next().done) { COL.obra.R.L = null; COL.obra = null; }
