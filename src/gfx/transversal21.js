@@ -23,6 +23,7 @@ import { Lienzo, PALO, auto } from './coomnes.js';
 import { PRAD, kitCalle } from './pradera.js';
 import { T21D as D } from './transversal21data.js';
 import { VISTAS, CASA } from './transversal21locales.js';
+import { PVIB, PUENTE, SALIDA, NORTE, enPuentes } from './puentevibora.js';
 
 export const T21 = { ready: false, listo: false, group: null, tri: 0, casas: 0, lotes: 0, locales: 0, carros: 0, arboles: 0, ocultos: 0 };
 const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, C = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
@@ -38,7 +39,7 @@ const kS = (y, g) => Math.abs(eje(y) - col(y, g > 0 ? 2 : 5)), fS = (y, g) => Ma
 const YA = 4486, YB = 4886, ZC = .1, ZA = .26, ZM = .34, ZG = .15;   /* ZG: la glorieta, un poco más alta para tapar las puntas de las calles del juego */
 const PERFIL = [[4474, 1442.3], [4490, 1442.3], [4530, 1441.6], [4590, 1440.6], [4650, 1439.1], [4705, 1437.7], [4760, 1436.9], [4800, 1436.5], [4860, 1435.7], [4895, 1435.4], [4940, 1435.4], [4955, 1435], [4972, 1434.8]];
 const Pz = y => (tabla(PERFIL, y - 10) + 2 * tabla(PERFIL, y) + tabla(PERFIL, y + 10)) / 4;
-T21.pt = pt; T21.Pz = Pz;
+T21.pt = pt; T21.Pz = PVIB.Pz = Pz;
 
 /* ───────── la glorieta y sus brazos ───────── */
 const GC = [5131.5, 4921], RI = 12.4, RE = 22.3, circ = (r, n) => Array.from({ length: n }, (_, i) => [GC[0] + Math.cos(i / n * 6.2832) * r, GC[1] + Math.sin(i / n * 6.2832) * r]);
@@ -46,8 +47,7 @@ const ANILLO = circ(RE, 72), ISLA = circ(RI, 48);
 const BRAZOS = {
   sur: cc([[5095, 4884], [5109.7, 4884], [5115.2, 4890.5], [5120.5, 4902], [5112, 4918], [5104.5, 4918], [5101.5, 4903], [5096.5, 4891.5]]),   /* la avenida entra y sale */
   cra21: cc([[5089, 4910], [5102.5, 4913.5], [5112, 4912], [5111, 4930], [5101, 4925], [5088, 4920.5]]),
-  puente: cc([[5101, 4924.5], [5112, 4917], [5118, 4933], [5114.2, 4941], [5117, 4951], [5120.2, 4960], [5122.8, 4970.5], [5115, 4970.5], [5110, 4950], [5105.5, 4936.5]]),
-  salida: cc([[5129.5, 4941], [5140, 4940.5], [5138.6, 4948], [5134, 4957], [5126.8, 4970.5], [5120.6, 4970.5], [5128.5, 4957.5], [5132.8, 4949]]),
+  puente: PUENTE, salida: SALIDA, norte: NORTE,   /* los dos puentes y el borde que da al cauce: los construye puentevibora.js */
   calle21: cc([[5103, 4473.5], [5121.6, 4473.5], [5120.6, 4487], [5104.2, 4487]]) };
 const BRL = Object.values(BRAZOS), BRB = BRL.map(P => bbox(P, 0)), dGl = (x, y) => Math.hypot(x - GC[0], y - GC[1]);
 /* lo que pavimenta este módulo: calzadas de la glorieta y sus brazos */
@@ -55,22 +55,19 @@ const enPiso = (x, y, m) => { const r = dGl(x, y); if (r < RE + m) return true; 
 const enAvenida = (x, y) => { if (y < YA || y > YB) return false; const o = eje(y) - x; return o > 0 ? o < fS(y, 1) + .6 : -o < fS(y, -1) + .6; };
 
 /* ───────── el suelo ───────── */
-const VIBORA = [[5058, 4949], [5125, 4947], [5131, 4955], [5137, 4959], [5146, 4961], [5154, 4966]];   /* por donde el mapa del juego lleva la quebrada: su agua la tiende city.js */
 const LAT = (y, x) => (x < eje(y) ? tabla([[4500, 5], [4524, 34]], y) : 32), FUN = (y, x) => (x < eje(y) ? tabla([[4500, 5], [4524, 34]], y) : 34);   /* junto a la esquina de La Pradera el suelo es el de pradera.js */
 const PAD = { x0: 5030, y0: 4462, x1: 5190, y1: 4976 };
 function peso(x, y) {
   if (y < 4895) { const d = Math.abs(x - eje(y)) - LAT(y, x), w = 1 - sm(d / FUN(y, x)); if (y < 4890 || w >= 1) return w * sm((y - 4466) / 10); }
   const dy = y > 4895 ? 0 : 4895 - y, a = Math.max(0, dGl(x, y) - 27), b = Math.max(0, dlinea(x, y, [[5104, 4895], [5108, 4930], [5118, 4965]], false) - 9 + dy); return (1 - sm(Math.min(a / 24, b / 14))) * (1 - sm((y - 4951) / 18));
 }
-/* el lecho de la quebrada bajo los puentes: 2,8 m más abajo */
-const lecho = (x, y) => (x < 5086 || x > 5143 || y < 4936 || y > 4972 ? 0 : 2.8 * (1 - sm((dlinea(x, y, VIBORA, false) - 3.6) / 4.4)) * sm((x - 5088) / 8) * sm((5142 - x) / 5));
 let sinPad = false;
 const piso = (x, y, z) => { const w = peso(x, y); return w > 0 ? lerp(z, Pz(clamp(y, 4474, 4972)), w) : z; };
-/* cota de la calzada: la del suelo sin el lecho de la quebrada (los puentes vuelan sobre él) */
-const Zp = (x, y) => { sinPad = true; const z = gz(x, y); sinPad = false; return piso(x, y, z); };
+/* cota de la calzada: la del suelo sin el cauce de La Víbora (los puentes vuelan sobre él) */
+const Zp = (x, y) => { PVIB.sin = sinPad = true; const z = gz(x, y); PVIB.sin = sinPad = false; return piso(x, y, z); };
 export function padT21() {
-  const top = (x, y, z) => (sinPad ? z : piso(x, y, z) - lecho(x, y));
-  const pad = { ...PAD, top, cut: (x, y, z) => { const h = top(x, y, z); return enPiso(x, y, .5) || (enAvenida(x, y) && y > YA && y < YB) ? h - .36 : h - Math.min(.5, lecho(x, y)); }, calles: true };
+  const top = (x, y, z) => (sinPad ? z : piso(x, y, z));
+  const pad = { ...PAD, top, cut: (x, y, z) => { const h = top(x, y, z); return enPiso(x, y, .5) || (enAvenida(x, y) && y > YA && y < YB) ? h - .36 : h; }, calles: true };
   (W.pads = W.pads || []).push(pad); T21.pad = pad;
   /* suelo urbano donde van las casas que faltaban: el mapa lo tenía por potrero */
   const n = new Map(); for (const L of D.lotes) { let x = 0, y = 0; const m = (L.length - 1) / 2; for (let k = 1; k < L.length; k += 2) { x += L[k] / m; y += L[k + 1] / m; } const c = ((y / CELL) | 0) * W.lx + ((x / CELL) | 0); n.set(c, (n.get(c) || 0) + 1); }
@@ -145,8 +142,8 @@ function siembra() {
   const R = rnd(2121); let n = 0; const planta = (x, y, h, esp, z) => { x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2; const key = Math.round(x * 2) + '_' + Math.round(y * 2); W.forceTree = W.forceTree || new Map(); if (W.forceTree.has(key)) return; const ci = Math.min(W.ly - 1, (y / 60) | 0) * W.lx + Math.min(W.lx - 1, (x / 60) | 0); (W.cellPT[ci] || (W.cellPT[ci] = [])).push(x, y); W.forceTree.set(key, { sp: 0, h, m3: 1 }); arbol(x, y, h, esp, z === undefined ? null : { z }); n++; };
   for (const [y, e, h] of MED) planta(eje(y), y, h, e, Pz(y) + ZM - .06);
   for (let y = 4492; y < 4882; y += 3.4) if (medio(y) === 1 && R() < .35) planta(eje(y) + (R() - .5) * .8, y + R(), .5 + R() * .5, ['duranta', 'arbusto', 'mata', 'flor'][(R() * 4) | 0], Pz(y) + ZM - .06);
-  /* guaduas y árboles en las orillas de la quebrada (la isla de la glorieta es solo césped) */
-  for (const [x, y, h, e] of [[5120.5, 4954, 4, 'platano'], [5124, 4960, 6, 'guadua'], [5143, 4952, 11, 'guadua'], [5146, 4957, 12, 'guadua'], [5141, 4964, 11, 'guadua'], [5099, 4941, 9, 'guadua'], [5095, 4945, 10, 'guadua'], [5101, 4957, 8, 'guadua'], [5097, 4903, 5, 'almendro'], [5099.5, 4908, 4.5, 'mango']]) planta(x, y, h, e);
+  /* los dos árboles de la esquina suroccidental (la isla de la glorieta es solo césped; las orillas de la quebrada, en puentevibora.js) */
+  for (const [x, y, h, e] of [[5097, 4903, 5, 'almendro'], [5099.5, 4908, 4.5, 'mango']]) planta(x, y, h, e);
   T21.arboles = n;
 }
 
@@ -189,22 +186,17 @@ export function buildT21() {
 
   /* ── 2. la glorieta: calzada, isla, cuñas, andenes y puentes ── */
   const zP = (x, y) => Zp(x, y), uvT = t => (x, y) => [x / t, y / t], P3 = (x, y, dz) => [x, y, Zp(x, y) + dz];
-  drape(Ba, cc(ANILLO), [ISLA], ZG, uvT(12), 5, zP); for (const P of BRL) drape(P === BRAZOS.calle21 ? Bc : Ba, P, [], P === BRAZOS.calle21 ? ZC : ZG, uvT(P === BRAZOS.calle21 ? 8 : 12), 5, zP);
+  drape(Ba, cc(ANILLO), [ISLA], ZG, uvT(12), 5, zP); for (const P of BRL) if (P !== PUENTE && P !== SALIDA && P !== NORTE) drape(P === BRAZOS.calle21 ? Bc : Ba, P, [], P === BRAZOS.calle21 ? ZC : ZG, uvT(P === BRAZOS.calle21 ? 8 : 12), 5, zP);
   const ruedo = (P, h, dent, Bq, cl) => { const n = P.length, cx = P.reduce((a, p) => a + p[0], 0) / n, cy = P.reduce((a, p) => a + p[1], 0) / n, Q = P.map(p => { const l = Math.hypot(p[0] - cx, p[1] - cy); return [lerp(p[0], cx, .28 / l), lerp(p[1], cy, .28 / l)]; }); for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n], c = Q[(k + 1) % n], d = Q[k], cq = GRIS; Bk.quad(P3(...a, ZC - .1), P3(...b, ZC - .1), P3(...b, h), P3(...a, h), [0, 0, 1, 0, 1, .1, 0, .1], cq); Bk.quad(P3(...a, h), P3(...b, h), P3(...c, h), P3(...d, h), U1, cq); } drape(Bq, cc(Q), [], h - .03, uvT(4), 5, (x, y) => zP(x, y) + (dent ? dent * sm(1 - dGl(x, y) / RI) : 0), cl); };
   ruedo(ISLA, .42, .35, Bv); ruedo(cc([[5104.4, 4885.5], [5106.6, 4886], [5111.6, 4895.4], [5107.6, 4903]]), .32, 0, Bv);
-  /* andenes: por cada borde de calzada que no da a otra calzada ni a una calle del juego; sobre la quebrada, pretil */
+  /* andenes: por cada borde de calzada que no da a otra calzada ni a una calle del juego; sobre la quebrada los pone puentevibora.js */
   const enCalle = (x, y) => { for (const Q of T21.otras) { if (Q.cls > 2) continue; for (let k = 1; k < Q.length / 2; k++) { const ax = Q[k * 2 - 2], ay = Q[k * 2 - 1], dx = Q[k * 2] - ax, dy = Q[k * 2 + 1] - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); if (Math.hypot(ax + dx * t - x, ay + dy * t - y) < Q.hw + .3) return true; } } return false; };
   for (const [P, ancho] of [[cc(ANILLO), 1.9]].concat(Object.entries(BRAZOS).map(([k, P]) => [P, k === 'calle21' ? 1.3 : 1.7]))) { const n = P.length; for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(l / 1.6)), arco = P.length > 40, nm = q => arco ? [(q[0] - GC[0]) / RE, (q[1] - GC[1]) / RE] : [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
       for (let i = 0; i < m; i++) { const u = [lerp(a[0], b[0], i / m), lerp(a[1], b[1], i / m)], v = [lerp(a[0], b[0], (i + 1) / m), lerp(a[1], b[1], (i + 1) / m)], c = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2], N = nm(c), nu = nm(u), nv = nm(v), f = (q, w, d) => [q[0] + w[0] * d, q[1] + w[1] * d];
-        const o = f(c, N, .5), o2 = f(c, N, ancho); if (enPiso(o[0], o[1], 0) || enAvenida(o[0], o[1]) || enCalle(o[0], o[1]) || o[1] > 4970.4 || (o[1] < 4886 && o[1] > 4490) || o[1] < 4473.6 || (o[1] < 4488 && o[0] < 5104.4)) continue;
-        const vuela = Math.max(lecho(o[0], o[1]), lecho(o2[0], o2[1])) > .5;
-        if (vuela && N[0] > -.6) { const q0 = f(u, nu, .15), q1 = f(v, nv, .15); Bk.quad(P3(...u, ZG - .05), P3(...v, ZG - .05), P3(...v, .35), P3(...u, .35), [0, 0, .5, 0, .5, .1, 0, .1], GRIS); Bk.quad(P3(...u, .35), P3(...v, .35), P3(...f(v, nv, .3), .35), P3(...f(u, nu, .3), .35), U1, GRIS); Bk.quad(P3(...f(u, nu, .3), .35), P3(...f(v, nv, .3), .35), P3(...f(v, nv, .3), -1), P3(...f(u, nu, .3), -1), [0, .5, .6, .5, .6, 0, 0, 0], GRIS); cyl(O.parts, q0, Zp(...q0) + .3, .055, .055, .95, M.amar, 6, false); for (const h of [.65, .95, 1.22]) beam(O.parts, P3(...q0, h), P3(...q1, h), .07, .07, M.amar, false); continue; }
-        if (vuela) { const e = [f(u, nu, .28), f(v, nv, .28)]; for (const [p, q] of [[u, v], e]) Bk.quad(P3(...p, -1), P3(...q, -1), P3(...q, 1), P3(...p, 1), [0, 0, .6, 0, .6, .7, 0, .7], GRIS); Bk.quad(P3(...u, 1), P3(...v, 1), P3(...e[1], 1), P3(...e[0], 1), U1, BLA); continue; }
+        const o = f(c, N, .5), o2 = f(c, N, ancho); if (enPuentes(o[0], o[1]) || enPiso(o[0], o[1], 0) || enAvenida(o[0], o[1]) || enCalle(o[0], o[1]) || o[1] > 4970.4 || (o[1] < 4886 && o[1] > 4490) || o[1] < 4473.6 || (o[1] < 4488 && o[0] < 5104.4)) continue;
         const w = enCalle(o2[0], o2[1]) || enPiso(o2[0], o2[1], 0) ? .5 : ancho, u2 = f(u, nu, w), v2 = f(v, nv, w); Bk.quad(P3(...u, ZC - .05), P3(...v, ZC - .05), P3(...v, ZA), P3(...u, ZA), [0, 0, .5, 0, .5, .1, 0, .1], GRIS); uvS(Bn, P3(...u, ZA), P3(...v, ZA), P3(...v2, ZA), P3(...u2, ZA), 2.4, null); Bk.quad(P3(...u2, ZA), P3(...v2, ZA), P3(...v2, -.5), P3(...u2, -.5), [0, .2, .5, .2, .5, 0, 0, 0], GRIS); } } }
-  /* las losas de los puentes por debajo: tapan la vista del cajón */
-  for (const P of [BRAZOS.puente, BRAZOS.salida]) drape(Bk, P.filter(p => p[1] > 4930), [], -.9, uvT(3), 6, zP);
   /* separadores postizos de la entrada norte: hiladas de tachones blancos con delineadores de franjas amarillas y negras */
-  for (const L of [[[5113.5, 4962], [5109.2, 4943], [5106.6, 4929]], [[5114.7, 4962], [5110.6, 4943], [5108.4, 4931]]]) for (let k = 1, d = .4; k < L.length; k++) { const a = L[k - 1], b = L[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; for (; d < l; d += 1.7) { const p = [a[0] + u[0] * d, a[1] + u[1] * d], z = Zp(...p) + ZG; box(O.parts, p, z, 1.2, .22, .14, u, O.M.blanco, false); if (((d / 1.7) | 0) % 2 === 0) for (let i = 0; i < 4; i++) cyl(O.parts, [p[0] + u[0] * .85, p[1] + u[1] * .85], z + i * .2, .06, .055, .2, i & 1 ? M.negro : M.amar, 6, false); } d -= l; }
+  for (const L of [[[5109, 4942.4], [5106.6, 4929]], [[5110.4, 4942.4], [5108.4, 4931]]]) for (let k = 1, d = .4; k < L.length; k++) { const a = L[k - 1], b = L[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; for (; d < l; d += 1.7) { const p = [a[0] + u[0] * d, a[1] + u[1] * d], z = Zp(...p) + ZG; box(O.parts, p, z, 1.2, .22, .14, u, O.M.blanco, false); if (((d / 1.7) | 0) % 2 === 0) for (let i = 0; i < 4; i++) cyl(O.parts, [p[0] + u[0] * .85, p[1] + u[1] * .85], z + i * .2, .06, .055, .2, i & 1 ? M.negro : M.amar, 6, false); } d -= l; }
   for (const [r, c] of [[17.3, BLA]]) for (let k = 0; k < 40; k++) { const a0 = k / 40 * 6.283, a1 = a0 + .075, q = (a, d) => P3(GC[0] + Math.cos(a) * (r + d), GC[1] + Math.sin(a) * (r + d), ZG + .018); Bp.quad(q(a0, -.07), q(a0, .07), q(a1, .07), q(a1, -.07), U1, c); }
 
   /* ── 3. las casas ── */

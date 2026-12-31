@@ -94,7 +94,7 @@ function buildRoads(group) {
     if (water) { const b = buf(key, 3), base = b.pos.length / 3;
       for (let q = 0; q < n; q++) { const x = pts[q * 6], y = pts[q * 6 + 1], lx = -pts[q * 6 + 3] * hw, ly = pts[q * 6 + 2] * hw, zc = gz(x, y), v = pts[q * 6 + 4] / 20;
         b.pos.push(x + lx, Math.min(gz(x + lx, y + ly), zc + 1.2) + lf, -(y + ly), x, zc + lf, -y, x - lx, Math.min(gz(x - lx, y - ly), zc + 1.2) + lf, -(y - ly)); b.uv.push(0, v, .5, v, 1, v); }
-      for (let q = 0; q < n - 1; q++) { if (dFoso((pts[q * 6] + pts[q * 6 + 6]) / 2, (pts[q * 6 + 1] + pts[q * 6 + 7]) / 2) < 4.5 + (pts[q * 6 + 10] - pts[q * 6 + 4]) / 2) continue;   /* bajo el foso de la vía va en tubo */
+      for (let q = 0; q < n - 1; q++) { if (dFoso((pts[q * 6] + pts[q * 6 + 6]) / 2, (pts[q * 6 + 1] + pts[q * 6 + 7]) / 2) < 4.5 + (pts[q * 6 + 10] - pts[q * 6 + 4]) / 2 || (P.sinAgua && P.sinAgua((pts[q * 6] + pts[q * 6 + 6]) / 2, (pts[q * 6 + 1] + pts[q * 6 + 7]) / 2))) continue;   /* bajo el foso de la vía va en tubo; sinAgua: el tramo que tiende otro módulo */
         const a = base + q * 3; b.idx.push(a, a + 1, a + 4, a, a + 4, a + 3, a + 1, a + 2, a + 5, a + 1, a + 5, a + 4); } return; }
     /* por punto: distancia al cruce más cercano; si cae en el corredor de la vía (se corta); de qué lado queda la vía */
     const jd = new Float32Array(n), jn = new Uint8Array(n), cerca = new Uint8Array(n), cut = new Uint8Array(n), rs = new Int8Array(n);

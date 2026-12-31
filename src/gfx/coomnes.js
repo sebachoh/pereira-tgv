@@ -530,7 +530,7 @@ export function buildCoomnes() {
       Bk.quad(at(i, HWC - .05, h), at(i, HWC + .17, h), at(i + 1, HWC + .17, h), at(i + 1, HWC - .05, h)); Bk.quad(at(i + 1, HWC - .05, -.35), at(i, HWC - .05, -.35), at(i, HWC - .05, h), at(i + 1, HWC - .05, h)); }
     /* la calzada del mapa se queda corta del sardinel y baila de cota: se cubre entera, con su raya amarilla partida y las blancas de borde */
     { const mA = S.asf.clone(); mA.color.setScalar(.62); const mY = M.cebra.clone(); mY.color.set(0xd9a92c); const Ba = O.buf(mA, false), By = O.buf(mY, false, 3), Bw = O.buf(M.cebra, false, 3), v = i => i / N * LC / 6, tr = (B, i, i1, a, b, dz) => B.quad(at(i, a, dz), at(i, b, dz), at(i1, b, dz), at(i1, a, dz), [v(i), a / 6, v(i), b / 6, v(i1), b / 6, v(i1), a / 6]);
-      for (let i = 0; i < N; i++) { tr(Ba, i, i + 1, -HWC + .04, HWC - .04, -.02); for (const o of [-3.2, 3.1]) tr(Bw, i, i + 1, o, o + .1, .02); const f = (i + .5) / N; if (i % 3 === 0 && Math.abs(f - .689) > .045 && Math.abs(f - .878) > .045) tr(By, i, i + 1, -.06, .06, .02); } }
+      for (let i = 0; i < N; i++) { tr(Ba, i, i + 1, -HWC + .04, HWC - .04, -.02); for (const o of [-3.2, 3.1]) if (o > 0 || i / N < .89) tr(Bw, i, i + 1, o, o + .1, .02); const f = (i + .5) / N; if (i % 3 === 0 && Math.abs(f - .689) > .045 && Math.abs(f - .878) > .045) tr(By, i, i + 1, -.06, .06, .02); } }
     /* «DESPACIO» en el carril que baja y los dos pasos de cebra */
     const zc = (x, y) => zCalle(tCalle(x, y)) + .05;
     { const rd = [.1799, .9837], we = [-.9837, .1799], c0 = [5125.6, 5009], q = (a, b) => { const x = c0[0] + rd[0] * a + we[0] * b, y = c0[1] + rd[1] * a + we[1] * b; return [x, y, zc(x, y)]; }; O.buf(M.calco, false, 3).quad(q(2.7, -1.2), q(2.7, 1.2), q(-2.7, 1.2), q(-2.7, -1.2)); }
