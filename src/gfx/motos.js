@@ -121,6 +121,14 @@ export function materialMoto() {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAca;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vAca.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vAca.y;'); }; return m;
 }
 export const instancia = (geo, mat, n, nombre) => { const i = new THREE.InstancedMesh(geo, mat, n); if (geo.attributes.aRueda) geo.setAttribute('aRod', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); i.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); i.instanceMatrix.setUsage(THREE.DynamicDrawUsage); i.count = 0; i.visible = false; i.frustumCulled = false; i.castShadow = true; i.receiveShadow = true; i.matrixAutoUpdate = false; i.userData.sinChoque = true; i.name = nombre; grupo.add(i); return i; };
+/* motos aparcadas: L = [{ p: [x, y], z, dir: [dx, dy] }]. Van todas en una sola malla fija, con su color ya puesto; quien la pide la cuelga de su grupo */
+export function motosAparcadas(L, detalle) {
+  const lejos = MOTOS.map(m => [cuerpoMoto(m, detalle || .42), direccion(m, detalle || .42)]), G0 = [], X = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(), M = new THREE.Matrix4(), c = new THREE.Color();
+  L.forEach((q, i) => { const l = Math.hypot(q.dir[0], q.dir[1]), k = (i * 7 + (i >> 2)) % 4; c.setHex(COLMOTO[(i * 5 + (i >> 1)) % COLMOTO.length]); X.set(q.dir[0] / l, 0, -q.dir[1] / l); Z.crossVectors(X, Y); M.makeBasis(X, Y, Z).setPosition(q.p[0], q.z, -q.p[1]);
+    for (const g0 of lejos[k % MOTOS.length]) { const g = g0.clone().applyMatrix4(M), C = g.attributes.color, a = g.attributes.aMat; for (let j = 0; j < C.count; j++) { const f = a.getX(j); C.setXYZ(j, C.getX(j) * (1 + (c.r - 1) * f), C.getY(j) * (1 + (c.g - 1) * f), C.getZ(j) * (1 + (c.b - 1) * f)); } g.deleteAttribute('aRod'); g.deleteAttribute('aRueda'); G0.push(g); } });
+  const g = mergeGeometries(G0); g.setAttribute('aRueda', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); g.setAttribute('aRod', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1)); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, materialMoto()); m.name = 'motos-aparcadas'; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.lejos = 380; return m;
+}
 function prepara() {
   grupo = new THREE.Group(); grupo.name = 'motos'; grupo.userData.sinChoque = true; const mat = materialMoto(); R = { mat, niv: [1, .42].map((q, n) => MOTOS.map(m => ({ c: instancia(cuerpoMoto(m, q), mat, n ? TOPE : 24, 'moto-' + m.id), d: instancia(direccion(m, q), mat, n ? TOPE : 24, 'moto-dir-' + m.id), eje: EJE(m) }))), bulto: instancia(bulto(), mat, TOPE, 'motorista'), casco: instancia(casco(), mat, 40, 'casco'), jin: null }; G.scene.add(grupo);
 }
@@ -135,4 +143,12 @@ export function updateMotos(cam, L, mio) {
     if (R.jin && d < 42 && mete(R.casco, m4.multiplyMatrices(c.m, R.jin.cabeza), c.casco)) { for (const { im, ropa } of R.jin.L) mete(im, c.m, ropa ? c.ropa : 0xffffff); } else mete(R.bulto, c.m, c.casco); };
   for (const c of L) if (c.moto) una(c); if (mio && mio.moto) una(mio);
   for (const i of T) { i.visible = i.count > 0; if (i.visible) for (const a of [i.instanceMatrix, i.instanceColor, i.geometry.attributes.aRod]) { if (!a) continue; a.clearUpdateRanges(); a.addUpdateRange(0, i.count * a.itemSize); a.needsUpdate = true; } }
+}
+/* motos parqueadas: L = [[punto del mapa, cota, rumbo]]. Devuelve las mallas (una por modelo y pieza), quietas y con el manubrio volteado */
+export function motosQuietas(L, nombre) {
+  const mat = materialMoto(), V = MOTOS.map(() => []), out = [], q = new THREE.Quaternion(), uno = new THREE.Vector3(1, 1, 1), az = (p, k) => { const s = Math.sin(p[0] * 12.99 + p[1] * 78.23 + k * 37.7) * 43758.55; return s - Math.floor(s); };
+  for (const [p, z, d] of L) { let w = az(p, 1) * 12, k = 0; while (k < MOTOS.length - 1 && (w -= MOTOS[k].peso) > 0) k++; q.setFromEuler(new THREE.Euler(-.13, Math.atan2(d[1], d[0]), 0, 'YXZ')); V[k].push([new THREE.Matrix4().compose(new THREE.Vector3(p[0], z, -p[1]), q, uno), COLMOTO[(az(p, 2) * COLMOTO.length) | 0]]); }
+  V.forEach((l, k) => { if (!l.length) return; const m = MOTOS[k], [e, x] = EJE(m), giro = new THREE.Matrix4().makeTranslation(e.x, e.y, e.z).multiply(new THREE.Matrix4().makeRotationAxis(x, -.5)).multiply(new THREE.Matrix4().makeTranslation(-e.x, -e.y, -e.z));
+    for (const [g, dir] of [[cuerpoMoto(m, .42), 0], [direccion(m, .42), 1]]) { if (g.attributes.aRueda) g.setAttribute('aRod', new THREE.InstancedBufferAttribute(new Float32Array(l.length), 1)); const i = new THREE.InstancedMesh(g, mat, l.length); l.forEach(([M, col], j) => { i.setMatrixAt(j, dir ? new THREE.Matrix4().multiplyMatrices(M, giro) : M); i.setColorAt(j, new THREE.Color(col)); }); i.castShadow = i.receiveShadow = true; i.matrixAutoUpdate = false; i.name = nombre; i.computeBoundingSphere(); out.push(i); } });
+  return out;
 }
