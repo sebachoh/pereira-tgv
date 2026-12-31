@@ -17,6 +17,7 @@ import { ficha, vivo, modelo, rueda as ruedaCarro } from './carros.js';
 import { rnd } from './bloques.js';
 import { dmP } from './matecana.js';
 import { CERR as D } from './cerritosdata.js';
+import { hilos as cables } from './hilos.js';
 
 const HA = D.ancho / 2, PI = Math.PI, GC = [-5147, 3314], GR = [29.5, 42.5];      /* glorieta: centro y radios de las bocas bajo el puente */
 export const AVN = { pistas: [], calzada: () => false, enPaso: () => false, enVia: () => false, tri: 0, carros: 0, sep: [] };
@@ -152,7 +153,7 @@ function postes(g, S, off, suelo) {
     const z = suelo(c[0], c[1]) - .15, yaw = Math.atan2(t[1], t[0]) + PI / 2; UT.push([c[0], c[1], z, yaw]);
     if (ant && Math.hypot(ant[0] - c[0], ant[1] - c[1]) < 70) { const key = Math.floor(c[0] / 800), W = hilos.get(key) || hilos.set(key, []).get(key); for (const [o, h] of [[-.8, 8.95], [0, 8.95], [.8, 8.95], [-.5, 7.95], [.5, 7.95], [0, 6.9]]) for (let q = 0; q < 6; q++) for (const f of [q / 6, (q + 1) / 6]) { const ox = Math.cos(yaw) * o, oy = Math.sin(yaw) * o; W.push(lerp(ant[0], c[0], f) + ox, lerp(ant[2], z, f) + h - 1.1 * 4 * f * (1 - f), -(lerp(ant[1], c[1], f) + oy)); } }
     ant = [c[0], c[1], z]; }
-  for (const W of hilos.values()) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(W, 3)); ge.computeBoundingSphere(); const l = new THREE.LineSegments(ge, PROPS.mWire); l.matrixAutoUpdate = false; l.userData.lejos = 500; g.add(l); }
+  for (const W of hilos.values()) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(W, 3)); ge.computeBoundingSphere(); const l = cables(ge, PROPS.mWire); l.matrixAutoUpdate = false; l.userData.lejos = 500; g.add(l); }
   /* luminarias: de doble brazo en el separador de la 30 de Agosto y donde el separador es angosto; de uno, a la derecha de cada calzada, en el resto */
   let u = 0; S.forEach((s, k) => { if (OC.S[k] < u) return; const p = OC.P[k], t = OC.T[k]; if (s.r < 46 || s.paso) return; u = OC.S[k] + 40;
     if (s.g > .7 && s.g < 7.5) { LB.push([s.c[0], s.c[1], (s.a[2] + s.b[2]) / 2 + .2, Math.atan2(t[1], t[0]) + PI / 2]); return; }

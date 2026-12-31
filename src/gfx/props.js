@@ -13,6 +13,7 @@ import { NEAR } from './near.js';
 import { mergeStatic } from './merge.js';
 import { poner } from './carros.js';
 import { enEstacion } from './megabus.js';
+import { hilos } from './hilos.js';
 
 export const PROPS = { mPost: null, mSig: null, mPool: null, mSign: null, mCar: null, gLamp: null, gPool: null, gSign: null, gShelter: null, gates: [], signals: [], group: null };
 const col = (g, r, gg, b) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let k = 0; k < n; k++) { c[k * 3] = r; c[k * 3 + 1] = gg; c[k * 3 + 2] = b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
@@ -83,7 +84,7 @@ function cellProps(c) {
     const fy = yaw + (sd > 0 ? 0 : Math.PI); if (p[0] === 1) signs.push(x, y, z, fy, 0, .78, 2.5); else if (p[0] === 4) signs.push(x, y, z, fy, 1, .8, 2.4); else if (p[0] === 3) { shelters.push(rd.px + rd.ey * (o + .8) * sd, rd.py - rd.ex * (o + .8) * sd, z, yaw + (sd > 0 ? Math.PI / 2 : -Math.PI / 2)); signs.push(x, y, z, fy, 2, .6, 2.6); } }
   const add = m => { if (m) c.group.add(m); };
   add(inst(PROPS.gUtil, PROPS.mPost, poles, 4, (im, k, o) => { q.setFromAxisAngle(ax, -poles[o + 3] + Math.PI); ps.set(poles[o], poles[o + 2], -poles[o + 1]); sc.set(1, 1, 1); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); }, true));
-  if (wire.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); wg.computeBoundingSphere(); const ln = new THREE.LineSegments(wg, PROPS.mWire); ln.matrixAutoUpdate = false; c.group.add(ln); }
+  if (wire.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); wg.computeBoundingSphere(); const ln = hilos(wg, PROPS.mWire); ln.matrixAutoUpdate = false; c.group.add(ln); }
   /* la farola mira hacia la calzada: su brazo va por +x */
   add(inst(PROPS.gLamp, PROPS.mPost, lamps, 5, (im, k, o) => { q.setFromAxisAngle(ax, -lamps[o + 3] + Math.PI); ps.set(lamps[o], lamps[o + 2], -lamps[o + 1]); sc.set(1, 1, 1); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); }, true));
   const pool = inst(PROPS.gPool, PROPS.mPool, lamps, 5, (im, k, o) => { const yaw = lamps[o + 3], x = lamps[o] - Math.cos(yaw) * 1.7, y = lamps[o + 1] + Math.sin(yaw) * 1.7; q.identity(); ps.set(x, lamps[o + 2] + .3, -y); sc.set(27, 1, 27); mt.compose(ps, q, sc); im.setMatrixAt(k, mt); }); if (pool) { pool.renderOrder = 9; pool.userData.pool = true; add(pool);

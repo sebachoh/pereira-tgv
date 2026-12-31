@@ -18,6 +18,7 @@ import { tex } from './landmarks.js';
 import { Buf } from './victoria.js';
 import { rnd, ringOf, atlas } from './pintadas.js';
 import { texPrado } from './talud6a.js';
+import { hilos } from './hilos.js';
 
 const BORD = .15, ZC = .15, ZA = .32, UNA = {};
 const una = (k, f) => UNA[k] || (UNA[k] = f());   /* texturas y materiales que comparten todas las calles */
@@ -450,7 +451,7 @@ export function calle(cfg) {
     if (cfg.piezas) cfg.piezas(ctx);
     /* 9. los dos lienzos de fachadas y las mallas */
     const AT = [atlas(QN, ...LZ), atlas(QS, ...LZ)]; for (const a of AT) grp.add(a.mesh);
-    if (hilo.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(hilo, 3)); wg.computeBoundingSphere(); const ln = new THREE.LineSegments(wg, PROPS.mWire); ln.matrixAutoUpdate = false; grp.add(ln); }
+    if (hilo.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(hilo, 3)); wg.computeBoundingSphere(); const ln = hilos(wg, PROPS.mWire); ln.matrixAutoUpdate = false; grp.add(ln); }
     const add = (B, m, cast, ord, name) => { const me = B.mesh(m, cast, ord); if (me) { me.name = name; grp.add(me); C.tri += B.i.length / 3; } };
     add(BC, mAdoq || mCalz, false, 1, 'calzada'); add(BP, mPiso, false, 2, 'andenes'); add(BK, mCalco, false, 3, 'calcos'); add(BL, mLiso, true, 0, 'relieve'); add(BM, mMalla, false, 0, 'malla'); if (BG.i.length) add(BG, una('mPrado', () => new THREE.MeshStandardMaterial(Object.assign({ map: texPrado(), vertexColors: true, roughness: 1, side: DS }, off(2)))), false, 2, 'prado');
     TRK.nightMats = (TRK.nightMats || []).concat(AT.map(a => a.mat)); G.scene.add(grp); C.n = QN.length + QS.length; C.scale = AT.map(a => a.scale); C.ready = true;
