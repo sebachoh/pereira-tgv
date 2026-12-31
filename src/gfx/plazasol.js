@@ -9,15 +9,13 @@
      los dos pasos de cebra con semáforo de los extremos de la estación. Los sardineles van donde los da la cartografía.
    · Estación Milán: plataforma de 27,5 m a 95 cm sobre el carril, estructura de acero y cubierta gris, cerramiento de vidrio con
      lamas arriba, banda verde con el nombre, taquilla, rampa con barandas en cada extremo y un articulado en el paradero.
-   · Plaza del Sol: el cuerpo de dos pisos en L con su arcada de marcos rojo teja en punta sobre pilastras, locales en planta baja
-     y galería arriba; la portada de vidrio con frontón rojo en mitad del frente; la torre de la esquina con el nombre; el bloque
-     de la esquina occidental (banco y asadero); el patio cubierto de atrás, las carpas y quioscos rojos de la terraza, el
-     parqueadero del frente con su jardinera de palmas y el lote de atrás hasta la quebrada.
+   · Plaza del Sol: el edificio, por fuera y por dentro, es de plazasolcentro.js; aquí van las carpas y quioscos rojos de la terraza, el
+     parqueadero del frente con su andén y el lote de atrás hasta la quebrada.
 
    El relieve del juego trae aquí un lomo que no existe y la avenida iba en rampa entre los dos puentes: padPlazaSol deja la
    avenida y los dos lotes a nivel (1.426,3 m), deja las dos quebradas en una vaguada suave y las vías del corredor bajan a ras de suelo.
-   Los avisos llevan el nombre en letra de palo, no el logotipo; el sol del emblema se cambia por un disco liso y los locales
-   llevan avisos genéricos. Aproximado: el reparto de locales, los colores de las fachadas de atrás, la posición de luminarias,
+   Los avisos llevan el nombre en letra de palo, no el logotipo; el sol de la fachada va en franjas lisas y los locales
+   del frente, el nombre que se lee en las vistas de calle. Aproximado: los locales que no se leen, los colores de las fachadas de atrás, la posición de luminarias,
    carros y sombrillas, y el nivel del lote (el juego va unos 4 m por encima de la cartografía en esta zona). */
 import * as THREE from 'three';
 import { clamp, lerp } from '../util.js';
@@ -33,6 +31,7 @@ import { Obra, Mascara, rnd, dentro, dlinea, dseg, caja, bbox } from './bloques.
 import { arbol } from './arboles.js';
 import { Lienzo, PALO } from './coomnes.js';
 import { PSOL as D } from './plazasoldata.js';
+import { levantaCentro, siembraCentro } from './plazasolcentro.js';
 
 export const PSO = { ready: false, tri: 0, arboles: 0 };
 export const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -100,18 +99,15 @@ export function padPlazaSol() {
 /* ───────── antes de levantar la ciudad ───────── */
 export const planta = (p, h, esp, cont) => { const x = Math.round(p[0] * 2) / 2, y = Math.round(p[1] * 2) / 2, ci = Math.min(W.ly - 1, (y / 60) | 0) * W.lx + Math.min(W.lx - 1, (x / 60) | 0), key = Math.round(x * 2) + '_' + Math.round(y * 2); W.forceTree = W.forceTree || new Map(); if (!W.forceTree.has(key)) (W.cellPT[ci] || (W.cellPT[ci] = [])).push(x, y); W.forceTree.set(key, { sp: 0, h, m3: 1 }); arbol(x, y, h, esp, null); (cont || PSO).arboles++; };
 const enCorredor = (s, o) => s > -1.6 && s < 136 && o > -8.5 && o < FEN;
-const PALMAS = [49, 57, 77, 85, 93, 101];
 function siembra() {
   const R = rnd(4571);
-  /* palmas reales: jardinera del frente del centro comercial y separador central a los dos lados de la estación */
-  for (const s of PALMAS) planta(S(s, -6.75), 11 + R() * 3, 'real');
+  /* cipreses, palmas y jardín del centro comercial (plazasolcentro.js); palmas reales en el separador central, a los dos lados de la estación */
+  siembraCentro(planta, S);
   for (let s = 14; s < 62; s += 8.2) planta(S(s, OC), 8 + R() * 2.5, 'real');
   planta(S(127.5, OC), 8.5, 'real');
-  /* jardineras de la portada, materas del andén y la arboleda de la quebrada, del lado del lote */
-  for (const s of [64.6, 73.3]) planta(S(s, -15.6), 5.5, 'plumosa');
-  for (const s of [52, 60, 79, 87, 95, 103]) planta(S(s + .5, -6.75), .8 + R() * .3, 'duranta');
+  /* la arboleda de la quebrada, del lado del lote */
   for (const [s, o, h, e] of [[-.5, -30, 9, 'guadua'], [.5, -44, 8, 'yarumo'], [4, -56, 9, 'guadua'], [14, -66, 10, 'saman'], [27, -73.5, 8, 'guayacan'], [41, -80, 9, 'guadua'], [48, -92, 10, 'mango'], [57, -101, 9, 'yarumo'], [70, -104.5, 10, 'guadua'], [88, -103.5, 9, 'almendro'], [103, -105.5, 10, 'mango'], [119, -110.5, 9, 'guadua']]) planta(S(s, o), h + R() * 2, e);
-  for (const [s, o] of [[17, -9], [28, -9], [119, -11], [124, -30], [124, -70]]) planta(S(s, o), 4.5 + R(), 'ficus');
+  for (const [s, o] of [[5.5, -9]]) planta(S(s, o), 4.5 + R(), 'ficus');
 }
 export function prepPlazaSol() {
   if (!PSO.pad || !W.cellPT || !W.bHide) return;
@@ -166,7 +162,6 @@ export const dib = (w, h, Wm, Hm, f) => tex(w, h, (c, cw, ch) => { const X = x =
 export const ruido = (R, c, w, h, n, cols, a) => { for (let k = 0; k < n; k++) { c.fillStyle = cols[(R() * cols.length) | 0]; c.fillRect(R() * w, R() * h, 1 + R() * (a || 4), 1 + R() * (a || 4)); } };
 
 /* ───────── materiales y calcas ───────── */
-const CRE = '#eadfc3', TER = '#a9483a', BAY = 4.6, HF = 9.2;
 function materiales(O) {
   const R = rnd(907), DS = THREE.DoubleSide, M = {}, liso = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8, metalness: 0 }, o || {}));
   const piso = (map, f) => new THREE.MeshStandardMaterial({ map, roughness: .93, metalness: 0, polygonOffset: true, polygonOffsetFactor: f || -1.5, polygonOffsetUnits: (f || -1.5) * 2 });
@@ -184,42 +179,11 @@ function materiales(O) {
   M.vidO = liso(0x24313a, { roughness: .25, metalness: .3 }); M.cris = new THREE.MeshStandardMaterial({ color: 0xa9cdd6, roughness: .1, metalness: .2, transparent: true, opacity: .38, side: DS, depthWrite: false });
   M.lama = new THREE.MeshStandardMaterial({ side: DS, metalness: .4, roughness: .5, map: tex(8, 64, (c, w, h) => { c.fillStyle = '#3a4046'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 11) { c.fillStyle = '#b9bdc0'; c.fillRect(0, y, w, 7); } }) });
   M.cre = liso(0xeadfc3, { side: DS }); M.ter = liso(0xa9483a, { side: DS, roughness: .7 }); M.bla = liso(0xf0efea, { roughness: .6 }); M.sol = liso(0xe07a1c, { roughness: .6 });
-  /* fachadas del centro comercial: un vano de 4,6 × 9,2 m. La arcada va recortada (se ve la galería de detrás); la tapia, cerrada */
-  const arco = abierto => (c, X, Y, Rr, w, h) => {
-    if (abierto) c.clearRect(0, 0, w, h); else { Rr(0, 0, BAY, HF, CRE); ruido(R, c, w, h, 700, ['rgba(90,80,60,.06)', 'rgba(255,255,255,.07)'], 8); }
-    c.fillStyle = CRE; c.beginPath(); c.moveTo(X(0), Y(HF)); c.lineTo(X(BAY), Y(HF)); c.lineTo(X(BAY), Y(6.2)); c.lineTo(X(BAY / 2), Y(7.55)); c.lineTo(X(0), Y(6.2)); c.closePath(); c.fill();
-    c.fillStyle = TER; c.beginPath(); c.moveTo(X(0), Y(6.64)); c.lineTo(X(BAY / 2), Y(7.99)); c.lineTo(X(BAY), Y(6.64)); c.lineTo(X(BAY), Y(6.2)); c.lineTo(X(BAY / 2), Y(7.55)); c.lineTo(X(0), Y(6.2)); c.closePath(); c.fill();
-    Rr(0, 0, .27, 6.5, TER); Rr(BAY - .27, 0, BAY, 6.5, TER); Rr(0, HF - .2, BAY, HF, '#d6c9a8');
-    if (abierto) { Rr(.27, 3.5, BAY - .27, 3.92, CRE); Rr(.27, 3.5, BAY - .27, 3.6, TER); for (const y of [4.28, 4.62, 4.96]) Rr(.27, y, BAY - .27, y + .06, '#34383b'); for (let x = .82; x < BAY - .4; x += .87) Rr(x, 3.92, x + .06, 5, '#34383b'); }
-    else { Rr(.27, 0, BAY - .27, .8, '#cdbf9f'); c.fillStyle = '#4a4744'; c.beginPath(); c.arc(X(BAY / 2), Y(5.1), X(.24), 0, 6.2832); c.fill(); } };
-  M.arc = new THREE.MeshStandardMaterial({ roughness: .85, side: DS, alphaTest: .5, map: dib(256, 512, BAY, HF, arco(true)) });
-  M.zig = new THREE.MeshStandardMaterial({ roughness: .85, side: DS, map: dib(256, 512, BAY, HF, arco(false)) });
-  /* los locales de detrás de la arcada: cuatro vanos distintos, con vitrina y aviso abajo y puerta y ventana en la galería */
-  const AVI = ['#c0392b', '#1f6fb2', '#2e8b57', '#e08a1e'];
-  const local = noche => (c, X, Y, Rr, w, h) => { Rr(0, 0, BAY * 4, HF, noche ? '#000' : CRE); if (!noche) ruido(R, c, w, h, 2500, ['rgba(90,80,60,.05)', 'rgba(255,255,255,.06)'], 8);
-    for (let k = 0; k < 4; k++) { const x = k * BAY;
-      Rr(x + .35, .25, x + BAY - .35, 2.75, noche ? '#ffe6b0' : '#26323a'); if (!noche) { Rr(x + BAY / 2 - .04, .25, x + BAY / 2 + .04, 2.75, '#9aa0a3'); Rr(x + .35, 1.05, x + BAY - .35, 1.1, '#9aa0a3'); c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(X(x + .6), Y(2.6), X(1.1), Y(0) - Y(1.7)); }
-      Rr(x + .35, 2.85, x + BAY - .35, 3.42, noche ? '#6d5a3a' : AVI[k]); if (!noche) { c.fillStyle = 'rgba(255,255,255,.88)'; c.fillRect(X(x + 1.1 + k * .15), Y(3.24), X(2.1 - k * .12), Y(0) - Y(.2)); }
-      Rr(x + .6, 3.95, x + 1.65, 6.05, noche ? '#241c12' : '#5d4838'); Rr(x + 2.2, 4.85, x + 4.05, 6.1, noche ? (k % 2 ? '#ffdf9e' : '#3a3020') : '#2b3841'); if (!noche) Rr(x + 2.2, 6.2, x + 4.05, 6.6, AVI[(k + 2) % 4]); }
-    if (!noche) { Rr(0, 0, BAY * 4, .25, '#b9ad92'); Rr(0, 3.42, BAY * 4, 3.95, '#d9cdb0'); } };
-  { const m = dib(1024, 512, BAY * 4, HF, local(false)), e = dib(1024, 512, BAY * 4, HF, local(true)); M.loc = new THREE.MeshStandardMaterial({ map: m, emissive: 0xffffff, emissiveMap: e, emissiveIntensity: 0, roughness: .8, side: DS }); M.loc.userData.night = .75; }
-  /* el bloque de la esquina: paneles claros, vitrina abajo, paño de vidrio oscuro arriba y cornisa crema */
-  const banco = noche => (c, X, Y, Rr, w, h) => { Rr(0, 0, 5.5, HF, noche ? '#000' : '#e4e5e1'); if (!noche) { for (let x = 0; x < 5.5; x += 1.375) Rr(x, 0, x + .03, HF, 'rgba(0,0,0,.18)'); for (const y of [3.3, 4.1, 7.5]) Rr(0, y, 5.5, y + .03, 'rgba(0,0,0,.18)'); }
-    Rr(.3, .3, 5.2, 3, noche ? '#ffe9bd' : '#25313a'); Rr(.3, 4.4, 5.2, 7.3, noche ? '#4a4030' : '#1f2a33'); if (!noche) { for (let x = .3; x < 5.2; x += 1.225) { Rr(x, .3, x + .05, 3, '#9aa0a3'); Rr(x, 4.4, x + .05, 7.3, '#59636a'); } Rr(.3, 5.85, 5.2, 5.9, '#59636a'); Rr(0, 8.55, 5.5, HF, CRE); Rr(0, 8.5, 5.5, 8.58, '#c9bc9c'); Rr(0, 0, 5.5, .3, '#9b9a94'); } else Rr(1.6, 4.4, 2.8, 7.3, '#ffdf9e'); };
-  { const m = dib(256, 512, 5.5, HF, banco(false)), e = dib(256, 512, 5.5, HF, banco(true)); M.ban = new THREE.MeshStandardMaterial({ map: m, emissive: 0xffffff, emissiveMap: e, emissiveIntensity: 0, roughness: .6, side: DS }); M.ban.userData.night = .6; }
-  TRK.nightMats = (TRK.nightMats || []).concat([M.loc, M.ban]);
   return M;
 }
 function calcas() {
-  const A = new Lienzo(1024, 512);
-  /* el nombre del centro comercial en letra de palo, con un disco liso en lugar del sol del emblema */
-  A.add('sol', 5.4, 2.7, 80, d => { d.c.fillStyle = '#e07a1c'; d.c.beginPath(); d.c.arc(d.X(2.7), d.Y(1.85), .72 * d.sx, 0, 6.2832); d.c.fill(); d.texto('PLAZA DEL SOL', 2.7, .2, .62, '#8a3b2c', '700', PALO); });
-  A.add('sol2', 5.6, .8, 80, d => { d.texto('PLAZA DEL SOL', 2.8, .16, .58, '#8a3b2c', '700', PALO); });
+  const A = new Lienzo(1024, 128);
   A.add('mega', 6.4, .32, 100, d => { d.rr(0, 0, 6.4, .32, '#2f8f58'); d.texto('MEGABÚS · MILÁN', 3.2, .07, .22, '#f4f6f1', '700', PALO); d.luz(0, 0, 6.4, .32, '#3a3a3a'); });
-  A.add('super', 6, .8, 70, d => { d.rr(0, 0, 6, .8, '#c0392b'); d.texto('SUPERMERCADO', 3, .2, .46, '#fdf6e3', '700', PALO); d.luz(0, 0, 6, .8, '#7a7a7a'); });
-  A.add('banco', 3.6, .8, 70, d => { d.rr(0, 0, 3.6, .8, '#1f4f8f'); d.texto('BANCO', 1.8, .2, .46, '#f4f6f1', '700', PALO); d.luz(0, 0, 3.6, .8, '#7a7a7a'); });
-  A.add('pollo', 4.6, .8, 70, d => { d.rr(0, 0, 4.6, .8, '#c62828'); d.texto('POLLO FRITO', 2.3, .2, .46, '#ffd84a', '700', PALO); d.luz(0, 0, 4.6, .8, '#7a7a7a'); });
-  A.add('parq', 2.4, .6, 80, d => { d.rr(0, 0, 2.4, .6, '#1f4f8f'); d.texto('PARQUEADERO', 1.2, .17, .28, '#f4f6f1', '700', PALO); });
   return A;
 }
 
@@ -287,61 +251,31 @@ export function buildPlazaSol() {
     parqueado(d => S(89.6 + d, I0 - 1.42), () => ZA + DZ, { destino: 'CUBA', ruta: 'T3', abierto: true }); }
 
   /* ── 3. Plaza del Sol: suelos ── */
-  const ZT = ZA + 8.5;
   { const L = (Q, dz, mat, t, mx) => O.losa(PL(Q), null, dz, mat, t, null, mx || 5);
     L([[4.5, -5.6], [2.5, -26], [2.5, -36], [6, -51], [12, -60], [22, -66.5], [30, -70.3], [38, -72.2], [44, -75], [54, -87.5], [62, -96], [68, -100.8], [74, -100], [82.5, -98.5], [97, -100.5], [108, -101.5], [114.5, -105.5], [125, -108], [126.5, -101.8], [126.5, -95.5], [121.3, -95.5], [99.2, -95.5], [99.2, -83.3], [67.2, -83.3], [67.2, -41.9], [33.6, -41.9], [33.6, -41.5], [11.8, -41.5], [11.8, -5.6]], .05, SL.asf, 4);
     tira(Bas, -16.4, -7.8, 34, 116.5, .06, 4); tira(Bas, -7.8, s => kSE(s) - .0, 34.5, 46.5, .06, 4); tira(Bas, -7.8, s => kSE(s), 109, 116.5, .06, 4);
     tira(Bad, -20, -16.4, 33.6, 122, .1, 2); tira(Bad, -12, s => kSE(s) - .2, 11.8, 34.5, .1, 2); tira(Bad, -20, -12, 33.6, 34.5, .1, 2); tira(Bad, -16.4, s => kSE(s) - .2, 116.5, 121.6, .1, 2); tira(Bad, -7.8, s => kSE(s) - .2, 64.5, 73.5, .1, 2);
     O.losa(PL([[121.6, -95.5], [124.8, -95.5], [124.8, -31], [122.4, -5.8], [121.6, -5.8]]), null, .1, SL.ado, 2, null, 6); tira(Bad, -52, -41.9, 34, 67.2, .1, 2); tira(Bad, -79, -52, 47, 67.2, .1, 2);
-    for (const [sa, sb] of [[47, 64.5], [73.5, 108.5]]) { tira(Bpa, -7.6, s => kSE(s) - .3, sa + .2, sb - .2, .3, 4); bordillo(Bk, -7.7, sa, sb, .2, .3); murete(Bk, S(sa, -7.8), S(sa, kSE(sa) - .2), .2, .3); murete(Bk, S(sb, -7.8), S(sb, kSE(sb) - .2), .2, .3); }
+    for (const [sa, sb] of [[47, 64.5], [73.5, 108.5]]) { tira(Bad, -7.6, s => kSE(s) - .2, sa, sb, .17, 2); bordillo(Bsd, -7.7, sa, sb, .2, .2, 1.4); murete(Bsd, S(sa, -7.8), S(sa, kSE(sa) - .2), .2, .2, 1.4); murete(Bsd, S(sb, -7.8), S(sb, kSE(sb) - .2), .2, .2, 1.4); }
+    /* cebra de la portada y paso amarillo de la entrada de carros */
+    for (let o = -15.9; o < -8.2; o += 1) tira(Bp, o, o + .5, 66.8, 71.2, .09); for (let s = 34.9; s < 46; s += 1.1) tira(Bpy, -9.1, -8.5, s, s + .55, .09);
     /* plazas del frente, en batería contra la jardinera, con sus carros */
-    for (let s = 47; s <= 108.6; s += 2.5) { if (s > 64.5 && s < 73.5) continue; tira(Bp, -12.6, -7.9, s - .05, s + .05, .08); if (s < 106 && !(s + 2.5 > 64.5 && s < 73.5) && R() < .55) O.carro(S(s + 1.25, -10.2), R() < .6 ? EN : ES, (R() * 97) | 0); }
+    for (let s = 47; s <= 108.6; s += 2.5) { if (s > 64.5 && s < 73.5) continue; tira(Bpy, -12.5, -7.9, s - .06, s + .06, .08); if (s < 106 && !(s + 2.5 > 64.5 && s < 73.5) && R() < .8) O.carro(S(s + 1.25, -10.1), R() < .75 ? EN : ES, (R() * 97) | 0); }
+    for (let s = 79; s < 108; s += 5.7) if (R() < .75) O.carro(S(s, -15.2), R() < .5 ? ED : EB, (R() * 97) | 0);
+    /* frente al banco y al KFC, de cara a la fachada */
+    for (let s = 13.4; s < 33; s += 2.6) { tira(Bpy, -10.7, -6.2, s - .06, s + .06, .12); if (s > 15 && R() < .8) O.carro(S(s - 1.3, -8.4), ES, (R() * 97) | 0); }
+    for (let o = -20; o > -34; o -= 6.4) O.carro(S(127.4, o), EN, (-o * 7) | 0);
     for (const [s, o, a, b] of [[9.2, -22, 0, 1], [9.2, -28, 0, -1], [9.2, -34, 0, 1], [16, -46, 1, 0], [22, -46, -1, 0], [28.5, -46, 1, 0], [20, -60.5, .8, -.6], [34, -67, .94, -.34], [41, -70, .94, -.34], [56, -84, .6, -.8], [80, -92.5, 1, 0], [86, -92.5, -1, 0], [92, -92.5, 1, 0], [104, -99.5, 1, 0], [110, -99.8, 1, 0]]) if (R() < .85) O.carro(S(s, o), [DX * a - DY * b, DY * a + DX * b], (R() * 97) | 0);
     for (const [s, o] of [[58, -13], [88, -13], [112, -13], [20, -52], [50, -64], [84, -89], [112, -100]]) { cyl(O.parts, S(s, o), ZA - .2, .09, .06, 7.2, M.acero, 8); box(O.parts, S(s, o), ZA + 6.95, .9, .3, .12, ED, O.M.luz, false); LUCES.push([...S(s, o), ZA, 11]); } }
 
-  /* ── 4. Plaza del Sol: el cuerpo de dos pisos, su arcada y sus cubiertas ── */
-  { const Ba = O.buf(M.arc), Bl = O.buf(M.loc), Bz = O.buf(M.zig), Bcr = O.buf(M.cre), Bb = O.buf(M.ban), zig = (a, b) => vanos(Bz, a, b, ZA, HF, BAY);
-    /* arcada sobre la línea a→b (lo de fuera a la derecha): marcos, losa de la galería y, tres metros adentro, los locales */
-    let kv = 0; const arcada = (a, b) => { const d = K.un(a, b), a2 = [a[0] - d[1] * 3, a[1] + d[0] * 3], b2 = [b[0] - d[1] * 3, b[1] + d[0] * 3]; const n = vanos(Ba, a, b, ZA, HF, BAY); vanos(Bl, a2, b2, ZA, HF, BAY, 4, kv); kv += n + 1;
-      Bcr.quad(p3(a, ZA + 3.9), p3(b, ZA + 3.9), p3(b2, ZA + 3.9), p3(a2, ZA + 3.9)); return n; };
-    arcada(S(115.6, -20), S(72.1, -20)); arcada(S(65.8, -20), S(33.6, -20));                 /* frente, a los dos lados de la portada */
-    arcada(S(121.6, -83.3), S(121.6, -48.7)); arcada(S(121.6, -40.2), S(121.6, -26));          /* costado del Único */
-    arcada(S(67.2, -41.9), S(67.2, -83.3)); arcada(S(33.6, -41.9), S(67.2, -41.9));            /* la terraza de atrás */
-    zig(S(67.2, -83.3), S(99.2, -83.3)); zig(S(99.2, -83.3), S(99.2, -95.5)); zig(S(99.2, -95.5), S(121.3, -95.5)); zig(S(121.3, -95.5), S(121.6, -83.3));
-    zig(S(121.6, -48.7), S(126.2, -48.7)); zig(S(126.2, -48.7), S(126.2, -40.2)); zig(S(126.2, -40.2), S(121.6, -40.2));
-    /* cubiertas: lámina gris oscura, el patio central a cuatro aguas, más claro, y los paneles solares del cuerpo del frente */
-    { const P = PL([[33.6, -41.9], [67.2, -41.9], [67.2, -83.3], [99.2, -83.3], [99.2, -95.5], [121.3, -95.5], [121.6, -48.7], [126.2, -48.7], [126.2, -40.2], [121.6, -40.2], [121.6, -20], [33.6, -20]]), cj = caja(P);
-      O.tapa(P, null, ZT, T.gris, 3, cj); O.tapa(P, null, ZA + .11, SL.con, 2.5, cj); const Pc = R4(71, -80, 100, -46); O.cuatroAguas(Pc, null, ZT + .15, T.met, 2.4, caja(Pc), { alto: 2.3 }); O.tapa(R4(57, -40, 80, -26), null, ZT + .2, T.sol, 8, cj);
-      for (const [s, o] of [[44, -31], [92, -31], [108, -62], [110, -88]]) box(O.parts, S(s, o), ZT, 2.6, 1.8, 1.1, ED, M.gris); }
-    /* torre de la esquina, con el nombre hacia la avenida y hacia el Único */
-    { const zt = ZA + 11, P = [[115.6, -26], [121.7, -26], [121.7, -20], [115.6, -20]], Q = PL(P); for (let k = 0; k < 4; k++) { const a = Q[k], b = Q[(k + 1) % 4]; pano(Bcr, a, b, ZA, zt, zt, 3); }
-      O.tapa(Q, null, zt - .15, T.losa, 8, caja(Q)); for (const [s, o] of P) box(O.parts, S(s, o), ZA, .5, .5, 6.5, ED, M.ter); box(O.parts, S(118.65, -23), zt, 6.5, 6.4, .22, ED, M.ter);
-      rotulo(Bc, A, 'sol', S(118.65, -19.94), EN, 5.4, 2.7, ZA + 7.8); rotulo(Bc, A, 'sol', S(121.76, -23), ED, 5.4, 2.7, ZA + 7.8);
-      rotulo(Bc, A, 'super', S(121.68, -62), ED, 6, .8, ZA + 5.9); LUCES.push([...S(124.5, -62), ZA, 9]); }
-    /* portada: machones y frontón rojos, paño de vidrio y cubierta a dos aguas */
-    { const s0 = 65.8, s1 = 72.1, sc = (s0 + s1) / 2, of = -16.8, ze = ZA + 8.6, zr = ZA + 10.8, Bv = O.buf(T.vid), Bt = O.buf(T.roja);
-      for (const s of [s0 + .25, s1 - .25]) box(O.parts, S(s, -18.4), ZA, .5, 3.2, 8.6, ED, M.ter);
-      const a = S(s1 - .5, of), b = S(s0 + .5, of), L = s1 - s0 - 1; Bv.quad(p3(a, ZA + .1), p3(b, ZA + .1), p3(b, ZA + 7.4), p3(a, ZA + 7.4), [0, 0, L / 1.4, 0, L / 1.4, 7.3 / 1.6, 0, 7.3 / 1.6]);
-      Bv.tri(p3(S(s1 - .3, of), ze), p3(S(s0 + .3, of), ze), p3(S(sc, of), zr - .35), [0, 0, 4, 0, 2, 1.4]);
-      box(O.parts, S(sc, of + .02), ZA + 7.4, s1 - s0, .3, 1.2, ED, M.cre); rotulo(Bc, A, 'sol2', S(sc, of + .19), EN, 5.6, .8, ZA + 7.6);
-      beam(O.parts, p3(S(s0 - .2, of), ze - .1), p3(S(sc, of), zr), .45, .42, M.ter); beam(O.parts, p3(S(s1 + .2, of), ze - .1), p3(S(sc, of), zr), .45, .42, M.ter);
-      Bt.quad(p3(S(s0 - .3, of + .3), ze), p3(S(sc, of + .3), zr + .2), p3(S(sc, -23), zr + .2), p3(S(s0 - .3, -23), ze), [0, 0, 1.6, 0, 1.6, 2.6, 0, 2.6]); Bt.quad(p3(S(sc, of + .3), zr + .2), p3(S(s1 + .3, of + .3), ze), p3(S(s1 + .3, -23), ze), p3(S(sc, -23), zr + .2), [0, 0, 1.6, 0, 1.6, 2.6, 0, 2.6]);
-      Bcr.tri(p3(S(s0, -23), ze), p3(S(s1, -23), ze), p3(S(sc, -23), zr + .1)); box(O.parts, S(sc, -18.4), ZA - .1, s1 - s0 + 2, 3.6, .22, ED, M.conc, false);
-      LUCES.push([...S(sc, -14), ZA, 9]); }
-    /* bloque de la esquina occidental: banco y asadero */
-    { const P = [[11.8, -41.5], [33.6, -41.5], [33.6, -12], [11.8, -12]], Q = PL(P), zc = ZA + HF;
-      vanos(Bb, S(33.6, -12), S(11.8, -12), ZA, HF, 5.5); vanos(Bb, S(11.8, -12), S(11.8, -41.5), ZA, HF, 5.5); vanos(Bb, S(33.6, -20), S(33.6, -12), ZA, HF, 5.5); zig(S(11.8, -41.5), S(33.6, -41.5));
-      O.tapa(Q, null, zc - .25, T.losa, 8, caja(Q)); box(O.parts, S(22.7, -27), zc - .25, 9, 6, 1.4, ED, M.cre); box(O.parts, S(22.7, -27), zc + 1.15, 9.4, 6.4, .2, ED, M.ter);
-      rotulo(Bc, A, 'banco', S(17.3, -11.93), EN, 3.6, .8, ZA + 3.25); rotulo(Bc, A, 'pollo', S(28.1, -11.93), EN, 4.6, .8, ZA + 3.25); rotulo(Bc, A, 'parq', S(11.73, -38), EB, 2.4, .6, ZA + 3.3); LUCES.push([...S(22, -8.5), ZA, 9]); }
-    /* marquesina blanca del costado del Único y escalera metálica de la galería */
-    box(O.parts, S(123.2, -67), ZA + 3.2, 3, 30, .14, ED, M.bla); for (let o = -81; o <= -53; o += 7) cyl(O.parts, S(124.5, o), ZA, .06, .06, 3.2, M.acero, 6);
-    { const a = S(123, -27.5), b = S(123, -36.5); beam(O.parts, p3(a, ZA + .2), p3(b, ZA + 3.9), 1.3, .14, M.gris); for (const ds of [-.65, .65]) { const a2 = S(123 + ds, -27.5), b2 = S(123 + ds, -36.5); beam(O.parts, p3(a2, ZA + 1.2), p3(b2, ZA + 4.9), .05, .05, M.neg, false); } } }
+  /* ── 4. Plaza del Sol: el centro comercial, por fuera y por dentro (plazasolcentro.js) ── */
+  levantaCentro({ O, K, S, R4, PL, ZA, ED, EN, ES, EB, LUCES });
 
   /* ── 5. terraza de atrás: carpas y quioscos rojos, el quiosco redondo y las sombrillas ── */
-  O.cobertizo(R4(46.3, -49.8, 67, -42.2), { m: 'roja', h: 3.3, paso: 5.2 }); O.cobertizo(R4(58.1, -76.5, 67, -65.7), { m: 'roja', h: 3.3, paso: 5.4 });
+  O.cobertizo(R4(51.7, -47.6, 66, -42.4), { m: 'met', h: 3.2, paso: 4.8 }); O.cobertizo(R4(53, -50.4, 65.6, -47.8), { m: 'roja', h: 2.8, paso: 4.2 }); O.cobertizo(R4(58.1, -76.5, 67, -65.7), { m: 'roja', h: 3.3, paso: 5.4 });
   { const c = S(43.5, -47); cyl(O.parts, c, ZA - .1, 3, 3, 2.9, M.cre, 20); cyl(O.parts, c, ZA + 2.8, 3.7, .15, 1.6, M.ter, 20); }
   for (const k in D.sol.sueltos) { const P = D.sol.sueltos[k].map(p => [p[0], p[1]]); if (P.length >= 3) O.kiosco(P, { m: 'roja', h: 2.6, barra: true, madera: false }); }
-  for (const [s, o] of [[38, -55], [43, -60.5], [50, -55.5], [55, -70.5], [49.5, -73], [61, -60]]) { const p = S(s, o); cyl(O.parts, p, ZA, .03, .03, 2.3, M.acero, 6, false); cyl(O.parts, p, ZA + 2.1, 1.5, .05, .5, M.ter, 10); box(O.parts, p, ZA, .9, .9, .72, ED, M.bla, false); }
+  for (const [s, o] of [[38, -55], [43, -60.5], [50, -55.5], [55, -70.5], [49.5, -73], [61, -60]]) { const p = S(s, o); cyl(O.parts, p, ZA, .03, .03, 2.3, M.acero, 6, false); cyl(O.parts, p, ZA + 2.1, 1.5, .05, .5, M.ter, 10); box(O.parts, p, ZA + .7, .95, .95, .05, ED, M.bla, false); for (const [a, b] of [[.75, 0], [-.75, 0], [0, .75], [0, -.75]]) { const q = [p[0] + ED[0] * a + EN[0] * b, p[1] + ED[1] * a + EN[1] * b]; box(O.parts, q, ZA + .05, .42, .42, .42, ED, M.ter, false); box(O.parts, [q[0] + (ED[0] * a + EN[0] * b) * .27, q[1] + (ED[1] * a + EN[1] * b) * .27], ZA + .45, a ? .05 : .42, a ? .42 : .05, .45, ED, M.ter, false); } }
 
   K.charcos(LUCES);
   const g = O.fin(); G.scene.add(g); PSO.group = g; PSO.tri = O.tri; PSO.luces = LUCES.length; PSO.ready = true;
