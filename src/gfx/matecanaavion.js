@@ -88,7 +88,7 @@ function geoAvion(tipo, r) {
   return B.geo();
 }
 
-export const VUELO = { m: null, seg: () => 0, pide() {} };
+export const VUELO = { m: null, seg: () => 0, pide() {}, paso() {} };
 export function buildAviones(g, ctx) {
   const suelo = ctx.suelo, R = rnd(905), grp = new THREE.Group(); grp.name = 'aviones'; let tri = 0;
   const mAv = new THREE.MeshStandardMaterial({ map: lienzo(), vertexColors: true, roughness: .38, metalness: .12, side: THREE.DoubleSide }), GEO = new Map();
@@ -149,7 +149,7 @@ export function buildAviones(g, ctx) {
       const p = so(s, 0); m.position.set(p[0], u > TR + 46 ? -9000 : zs(s - 12) + alt + Math.sin(cab) * 17.9, -p[1]); m.rotation.set(0, yaw, cab); };
     m.onBeforeRender = () => paso(); paso(); ctx.despegue = paso;
     /* la misión de ver aviones (libre/misiones2.js) pide uno: si no hay ninguno rodando, el siguiente sale en 8 s */
-    VUELO.m = m; VUELO.seg = () => ((performance.now() - t0) / 1000) % CICLO; VUELO.pide = () => { if (VUELO.seg() > 40 || VUELO.seg() < 22) t0 = performance.now() - 22000; }; }
+    VUELO.m = m; VUELO.paso = paso; VUELO.seg = () => ((performance.now() - t0) / 1000) % CICLO; VUELO.pide = () => { if (VUELO.seg() > 40 || VUELO.seg() < 22) t0 = performance.now() - 22000; }; }
 
   g.add(grp);
   return { tri: Math.round(tri), lista, grupo: grp, despegue: ctx.despegue };

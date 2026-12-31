@@ -13,7 +13,7 @@ import { HU, huesos, dobla, guarda, limpiaEscala } from './escalar.js';
 
 export const WMOD = { marca: 'Willys', n: 'CJ', L: 3.5, W: 1.56, H: 1.75, wf: 1.02, wr: -1.0, r: .37 };
 /* dónde amanecen: punto, y si va arrimado a la calle más cercana */
-const CASAS = [{ n: 'olaya', p: [2838, 2952], c: 0xb3261e }, { n: 'exquisita', p: [2103, 3778], c: 0x1f4f9a }, { n: 'lago', p: [5190, 4700], c: 0xe0b21c }, { n: 'florida', p: [12196, -2776], h: 1.8, c: 0x2f7a3f }];
+const CASAS = [{ n: 'olaya', p: [2826, 2914], h: 1.69, c: 0xb3261e }, { n: 'exquisita', p: [2103, 3778], c: 0x1f4f9a }, { n: 'lago', p: [5190, 4700], c: 0xe0b21c }, { n: 'florida', p: [12196, -2776], h: 1.8, c: 0x2f7a3f }];
 export const WIL = { listo: false, casas: CASAS, g: [] };
 
 function arma(color) {
@@ -33,8 +33,8 @@ function arma(color) {
   par(s => { c(-.42, .02, .74, .86, s * .36 - .22, s * .36 + .22, sil); const e = c(-.5, -.42, .84, 1.28, s * .36 - .22, s * .36 + .22, sil); e.rotation.z = .16; c(-.36, -.04, .55, .74, s * .36 - .18, s * .36 + .18, neg); });
   { const v = new THREE.Mesh(new THREE.TorusGeometry(.19, .016, 8, 26), neg); v.position.set(.17, 1.12, -.36); v.rotation.set(0, Math.PI / 2, 0); v.rotateX(-.5); g.add(v); barra([.17, 1.12, -.36], [.36, .92, -.36], .02, neg); for (const a of [.2, 2.3, 4.4]) { const q = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .19, 5), cro); q.position.copy(v.position); q.quaternion.copy(v.quaternion); q.rotateZ(a); q.translateY(.095); g.add(q); } barra([.1, .55, 0], [-.02, .92, .02], .012, cro); }
   /* parabrisas de marco plano y la carpa sobre sus arcos */
-  c(.38, .43, 1.06, 1.12, -.7, .7, pin); c(.38, .43, 1.58, 1.64, -.7, .7, pin); for (const z of [-.7, 0, .7]) c(.38, .43, 1.06, 1.64, z - .025, z + .025, pin); { const q = c(.4, .41, 1.12, 1.58, -.68, .68, vid); q.castShadow = false; }
-  const lona = std(0xd8cba6, { roughness: 1, metalness: 0, side: THREE.DoubleSide }); par(s => { for (const x of [-1.55, -.58]) barra([x, 1.0, s * .73], [x, 1.7, s * .68], .018, neg); }); { const q = c(-1.62, .46, 1.7, 1.745, -.74, .74, lona); q.receiveShadow = true; } par(s => c(-1.62, .4, 1.6, 1.71, s * .735 - .008, s * .735 + .008, lona));
+  c(.38, .43, 1.06, 1.12, -.7, .7, pin); c(.38, .43, 1.66, 1.72, -.7, .7, pin); for (const z of [-.7, 0, .7]) c(.38, .43, 1.06, 1.72, z - .025, z + .025, pin); { const q = c(.4, .41, 1.12, 1.66, -.68, .68, vid); q.castShadow = false; }
+  const lona = std(0xd8cba6, { roughness: 1, metalness: 0, side: THREE.DoubleSide }); par(s => { for (const x of [-1.55, -.58]) barra([x, 1.0, s * .73], [x, 1.78, s * .68], .018, neg); }); { const q = c(-1.62, .46, 1.78, 1.825, -.74, .74, lona); q.receiveShadow = true; } par(s => c(-1.62, .4, 1.68, 1.79, s * .735 - .008, s * .735 + .008, lona));
   /* repuesto atrás, canecas de luz y placas */
   { const r = rueda(); r.scale.setScalar(.96); r.rotation.y = Math.PI / 2; r.position.set(-1.72, .92, .22); g.add(r); } par(s => c(-1.64, -1.61, .84, .93, s * .64 - .05, s * .64 + .05, rojo));
   { const t = tex(128, 64, (x, w, h) => { x.fillStyle = '#f2c61f'; x.fillRect(0, 0, w, h); x.fillStyle = '#16161a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 40px "Barlow Condensed","Arial Narrow",sans-serif'; x.fillText('WLP 045', w / 2, h / 2 + 3); }), m = std(0xffffff, { map: t }); c(1.75, 1.76, .43, .59, -.16, .16, m).rotation.y = 0; c(-1.645, -1.63, .6, .75, -.55, -.25, m); }
@@ -53,7 +53,7 @@ function sitio(c) {
   return c.s = { x, y, h, z: Math.max(gz(x, y), gzDraw(x, y)) + .12 };
 }
 /* el Willys de la misión: el del Olaya, esté donde esté */
-export function dondeWillys() { const c = CASAS[0], s = c.auto || sitio(c); return [s.x + Math.cos(s.h) * 2.2, s.y - Math.sin(s.h) * 2.2, s.h - Math.PI / 2]; }
+export function dondeWillys() { const c = CASAS[0], s = c.auto || sitio(c); return [s.x + Math.cos(s.h) * 2.2, s.y - Math.sin(s.h) * 2.2, s.h - Math.PI / 2, s.z + .1]; }
 export const aqui = () => CASAS.filter(c => c.auto && c.auto !== TRA.mio).map(c => ({ x: c.auto.x, y: c.auto.y }));
 
 export function pasoWillys(x, y) {
@@ -65,7 +65,7 @@ export function pasoWillys(x, y) {
     for (const r of g.ru) { r.e.rotation.y = r.del ? -(a.vira || 0) : 0; r.r.rotation.z = -(a.rod || 0); r.r.matrixAutoUpdate = true; } });
 }
 /* quien maneja, sentado al volante */
-const SILLA = new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(-.2, .42, -.36), Q = new THREE.Matrix4(), T = new THREE.Vector3(), PO = new THREE.Vector3(), ESC1 = new THREE.Vector3();
+const SILLA = new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(-.2, .3, -.36), Q = new THREE.Matrix4(), T = new THREE.Vector3(), PO = new THREE.Vector3(), ESC1 = new THREE.Vector3();
 export function alVolante(A, dt) {
   limpiaEscala(); PER.modelo.rotation.set(0, 0, 0); PER.modelo.position.set(0, 0, 0); animaPersona(dt, { v: 0, aire: false, salto: -1, caida: 0, tierra: 9, golpe: 0, ocio: 0, sentado: true }); PER.mancha.visible = false; Q.multiplyMatrices(A.m, SILLA).decompose(PER.group.position, PER.group.quaternion, ESC1); PER.group.updateMatrixWorld(true);
   if (!huesos()) return; guarda(['LUpperArm', 'LForearm', 'LHand', 'RUpperArm', 'RForearm', 'RHand']); const g = (A.vira || 0) * 2.2; for (const s of [-1, 1]) { const L = s < 0 ? 'L' : 'R', a = g + (s < 0 ? Math.PI - .35 : .35); T.set(.1 + Math.sin(a) * .08, 1.15 + Math.sin(a) * .17, -.36 + Math.cos(a) * .18).applyMatrix4(A.m); PO.set(-.2, -1, s * .6).transformDirection(A.m); dobla(HU[L + 'UpperArm'], HU[L + 'Forearm'], HU[L + 'Hand'], T, PO, 1); }
