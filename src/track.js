@@ -25,7 +25,11 @@ const RELLENOS = [[3889, 3504, 48]];
      T.FOSO marca el tramo entre muros (el foso y su cajón: los dibuja gfx/foso.js) y T.foso guarda sus extremos.
    · PK 4,3–5,25 (avenida del Ferrocarril en Dosquebradas, glorieta de Postobón). El trazado heredado va por el eje de la avenida, que ahí
      sube al puente Industriales entre dos rampas macizas: la vía las atravesaba. La vía baja a 35 ‰ por la mediana, pasa en cajón
-     bajo las rampas, la glorieta y su puente (gfx/glopostobon.js) y vuelve a salir por la mediana, 350 m antes de la estación. */
+     bajo las rampas, la glorieta y su puente (gfx/glopostobon.js) y vuelve a salir por la mediana, 350 m antes de la estación.
+   · PK 3,58–4,05 (avenida del Ferrocarril en Dosquebradas, glorieta de Makro). El trazado heredado la cruza en diagonal, con dos pasos a
+     nivel sobre el anillo. El suelo de ahí se rehace con las cotas del IGAC (gfx/glomakro.js), 4 a 9 m por encima de la cañada que traía
+     la malla: la vía entra casi a nivel en la loma, pasa en cajón bajo la calle 9 y el anillo y sale por el separador norte de la
+     avenida, por el que sube al 37 ‰ hasta su cota de antes. */
 const CAJON = 7.25;   /* del plano de la vía a la calle, lo que pide el cajón: 6,15 m libres sobre el carril, losa y firme */
 function perfil(Z, pv, pas) {   /* rasante por tramos rectos entre [índice, cota], con los quiebros redondeados en acuerdo vertical */
   for (let k = 0; k < pv.length - 1; k++) for (let i = pv[k][0]; i <= pv[k + 1][0]; i++) Z[i] = lerp(pv[k][1], pv[k + 1][1], (i - pv[k][0]) / (pv[k + 1][0] - pv[k][0]));
@@ -44,6 +48,9 @@ function variantes(X, Y, Z, n) {
   if (n > 540 && Math.hypot(X[477] - 4441.3, Y[477] - 5451) < 14) { const bajo = i => gz(X[i], Y[i]) - CAJON - .3; T.zGlo = { i: 420, z: Z.slice(420, 535) };
     perfil(Z, [[425, Z[425]], [427, Z[427]], [452, Math.min(bajo(452), bajo(454))], [477, Math.min(bajo(470), bajo(477), bajo(484))], [502, Math.min(bajo(500), bajo(502))], [526, Z[526]], [528, Z[528]]], 6);
     zanja(X, Y, Z, 477, 424, 532); }
+  if (n > 420 && Math.hypot(X[380] - 3867.2, Y[380] - 4670) < 14) { const bajo = i => gz(X[i], Y[i]) - CAJON - .35;
+    perfil(Z, [[356, Z[356]], [358, Z[358]], [384, Math.min(bajo(382), bajo(384), bajo(385))], [388, bajo(387) - .1], [405, Z[405]], [407, Z[407]]], 6);
+    zanja(X, Y, Z, 378, 355, 408); }
 }
 /* marca como foso el tramo hundido alrededor del índice m, y como cajón la parte con tierra de sobra encima */
 function zanja(X, Y, Z, m, min, max) {
