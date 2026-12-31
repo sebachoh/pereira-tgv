@@ -92,14 +92,14 @@ function materiales() {
   M.hoja = liso(0x4f7f35); M.techo = liso(0x9da2a5, { roughness: .5, metalness: .2 });
   /* el interior, que de noche se alumbra solo; y las lámparas */
   M.inB = liso(0xb4b0a6, { emissive: 0xffe9c6, emissiveIntensity: 0 }); M.inB.userData.night = .42; M.inA = liso(0x1a54a8, { emissive: 0x1f62c4, emissiveIntensity: 0 }); M.inA.userData.night = .5; M.inT = liso(0x99968f, { emissive: 0xffeccf, emissiveIntensity: 0 }); M.inT.userData.night = .5; M.bald.emissive = new THREE.Color(0xc9b48c); M.bald.emissiveIntensity = 0; M.bald.userData.night = .34;
-  M.lamp = liso(0xf6f5ee, { emissive: 0xfff2d6, emissiveIntensity: 0 }); M.lamp.userData.night = 2.2; M.bajo.emissive = new THREE.Color(0xd8d2c0); M.bajo.userData.night = .16; M.bajo.emissiveIntensity = 0;
+  M.lamp = liso(0xf6f5ee, { emissive: 0xfff2d6, emissiveIntensity: 0 }); M.lamp.userData.night = 2.2; M.bajo.emissive = new THREE.Color(0xd8d2c0); M.bajo.userData.night = .42; M.pest.emissive = new THREE.Color(0xc9c4b4); M.pest.emissiveIntensity = 0; M.pest.userData.night = .3; M.brazo = M.acero.clone(); M.bajo.emissiveIntensity = 0;
   return M;
 }
 
 /* ───────── ciudad arriba ───────── */
 export function buildEstacionCentral() {
   if (!ECEN.ready) return; const O = new Obra('estacioncentral'), M = materiales(), A = calcas(), cal = A.mat(.9), D = O.buf(cal, false, 1), K = kit(O), { p3 } = K, R = rnd(620), B = (m, s) => O.buf(m, s), ejes = { uv: (x, y) => SE(x, y) };
-  TRK.nightMats = (TRK.nightMats || []).concat([cal, M.inB, M.inA, M.inT, M.bald, M.lamp, M.bajo]);
+  TRK.nightMats = (TRK.nightMats || []).concat([cal, M.inB, M.inA, M.inT, M.bald, M.lamp, M.bajo, M.pest]);
   const q3 = (s, e, z) => { const p = P(s, e); return [p[0], p[1], z]; }, f = z => (typeof z === 'function' ? z : () => z), U = [UX, UY], N = [-UY, UX];
   /* caja en el sistema (s, e); pie y remate pueden ser funciones de s. car: qué caras (n s o p b a = norte, sur, oriente, poniente, abajo, arriba) */
   const caj = (m, s0, s1, e0, e1, z0, z1, t, car) => { const b = B(m), a0 = f(z0)(s0), a1 = f(z0)(s1), c0 = f(z1)(s0), c1 = f(z1)(s1), k = t || 3, on = c => !car || car.includes(c), u = (p, q, r, s) => [p / k, q / k, r / k, s / k];
@@ -220,7 +220,7 @@ export function buildEstacionCentral() {
     for (const s of [18.6, 26.8]) { bloque(s, 1.75, zp(s) + .4, 2.2, .4, .06, M.acero); for (const d of [-.8, .8]) bloque(s + d, 1.75, zp(s), .08, .34, .4, M.est); pon('mapa', 'N', E0 + .12, s, s2 => zp(s) + .75, .95); } pon('tarj', 'N', E0 + .12, 14.9, s2 => zp(14.9) + .5, .5);
     /* extremos: letreros, torniquetes y taquilla */
     const oc = S0 - .02, or = S1 + .02; for (const [s, k, l] of [[oc, 'sale6', 'P'], [or, 'ent6', 'O']]) { caj(M.est, s - .08, s + .08, E0, E1, zp(s) + 2.24, zp(s) + 2.8, 3); pon(k, l, l === 'P' ? s - .11 : s + .11, (E0 + E1) / 2, zp(s) + 2.26, 3.5, .52); caj(M.meta, s - .1, s + .1, E0 + .2, E1 - .2, zp(s) + 2.1, zp(s) + 2.24, 3); }
-    const torn = (s, e) => { const z = zp(s); bloque(s, e, z, 1.1, .24, .98, M.acero); bloque(s, e, z + .98, 1.16, .28, .05, M.osc, false); for (let k = 0; k < 3; k++) { const a = k * 2.09 + .5; viga([s, e + .13, z + .82], [s, e + .13 + .42 * Math.abs(Math.cos(a)) + .05, z + .82 + .3 * Math.sin(a)], .035, .035, M.acero, false); } }; for (const e of [1.95, 2.75, 3.55]) torn(S0 + 1.9, e); for (const e of [3.25, 4.05]) torn(S1 - 4.6, e); viga([S0 + 1.9, 4.2, zp(13) + .95], [S0 + 1.9, 4.5, zp(13) + .95], .05, .05, M.acero, false);
+    const torn = (s, e) => { const z = zp(s); bloque(s, e, z, 1.1, .24, .98, M.acero); bloque(s, e, z + .98, 1.16, .28, .05, M.osc, false); for (let k = 0; k < 3; k++) { const a = k * 2.09 + .5; viga([s, e + .13, z + .82], [s, e + .13 + .42 * Math.abs(Math.cos(a)) + .05, z + .82 + .3 * Math.sin(a)], .035, .035, M.brazo, false); } }; for (const e of [1.6, 2.6, 3.6]) torn(S0 + 1.9, e); for (const e of [3, 4.05]) torn(S1 - 4.6, e); viga([S0 + 1.9, 4.2, zp(13) + .95], [S0 + 1.9, 4.5, zp(13) + .95], .05, .05, M.acero, false);
     { const a = S1 - 2.9, b = S1 - .5, z = zp((a + b) / 2) - .1; caj(M.est, a, b, E0 + .2, E0 + 1.75, z, z + 2.45, 3); pon('taq', 'N', E0 + 1.79, (a + b) / 2, z + .1, 2.3, 2.3); pon('taq', 'O', b + .04, E0 + .98, z + .1, 1.5, 2.3); caj(M.meta, a + .8, b - .1, E0 + 1.75, E0 + 1.98, z + 1.12, z + 1.17, 3); }
     pon('tarj', 'O', or + .14, E0 + .05, s => zp(or) + .3, .4, 1.6);
     /* rampas con baranda de tubo hacia las dos esquinas */
@@ -241,7 +241,7 @@ export function buildEstacionCentral() {
       const g = B(M.crema), z = zf(70) + .74, q = (s, h) => q3(s, E - 1.2, h); g.tri(q(66.6, z - .2), q(74.2, z + .25), q(70.4, z + 1.6)); pon('farl', 'S', E - 1.24, 70.4, z - .62, 5.2, 1.1); } }
 
   /* al oriente del centro comercial, el edificio verde limón: los pisos altos salen un metro sobre el andén */
-  { const zb = Z + 8.1, zt = Z + 17.7; caj(M.lima, L + .1, 53.3, -30, .4, Z, zt, 4, 'nsop'); O.tapa([P(L + .1, -30), P(53.3, -30), P(53.3, .4), P(L + .1, .4)], null, zt - .3, O.T.gris, 4, ejes); caj(M.lima, L + .1, 85.2, .4, 1.35, zb, zt, 4, 'opab'); caj(M.lomo, L + .1, 85.2, .38, .45, Z + 1, zb, 4, 'n'); for (let k = 0; k < 6; k++) { const s = L + .1 + (k + .5) * 42.1 / 6; pon('lim', 'N', 1.38, s, zb, 42.1 / 6, 9.6); pon(['lg1', 'lg2', 'lg3'][k % 3], 'N', .5, s, s2 => pas(clamp(s2, 0, 74)) + .02, 42.1 / 6, Math.min(4.1, zb - pas(Math.min(s + 3.5, 74)) - .05)); } for (let k = 0; k <= 6; k++) caj(M.negro, L + .1 + k * 7 - .2, L + .1 + k * 7 + .2, .4, 1.2, Z + 1, zb, 3, 'nop'); caj(M.bla, L + .1, 85.2, .4, 1.42, zb - .12, zb + .12, 3); }
+  { const zb = Z + 8.1, zt = Z + 17.7; caj(M.lima, L + .1, 53.3, -30, .4, Z, zt, 4, 'nsop'); O.tapa([P(L + .1, -30), P(53.3, -30), P(53.3, .4), P(L + .1, .4)], null, zt - .3, O.T.gris, 4, ejes); caj(M.lima, L + .1, 85.2, .4, 1.35, zb, zt, 4, 'opab'); caj(M.lomo, L + .1, 85.2, .38, .45, Z + 1, zb, 4, 'n'); for (let k = 0; k < 6; k++) { const s = L + .1 + (k + .5) * 42.1 / 6; pon('lim', 'N', 1.38, s, zb, 42.1 / 6, 9.6); pon(['lg1', 'lg2', 'lg3'][k % 3], 'N', .5, s, s2 => pas(clamp(s2, 0, 74)) + .02, 42.1 / 6, Math.min(4.1, zb - pas(Math.min(s + 3.5, 74)) - .05)); } for (let k = 1; k <= 6; k++) caj(M.negro, L + .1 + k * 7 - .2, L + .1 + k * 7 + .2, .4, 1.2, Z + 1, zb, 3, 'nop'); caj(M.bla, L + .1, 85.2, .4, 1.42, zb - .12, zb + .12, 3); }
 
   /* 9. la calle: semáforos, postes, sombrillas, carros de fruta, casetas, canecas y motos */
   { const sem = (s, e, z, h, ds, de) => { for (let k = 0; k < 8; k++) tubo(s, e, z + k * h / 8 - (k ? 0 : .3), z + (k + 1) * h / 8, .065, k & 1 ? M.negro : M.bla, 8, false); const p = P(s, e), c = P(s + ds * .22, e + de * .22), l = [U[0] * ds + N[0] * de, U[1] * ds + N[1] * de]; box(O.parts, c, z + h - 1.05, .34, .28, 1.05, [-l[1], l[0]], M.negro); caraSem(c[0] + l[0] * .16, c[1] + l[1] * .16, [z + h - .18, z + h - .52, z + h - .86], l[0], l[1], .11); };
@@ -258,12 +258,12 @@ export function buildEstacionCentral() {
     { const s = S1 + 1.5, e = 1.15, z = pas(s); bloque(s, e, z, .9, .45, .75, M.osc); for (let k = 0; k < 24; k++) bloque(s - .4 + (k % 8) * .115, e - .14 + ((k / 8) | 0) * .14, z + .75, .09, .1, .1 + R() * .08, [M.rojo, M.ama, M.azulL, M.verdE, M.bla][(R() * 5) | 0], false); pon('minu', 'O', s + .5, e, z + .05, .5); pon('minu', 'N', e + .3, s, z + .02, .3, .72); }
     for (const [s, e] of [[46.5, 1.2], [9.6, 3.9], [64, 9.3]]) { const z = e > 8 ? and(s) : pas(s); for (const d of [-.26, .26]) viga([s + d, e, z], [s + d, e, z + 1], .04, .04, M.meta, false); tubo(s, e, z + .22, z + .92, .23, M.meta, 12); }
     { const s = 52.4, e = 3.9, z = pas(s); tubo(s, e, z, z + 2.9, .035, M.meta, 8, false); caj(M.verdE, s - .22, s + .22, e - .02, e + .02, z + 2.15, z + 2.85, 3); }
-    const C = ['#b3261e', '#1b1c1e', '#2b4f9a', '#c9cbcc', '#1b1c1e', '#d9551a']; for (let k = 0; k < 5; k++) { const p = P(-2.5, -24.4 - k * .95), v = [-U[0] * .95 + N[0] * .3, -U[1] * .95 + N[1] * .3]; moto(B(M.vc), { a: p, tx: v[0], ty: v[1], nx: -v[1], ny: v[0] }, cz(-2.5, -24.4 - k * .95) - .02, C[k]); } for (let k = 0; k < 2; k++) { const p = P(54 + k * 1.1, 2.4), v = [N[0], N[1]]; moto(B(M.vc), { a: p, tx: v[0], ty: v[1], nx: -v[1], ny: v[0] }, pas(54 + k * 1.1), C[k + 2]); }
+    const C = ['#b3261e', '#1b1c1e', '#2b4f9a', '#c9cbcc', '#1b1c1e', '#d9551a']; for (let k = 0; k < 5; k++) { const p = P(-2.5, -24.4 - k * .95), v = [-U[0] * .95 + N[0] * .3, -U[1] * .95 + N[1] * .3]; moto(B(M.vc), { a: p, tx: v[0], ty: v[1], nx: -v[1], ny: v[0] }, cz(-2.5, -24.4 - k * .95) - .02, C[k]); } for (let k = 0; k < 2; k++) { const p = P(51.6 + k * 2.1 + (k ? .4 : -1.6), 4.1), v = [U[0], U[1]]; moto(B(M.vc), { a: p, tx: v[0], ty: v[1], nx: -v[1], ny: v[0] }, pas(50 + k * 4.1), C[k + 2]); }
     /* cama de tierra con reja baja al pie de los árboles */
     for (const [s, e] of PALMAS) { const z = pas(s); caj(M.conc, s - .7, s + .7, e - .7, e + .7, z - .1, z + .1, 3); caj(M.cafe, s - .58, s + .58, e - .58, e + .58, z, z + .11, 3, 'a'); } }
 
   /* 10. alumbrado */
   { const Lz = []; for (const [s, e, r] of [[6, 7, 6], [27, 9, 5], [45, 7.5, 6], [63, 7.5, 6], [18, -1, 4.5], [30, -1, 4.5], [40, 0, 4.5], [6, 0, 5], [-2, 2, 6]]) { const p = P(s, e); Lz.push([p[0], p[1], (e < 4 ? pas(s) : and(s)) - .25, r]); } for (const e of [-9, -16, -23, -31]) { const p = P(-1.6, e); Lz.push([p[0], p[1], cz(-1.6, e) - .25, 5]); } K.charcos(Lz); }
 
-  const g = O.fin(); G.scene.add(g); ECEN.group = g; ECEN.tri = O.tri;
+  const g = O.fin(); g.traverse(o => { if (o.material === M.brazo) o.userData.sinChoque = true; });   /* los brazos de los torniquetes ceden */ G.scene.add(g); ECEN.group = g; ECEN.tri = O.tri;
 }
