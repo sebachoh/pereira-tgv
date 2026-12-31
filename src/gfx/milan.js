@@ -81,7 +81,7 @@ export function buildMilan() {
   if (!MIL.ready) return;
   const O = new Obra('milan'), S = O.S, M = O.M; let fuera = 0;
   /* 1. edificios */
-  for (const o of D.edif) { if (UNICO.has(o.id) || COO_IDS.has(o.id) || COLM_IDS.has(o.id) || SMAR_IDS.has(o.id) || RESM_IDS.has(o.id) || TERM_IDS.has(o.id) || enSol(o.P) || enUnad(...centro(o.P)) || enSantaBarbara(...centro(o.P))) continue; if (enVia(o.P)) { fuera++; continue; } const sp = ficha(o);
+  for (const o of D.edif) { if (UNICO.has(o.id) || COO_IDS.has(o.id) || COLM_IDS.has(o.id) || SMAR_IDS.has(o.id) || TERM_IDS.has(o.id) || enSol(o.P) || enUnad(...centro(o.P)) || enSantaBarbara(...centro(o.P)) || RESM_IDS.has(o.id)) continue; if (enVia(o.P)) { fuera++; continue; } const sp = ficha(o);
     if (sp.c === 'cub') { O.cobertizo(o.P, sp); continue; }
     O.edificio(o.id === 1552131729 ? o.P.map(p => [p[0] - 3, p[1]]) : o.P, o.H, sp, Math.abs(o.id) % 97); MIL.n++; }   /* 1552131729 va 3 m al occidente: en OpenStreetMap pisa el zócalo de la torre */
 

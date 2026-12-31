@@ -118,8 +118,7 @@ export const PLANTAS = {"98783":[3428.3,2905.7,3426.6,2894.0,3443.2,2888.5,3446.
 const N = 1, S = -1, NEG = '#1d1e20', VINO = '#7a2430', BL = '#f0efea', LAD = '#a65f45', GR = '#8d9093';
 /* ── al occidente de la calle 14: mismos campos, con la abscisa en negativo ── */
 export const PREDIOSO = [
-  [N, [-184, -160.4, 10.6, 30], 10.4, 'parroquial', { esq: 'O', lado: '#a9abab' }],
-  [N, [-163, -114, 21.8, 45.5], 13.4, 'gotico', { esq: 'EO', r: 'gris', lado: '#8f918f' }],
+  [N, [-184, -160.4, 10.6, 27], 10.4, 'parroquial', { esq: 'O', lado: '#a9abab' }],
   [N, [-88.5, -80.4, 23, 32], 7.4, 'qbano', { r: 'teja', lado: '#efe9dc', tol: [.02, .98, 2.7, 1.4, '#e8691f'], int: 'rest', pis: '#c9b9a0' }],
   [N, [-96, -77.4, 34.4, 46], 7.6, 'marbella', { r: 'teja', lado: '#efe9dc', pis: '#c9b9a0' }],
   [N, [-77.2, -61.2, 16, 40], 7.6, 'marbella', { r: 'teja', lado: '#efe9dc', jar: [.05, .3, 1.4] }],
@@ -262,7 +261,6 @@ export const PREDIOS = [
   [S, '76955', 4.8, 'casonateja', { r: 'teja', lado: BL, c: '#f2f1ec', ver: [.02, .6, .5, 3.6] }],
   [S, '76956', 6.4, 'marconaranja', { lado: BL }],
   /* ── sur: calles 6 a 3 ── */
-  [S, '21838', 6.8, 'potrillo', { r: 'teja', lado: '#f1efe8', rej: [0, 1, 2.8, 1], mes: [.05, .7, 1, 2, '#c8281f'], arb: [.85, 2, 'areca', 3] }],
   [S, '21840', 6.8, 'trio', { lado: '#eceae6', mes: [.36, .95, 1, 2, '#f2c230'], mot: [.02, .3, 2.4] }],
   [S, '21826', 5.2, 'gallery', { lado: '#eceae4', ver: [.02, .28, .6, 4], esc: [.3, .62], arb: [.1, 2.6, 'mango', 7], car: [.66, .95, 3] }],
   [S, [879, 892, 9.6, 21], 4.6, 'corrugado', { c: '#a33a30', t: 'LA TERRAZA', lado: '#a33a30', r: 'fib', mes: [.05, .95, .7, .8, '#a33a30'] }],
