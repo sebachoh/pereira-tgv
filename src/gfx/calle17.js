@@ -50,6 +50,7 @@ const VISTE = [
   [3042.4, 2646.1, 8, '#e9eaea', [3006, 2640], () => 'renault'], [3047.4, 2671.8, 8, '#e9eaea', [3010, 2672], () => 'renault'],
   [2972, 2550.5, 7.4, '#565b60', [3000, 2552], () => 'cintas'], [2983.4, 2644.8, 6.8, '#a8abab', [2984, 2600], () => 'naranja'], [2974.6, 2648, 6.6, '#c4232a', [2975, 2600], () => 'roja'],
   [3028.4, 3047.8, 4.2, '#b8a888', [3075, 3085], () => 'grafEsq'], [3073.6, 3027.8, 5.8, '#c4c8ca', [3052, 3040], () => 'estacion'],
+  [3063.2, 3220.1, 10.2, '#c9c8c4', [3076, 3205], l => (l < 14 ? 'pilastras' : 'costillas')],
   [3024.4, 3001, 4.4, '#d6d4cc', [3055, 3002], () => 'ciegoCrema']];
 function prepViste() { for (const v of VISTE) { const b = cual(v[0], v[1]); if (b < 0 || W.bHide[b]) continue; const P = ringOf(b).P; let z = -1e9; for (const p of P) z = Math.max(z, gt(p[0], p[1])); v.b = b; v.zb = Math.min(z, gt(W.bCx[b], W.bCy[b]) + .8) + .1; const base = W.bZ1[b] - W.bH[b]; W.bZ1[b] = v.zb + v[2]; W.bH[b] = Math.max(2.6, W.bZ1[b] - base); W.bKind[b] = 0; W.bRect[b] = 0; const c = hex3(v[3]); W.bAttr[b] |= 16; for (let k = 0; k < 3; k++) W.bRGB[b * 3 + k] = c[k]; W.bPlain.set(b, -1); } }
 function viste(J, x, y) { const v = VISTE.find(q => q[0] === x && q[1] === y); if (!v || v.b === undefined) return; const P = ringOf(v.b).P;
@@ -205,6 +206,46 @@ const C87 = centro('calle-17-carrera-8-a-7', 199.4, 279, { calles: ['Cra. 8', 'C
     /* los balcones curvos y grises del edificio de piedra */
     for (const [a, b] of [[218, 229.4], [230, 242]]) for (let f = 0; f < 4; f++) for (const q of [.27, .75]) { const s = lerp(a, b, q), F = X.marcoEje(s, 4), z = z3((a + b) / 2, 4) + 4.02 + f * 2.9, n = 8, r = 2.35, P = (k, h, e) => { const t = k / n * Math.PI; return enF(F, -Math.cos(t) * (r + e), -Math.sin(t) * (1 + e), z + h); }, g = [.42, .42, .42]; for (let k = 0; k < n; k++) { J.BL.quad(P(k, -.18, 0), P(k + 1, -.18, 0), P(k + 1, .92, 0), P(k, .92, 0), null, g.map(v => v * (.82 + .2 * Math.sin(k / n * 3.1)))); J.BL.quad(P(k, .92, 0), P(k + 1, .92, 0), P(k + 1, .92, -.12), P(k, .92, -.12), null, [.55, .55, .55]); J.BL.tri(enF(F, 0, 0, z - .18), P(k + 1, -.18, 0), P(k, -.18, 0), null, [.3, .3, .3]); J.BL.tri(enF(F, 0, 0, z), P(k, 0, 0), P(k + 1, 0, 0), null, [.4, .39, .37]); } } } });
 
+/* ───────── de la carrera 12 a la 10: entre Victoria y la plaza ─────────
+   Los dos lados ya eran de otros módulos (ccvictoria.js, victoria.js); aquí van la calzada de dos carriles con su bahía al occidente, los andenes
+   y los dos edificios que faltaban antes de la carrera 10: el de pilastras y el republicano de la esquina. */
+const CD = [[3067.2, 3120], [3069.9, 3139.1], [3073.9, 3167.1], [3078.9, 3207.1], [3080.9, 3225.1], [3084.3, 3250]], PAL = [[3071.5, 3225.5], [3075, 3251.5], [3072, 3255.5], [3060, 3257]];
+const frente = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, ty = (b[1] - a[1]) / l; return { a, l, tx, ty, nx: ty, ny: -tx }; };   /* de izquierda a derecha visto desde la calle; o hacia afuera */
+function republicano(J) { const { BL } = J, z0 = 1408.3, z1 = W.bZ1[cual(3067, 3243)] + .3, h = z1 - z0, c = rgb('#c4c0ba'), s = rgb('#97918a'), q = rgb('#d6d1c8');
+  [['palacio', .16], ['chaflan', .16], ['palacioLiso', .3]].forEach(([p, o], k) => { const F = frente(PAL[k], PAL[k + 1]), l = F.l; pared(J, enF(F, 0, o, 0), enF(F, l, o, 0), z0, z1, P17[p], 3.2, 1.2);
+    /* cornisa de tres vueltas y la faja de entrepiso */
+    for (const [e, a, b, col] of [[.38, h - 1.3, h - 1.16, q], [.58, h - .62, h - .42, q], [.95, h - .42, h - .2, c], [1.05, h - .2, h, s]]) caja(BL, F, -.05 - (k ? .1 : 0), l + .1, 0, e, z0 + a, z0 + b, col); caja(BL, F, 0, l, 0, .3, z0 + 4.34, z0 + 4.52, q);
+    const P = k ? null : [l * .25, l * .25 + 3.6], tr = P ? [[0, P[0], 2], [P[1], l, 5]] : [[0, l, k === 1 ? 1 : Math.round(l / 3.1)]];
+    for (const [a, b, n] of tr) { const m = (b - a) / n; for (let i = 0; i <= n; i++) { const u = clamp(a + m * i, .28, l - .28); caja(BL, F, u - .25, u + .25, o - .1, o + .11, z0 + .5, z0 + h - 1.62, c); caja(BL, F, u - .34, u + .34, o - .1, o + .2, z0 + h - 1.62, z0 + h - 1.3, q); }
+      if (k !== 1) for (let i = 0; i < n; i++) { const u = a + m * (i + .5); caja(BL, F, u - .89, u + .89, o, o + .3, z0 + 5.38, z0 + 5.5, q); caja(BL, F, u - .89, u + .89, o, o + .3, z0 + 6.02, z0 + 6.14, q); caja(BL, F, u - .82, u + .82, o, o + .2, z0 + 8.5, z0 + 8.64, q); caja(BL, F, u - .82, u + .82, o, o + .16, z0 + 1.12, z0 + 1.25, q); caja(BL, F, u - .82, u + .82, o, o + .18, z0 + 4.14, z0 + 4.28, q); } }
+    if (P) { const m = (P[0] + P[1]) / 2, zt = z0 + h; for (const u of [P[0] + .28, P[1] - .28]) { const e = enF(F, u, .5, 0); tubo(BL, e[0], e[1], z0 + 4.9, zt - 1.3, .2, .17, q, 9); caja(BL, F, u - .3, u + .3, .15, .8, z0 + 4.52, z0 + 4.9, c); caja(BL, F, u - .3, u + .3, .15, .8, z0 - 2.4, z0 + 4.34, c); }
+      /* frontón partido por la cornisa, con sus dos copas */
+      const A = u => enF(F, m + u, 1, zt - .02), T = enF(F, m, 1, zt + 1.25), B = u => enF(F, m + u, .1, zt - .02), Tb = enF(F, m, .1, zt + 1.25); BL.tri(A(-2.3), A(2.3), T, null, c); BL.tri(B(2.3), B(-2.3), Tb, null, c); BL.quad(A(-2.3), T, Tb, B(-2.3), null, s); BL.quad(T, A(2.3), B(2.3), Tb, null, s); barra(BL, A(-2.45), [T[0], T[1], T[2] + .05], .11, q); barra(BL, A(2.45), [T[0], T[1], T[2] + .05], .11, q); }
+    for (const u of k === 0 ? [l * .25 - .2, l * .25 + 3.8, l - .3] : k === 1 ? [l - .1] : []) { const e = enF(F, u, .45, 0); tubo(BL, e[0], e[1], zt0(z1), z1 + .35, .22, .16, c, 8); tubo(BL, e[0], e[1], z1 + .35, z1 + .7, .16, .32, c, 8); tubo(BL, e[0], e[1], z1 + .7, z1 + 1.05, .32, .05, s, 8); } }); }
+const zt0 = z => z - .1;
+const C1210 = calle({ id: 'calle-17-carrera-12-a-10', rotulo: 'Cl. 17', calles: ['Cra. 12', 'Cra. 10'], eje: eje(CD, 4, 3129, 3246), HW: 4.6, BOCA: 3.4, anden: 5, S0: 10, S1: 125, cruces: [6.6, 128.4], tabla: [], esp: P17, semilla: 1705, sentido: 1, farola: 1, sinEsquina: [0, 1], piso: 'asfalto', tono: .7, baldosa: 3, tinteBaldosa: [.72, .67, .6], postes: 0, sinCable: 1, lienzo: [512, 512], salta: () => true,
+  dens: (b, sd) => (sd === N ? .6 : 0), libre: (s, sd) => s < 88 || s > 96, taxi: () => .15, motos: [4], paramento: [[N, 0, 94, 6], [N, 94, 106.5, 9.4], [N, 106.5, 135, 9.1], [S, 0, 135, 6.4]],
+  antes: X => { sinFondo(X); for (const P of X.vias) { const pv = P.sinFarola; P.sinFarola = (x, y) => (pv && pv(x, y)) || X.dentro(x, y); }
+    /* los senderos del mapa que cruzan de Victoria a la plaza dejaban losas sueltas sobre la calzada */
+    const encima = (x, y) => { const q = X.st(x, y); return q[0] > X.S0 && q[0] < X.S1 && Math.abs(q[1]) < X.HW + .6; };
+    for (const r of W.roads) { const Q = r.P; if (!Q || r.cls < 3 || X.vias.includes(Q) || X.C.otros.has(Q)) continue; let hay = false; for (let k = r.a; k <= r.b && !hay; k++) hay = Q[k * 2] > 3040 && Q[k * 2] < 3115 && Q[k * 2 + 1] > 3115 && Q[k * 2 + 1] < 3265; if (!hay) continue; const pv = Q.sinCalzada; Q.sinCalzada = (x, y) => (pv && pv(x, y)) || encima(x, y); } }, prep: orillas, calcos: sinNombre,
+  piezas: X => { const J = juego(), { pt, marcoEje, grp } = X, Tz = tiras(J, X), z3 = (s, o) => gt(...pt(s, o)) + ZA, OCR = rgb('#d8a83a'); viste(J, 3063.2, 3220.1); republicano(J);
+    /* bahía de parqueo de rayas amarillas, división de carriles y borde */
+    for (let s = 13; s < 122; s += 5.5) Tz(s, s + 2, 2.35, 2.47, OCR); for (let s = 14; s < 120; s += 8) Tz(s, s + 3.4, -1.12, -1, BLA); Tz(11, 124, -4.35, -4.25, AMA); for (const [a, b] of [[86, 88.5], [96, 98.5]]) Tz(a, b, 2.35, 4.5, OCR);
+    /* las puntas de la bahía: el andén avanza hasta la calzada angosta */
+    for (const [a, b] of [[8.4, 10.2], [124.8, 126.6]]) caja(J.BL, marcoEje(a, 0), 0, b - a, 2.45, 6, z3((a + b) / 2, 4) - .7, z3((a + b) / 2, 4), [.36, .335, .3]);
+    /* adoquín hasta los muros de la esquina */
+    piso(J.BL, marcoEje(93.5, 0), 0, 32, 4.75, 9.7, ZA - .012, [.3, .275, .245], 1.5);
+    /* y en las dos puntas, donde el andén del mapa se corta antes de llegar */
+    { const MX = [[3066.5, 3105], [3069, 3126], [3071, 3139], [3082, 3225], [3086, 3258]], mx = y => { let k = 1; while (k < MX.length - 1 && MX[k][1] < y) k++; const a = MX[k - 1], b = MX[k]; return lerp(a[0], b[0], (y - a[1]) / (b[1] - a[1])); }, muro = y => (y < 3251.5 ? 3071.5 + (y - 3225.5) * .1346 : 3075 - (y - 3251.5) * .75) + .1, ap = y => (y < 3240 ? 3085.45 + (y - 3210) * .1167 : 3088.95 + (y - 3240) * .132) + .15;
+      const rell = (y0, y1, xa, xb) => { const n = Math.ceil((y1 - y0) / 1.2); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const a = lerp(y0, y1, i / n), b = lerp(y0, y1, (i + 1) / n), q = (y, k) => g3(lerp(xa(y), xb(y), k / 3), y, ZA + .06), k = .94 + hash2(a, j) * .12; J.BL.quad(q(a, j), q(a, j + 1), q(b, j + 1), q(b, j), null, [.3 * k, .275 * k, .245 * k]); } };
+      rell(3243.4, 3255.4, muro, y => mx(y) - 3.62); rell(3243.4, 3251.6, y => mx(y) + 3.62, ap); rell(3120.5, 3131, y => mx(y) - 7.1, y => mx(y) - 3.62); rell(3120.5, 3131, y => mx(y) + 3.62, y => 3073.9 + (y - 3118.4) * .1165); }
+    farola(J, marcoEje(99, 5.1), z3(99, 5.1)); farola(J, marcoEje(115.5, 5.1), z3(115.5, 5.1)); farola(J, marcoEje(60, 5.1), z3(60, 5.1));
+    { const F = marcoEje(66, -7.9), z = z3(66, -7.4), e = (u, o) => enF(F, u, o, 0); caja(J.BL, F, .03, 2.57, -.02, 1.67, z - .4, z + 2.25, [.45, .47, .49]); caja(J.BL, F, -.15, 2.75, -.2, 1.95, z + 2.25, z + 2.35, [.35, .36, .38]); pared(J, e(0, 1.7), e(2.6, 1.7), z, z + 2.25, P17.caseta, .4, 1.2); pared(J, e(0, -.05), e(0, 1.7), z, z + 2.25, P17.caseta, .4, 1.2); pared(J, e(2.6, 1.7), e(2.6, -.05), z, z + 2.25, P17.caseta, .4, 1.2); }
+    { const F = marcoEje(24, -5.9), z = z3(24, -5.9); caja(J.BL, F, -.08, .08, -.55, .55, z - .2, z + 2.6, [.3, .32, .35]); pared(J, enF(F, -.1, .5, 0), enF(F, -.1, -.5, 0), z + .3, z + 2.5, P17.paradero, 0, 1.4); pared(J, enF(F, .1, -.5, 0), enF(F, .1, .5, 0), z + .3, z + 2.5, P17.paradero, 0, 1.4); }
+    for (const [s, o, a, b, t] of [[52, -7.2, '#c8302a', '#e8e4da', 2], [84, 5.7, '#e8c63a', '#2a5fc0', 0], [90.5, 6.6, '#2f9a5a', '#e8e4da', 2], [103, 7, '#c8302a', '#e8c63a', 1]]) venta(J, marcoEje(s, o), z3(s, o), a, b, t);
+    cierra(J, grp, [2048, 2048]); } });
+
 /* ───────── del retorno del Terminal a la avenida: arboleda, patio de buses y la punta del separador ───────── */
 const EJT = [[2968, 2271], [2972, 2346], [2974, 2366], [2982, 2415], [2987, 2440], [2989.5, 2458]];
 const enT = (y, o) => { let k = 1; while (k < EJT.length - 1 && EJT[k][1] < y) k++; const a = EJT[k - 1], b = EJT[k], t = (y - a[1]) / (b[1] - a[1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [lerp(a[0], b[0], t) + (b[1] - a[1]) / l * o, y - (b[0] - a[0]) / l * o]; };   /* o > 0, al oriente */
@@ -257,7 +298,7 @@ function prepEsquina12() { oculta([[3083, 3049]]);
   for (const j of W.junc) if (deso(j.x, j.y)) j.sinAnden = true;
   siembra([[3073, 3060.4, 1, 'duranta'], [3071.4, 3060.2, 1.1, 'duranta'], [3074.6, 3060, .9, 'duranta'], [3098, 3051.5, 6, 'ficus'], [3041, 3044, 6.5, 'almendro'], [3037, 3033, 7, 'ficus']]); }
 
-const TR = [avenida, C109, C98, C87];
+const TR = [avenida, C1210, C109, C98, C87];
 /* el puente de la glorieta arrancaba hasta 1,1 m por encima de la avenida: su rampa se lleva a ras en la junta, y ahí no hay andén suelto */
 function empataPuente() { const toca = (P, k) => [[3006, 2671], [3015, 2670]].some(q => Math.hypot(P[k * 2] - q[0], P[k * 2 + 1] - q[1]) < 3);
   for (const P of new Set(W.roads.filter(r => r.cls === 0 && r.P).map(r => r.P))) { let hay = false; for (let k = 0; k < P.length / 2; k++) if (toca(P, k)) { hay = true; if (P.lift) P.lift[k] = 0; } if (!hay) continue; const pv = P.sinAnden; P.sinAnden = (x, y) => (pv && pv(x, y)) || (y > 2663 && y < 2676); }
