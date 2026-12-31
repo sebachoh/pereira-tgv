@@ -53,6 +53,8 @@ El botón **Mundo Libre** (o la tecla `U`) baja a la calle: una persona en el Pa
 
 **Ropa.** La tuerca de arriba (o la tecla `O`) abre Configuraciones, donde se cambia la prenda superior: la chaqueta de siempre o la camiseta de local 2026 del Deportivo Pereira. La cámara se pone delante para ver cómo queda, y la elección se guarda en el navegador. La camiseta sigue a la oficial en los bastones, el cuello, los puños y el escudo, y no lleva marcas ni patrocinadores.
 
+**Rendimiento.** En el mismo panel se elige cuánto trabaja (y se calienta) el equipo: *Fresco* dibuja 30 cuadros por segundo, *Normal* hasta 60 y *Máximo* no pone límites. En los dos primeros, además, el juego baja solo a 30 cuadros si nadie toca nada y la vista lleva ocho segundos quieta, y a 20 si se está usando otra ventana. La elección se guarda en el navegador.
+
 **Escalar.** Al saltar contra un muro, un andén alto o una terraza de hasta unos tres metros, la persona se agarra del borde. Si es bajo, lo pasa de una vez. Si es alto, queda colgada: `W` o `Espacio` sube, `A` y `D` la mueven de lado y `S` la suelta. Los bordes se buscan en la geometría que se ve, así que sirven en toda la ciudad; no se agarra si arriba no cabe o si hay una reja de por medio.
 
 Dentro del tren, y solo ahí, salen los botones de cámara (Detrás, Cabina, Aérea, Lateral y Pasajero), el autopiloto y el ritmo:
@@ -113,6 +115,7 @@ src/
   rios.js            cauce de los ríos que se ven desde el tren: eje asentado en la vaguada, cota del agua siempre cuesta abajo, excavación del relieve
   barrios.js          en qué barrio de Pereira o Dosquebradas cae un punto (el letrero de «dónde estamos»)
   sim.js              física del tren, composición articulada (cajas y bogies) y piloto automático
+  ritmo.js            cuadros por segundo y píxeles según el modo de rendimiento, y descanso cuando no se juega
   util.js             utilidades
   ui/hud.js           tablero, minimapa, perfil y rótulos
   ui/sound.js         sonido
@@ -126,6 +129,7 @@ src/
   gfx/near.js         casas detalladas alrededor del tren, con sus tejados a una y dos aguas
   gfx/facades.js      texturas de fachadas y cubiertas (teja, lámina ondulada, plancha, junta alzada)
   gfx/lienzos.js      guarda comprimidos los dibujos de fachadas y avisos, y los abre a tamaño completo solo cerca de la cámara
+  gfx/oculta.js       lo que tapan los edificios no se dibuja: pregunta a la tarjeta qué grupos de mallas asoman; y repasa por turnos las matrices de lo quieto
   gfx/style.js        colores y materiales de las casas; forma y material de cada cubierta
   gfx/veg.js          vegetación
   gfx/arboles.js      árboles de verdad (tronco, ramas, hojas y palmas), por especies: en 3D cerca de la cámara y en silueta lejos
@@ -337,6 +341,8 @@ src/
 - **Relieve a tres escalas.** Malla de 6 m junto a la vía (recoge terraplenes y trincheras), de 30 m en la ciudad y fundida en piezas grandes a lo lejos; más allá, la cordillera a 300 m.
 - **Regulador.** Si el equipo va justo, baja la resolución de dibujo; si va sobrado, la recupera. Si ni con la resolución al mínimo alcanza, apaga solo el posproceso.
 - **Brillo.** La escena se dibuja en un lienzo de alto rango y sale a pantalla con resplandor de lo que brilla más que el blanco (el Sol y sus destellos en el agua; de noche, faroles, ventanas y reflectores), un punto de saturación, viñeta y tramado. Son nueve pasadas pequeñas a media resolución o menos. Va siempre encendido, sin botón; `?brillo=0` en la dirección arranca sin él, para comparar. El agua de los lagos y la piscina lleva un sombreador de ondas que hace temblar el reflejo.
+- **Menos calor.** A pie se mandaban a la tarjeta de 1 000 a 2 800 órdenes de dibujo por cuadro, y casi todo quedaba detrás de la primera fila de casas. `src/gfx/oculta.js` agrupa las mallas quietas y deja de dibujar las que no asoman (consultas de oclusión): el Parque Olaya pasa de 2 697 órdenes y 7,0 millones de triángulos a 491 y 2,1; la Plaza de Bolívar de noche, de 2 162 a 287; desde el aire, donde se ve casi todo, de 2 349 a 1 758. La imagen sale igual (comparada píxel a píxel en siete vistas y tres recorridos; difieren unos pocos píxeles sueltos). El trabajo de JavaScript por cuadro, medido sin tarjeta gráfica, baja de 25-37 ms a 10-15 a pie y de 34 a 24 desde el aire. Para comparar: `?sinoculta` en la dirección o `TGV.OCU.pon(false)` en la consola. Una malla nueva entra sola; si su sombreador mueve los vértices más allá de su sitio, su geometría tiene que llevar una `boundingSphere` que los abarque.
+  - *También.* El cielo se calcula al final y solo donde se ve; el suavizado de bordes ya no se hace dos veces; las pantallas de alta densidad dibujan a 1,5 píxeles por punto en vez de 2 (en *Máximo*, a 2); los paneles ya no desenfocan lo que tienen detrás, que obligaba a rehacer ese desenfoque en cada cuadro; y las matrices de lo quieto no se recalculan en cada cuadro.
 - **Sol y sombra.** La caja de sombras se ciñe a lo que se mira: de cerca abarca 90 m a cada lado (9 cm por texel, frente a los 25 de antes) y se abre por escalones hasta 260 m al alejarse la cámara; cuesta lo mismo, porque el mapa sigue siendo uno de 2048. El Sol pesa algo más y la luz de relleno algo menos, para que se distinga lo soleado de lo sombreado. Los vidrios de las fachadas cercanas reflejan el cielo y devuelven el destello del Sol. Si el equipo va justo con la resolución ya al mínimo, las sombras bajan a 1024 antes de apagarse el brillo.
 - **Tope de distancia.** Los lugares hechos a mano dejan de dibujarse a 3 km (o a 30 veces su radio si son grandes).
 - **Pantalla de carga.** Mientras se levanta la ciudad se ve una cinemática de Pereira al amanecer, de las 5:33 a las 6:12: el centro desde el aire, el viaducto, el TGV saliendo hacia el Otún, el Bolívar Desnudo, la catedral, la estación del MegaCable y el estadio. Está grabada dentro del propio juego (`tools/cinematica/`), sin imágenes ni música de fuera, con profundidad de campo, estela de movimiento, bruma a contraluz, destello anamórfico y color de cine; el grano, la fuga de luz, la viñeta y las bandas van encima en CSS. Es un vídeo y no una escena en vivo porque el navegador lo reproduce aparte, aunque la página esté ocupada. Hay una versión horizontal y otra vertical, y solo se descarga una. Con el ahorro de datos o el movimiento reducido puestos, o con conexión 2G, queda la imagen fija. Al terminar, las bandas se abren y se funde con el vuelo de entrada de las 6.

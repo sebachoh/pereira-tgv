@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { $ } from '../util.js';
 import { PER, filo } from './persona.js';
+import { MODOS, RIT } from '../ritmo.js';
 
 const LSK = 'tgv-ropa', url = f => new URL('../../assets/' + f, import.meta.url).href;
 const PRENDAS = [{ id: 'chaqueta', n: 'Chaqueta', d: 'Paño gris con camisa', img: 'ropa-chaqueta.webp' }, { id: 'pereira', n: 'Deportivo Pereira', d: 'Camiseta de local 2026', img: 'ropa-pereira.webp', glb: 'camiseta-pereira.glb' }];
@@ -42,7 +43,8 @@ export function preparaRopa(deps, yo) {
   tuerca.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M' + L.join('L') + 'ZM12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2Z"/></svg>';
   $('.tl').appendChild(tuerca);
   panel = document.createElement('section'); panel.id = 'conf'; panel.className = 'glass'; panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Configuraciones');
-  panel.innerHTML = '<header><h2>Configuraciones</h2><button type="button" class="cierra" aria-label="Cerrar">×</button></header><h3 id="confRopa">Ropa</h3><div class="prendas" role="radiogroup" aria-labelledby="confRopa">' + PRENDAS.map(p => `<button type="button" role="radio" data-ropa="${p.id}"><img src="${url(p.img)}" alt="" width="132" height="150" loading="lazy"><b>${p.n}</b><small>${p.d}</small></button>`).join('') + '</div>';
+  panel.innerHTML = '<header><h2>Configuraciones</h2><button type="button" class="cierra" aria-label="Cerrar">×</button></header><h3 id="confRopa">Ropa</h3><div class="prendas" role="radiogroup" aria-labelledby="confRopa">' + PRENDAS.map(p => `<button type="button" role="radio" data-ropa="${p.id}"><img src="${url(p.img)}" alt="" width="132" height="150" loading="lazy"><b>${p.n}</b><small>${p.d}</small></button>`).join('') + '</div><h3 id="confRitmo">Rendimiento</h3><div class="ritmos" role="group" aria-labelledby="confRitmo">' + MODOS.map(m => `<button type="button" data-ritmo="${m.id}"><b>${m.n}</b><small>${m.d}</small></button>`).join('') + '</div>';
+  const ritmo = () => { for (const b of panel.querySelectorAll('[data-ritmo]')) b.setAttribute('aria-pressed', b.dataset.ritmo === RIT.modo.id); }; ritmo(); for (const b of panel.querySelectorAll('[data-ritmo]')) b.onclick = () => { RIT.pon(b.dataset.ritmo); ritmo(); };
   $('#stage').appendChild(panel); marca();
   tuerca.onclick = () => abreRopa(!ROPA.abierto); panel.querySelector('.cierra').onclick = () => abreRopa(false); for (const b of panel.querySelectorAll('[data-ropa]')) b.onclick = () => elige(b.dataset.ropa);
   addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.body.classList.contains('entrada')) return; if (e.code === 'KeyO') { e.preventDefault(); abreRopa(!ROPA.abierto); } else if (e.code === 'Escape' && ROPA.abierto) { e.preventDefault(); e.stopPropagation(); abreRopa(false); }

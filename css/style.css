@@ -1,6 +1,6 @@
 /* layout: la vista 3D ocupa toda la ventana; el tablero del maquinista va encima, en las esquinas */
 :root{
-  --hud:rgba(8,15,13,.62); --hud-line:rgba(255,255,255,.16); --ink:#f6f1e2; --ink2:#b8c2b8; --accent:#ff5574; --accent2:#e2b23c; --carmin:#e8334a; --go:#57d39a; --rule:#3a4a44; --ink3:#93a096; --p-fill:rgba(226,178,60,.22); --panel:#14221d;
+  --hud:rgba(8,15,13,.72); --hud-line:rgba(255,255,255,.16); --ink:#f6f1e2; --ink2:#b8c2b8; --accent:#ff5574; --accent2:#e2b23c; --carmin:#e8334a; --go:#57d39a; --rule:#3a4a44; --ink3:#93a096; --p-fill:rgba(226,178,60,.22); --panel:#14221d;
   --f-display:'Big Shoulders Display','Barlow Condensed','Arial Narrow',Impact,sans-serif; --f-body:'Barlow','Helvetica Neue',Helvetica,Arial,sans-serif; --f-cond:'Barlow Condensed','Arial Narrow','Helvetica Neue',Arial,sans-serif; --f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   color-scheme:dark;
 }
@@ -32,15 +32,15 @@ h1,h2,p,dl,dd{margin:0} button{font:inherit;color:inherit;touch-action:manipulat
 .ldbar{height:3px;margin:clamp(14px,3vh,26px) 0 12px;background:rgba(255,255,255,.22);border-radius:2px;overflow:hidden}.ldbar i{display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s ease-out}
 #loadMsg{font:600 15px/1.3 var(--f-cond);letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
 .hud{position:absolute;z-index:5}
-.glass{background:var(--hud);border:1px solid var(--hud-line);border-radius:10px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.glass{background:var(--hud);border:1px solid var(--hud-line);border-radius:10px}
 .tl{left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 210px)}
 .tr{right:12px;top:12px}
 #mini{display:block;width:176px;height:176px;border-radius:10px;border:1px solid var(--hud-line)}
-.seg{display:inline-flex;border:1px solid var(--hud-line);border-radius:8px;overflow:hidden;background:var(--hud);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.seg{display:inline-flex;border:1px solid var(--hud-line);border-radius:8px;overflow:hidden;background:var(--hud)}
 .seg button{border:0;background:none;padding:0 11px;min-height:34px;cursor:pointer;font:600 13.5px/1 var(--f-cond);letter-spacing:.06em}
 .seg button+button{border-left:1px solid var(--hud-line)}
 .seg button[aria-pressed="true"]{background:var(--ink);color:#0b1411}
-.hchip{min-height:34px;padding:0 11px;border:1px solid var(--hud-line);border-radius:8px;background:var(--hud);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer;font:600 13.5px/1 var(--f-cond);letter-spacing:.06em}
+.hchip{min-height:34px;padding:0 11px;border:1px solid var(--hud-line);border-radius:8px;background:var(--hud);;cursor:pointer;font:600 13.5px/1 var(--f-cond);letter-spacing:.06em}
 .hchip[aria-pressed="true"],.hchip[aria-expanded="true"]{border-color:var(--accent2);color:#ffd98a}
 .bl{left:12px;bottom:24px;display:flex;align-items:stretch;gap:8px}
 .speedo{display:grid;grid-template-columns:auto auto;gap:2px 12px;align-items:end;padding:8px 14px 9px}
@@ -144,3 +144,4 @@ body:not(.tren) :is(#views,#warp,#btnAuto,#btnRev,#btnHorn,.bars){display:none}
 body.ropa :is(#misiones,#yoAyuda,#focusHint){display:none!important}
 @media (max-width:700px) and (min-height:521px){#conf{top:auto;bottom:12px;width:calc(100% - 24px);max-height:46%}.prendas button{display:grid;grid-template-columns:72px 1fr;grid-template-rows:1fr auto auto 1fr;padding:0;text-align:left;column-gap:10px}.prendas img{grid-row:1/5;margin:0}.prendas b{grid-row:2}.prendas small{grid-row:3}body.ropa :is(#yoTactil,#yoAcc,#yoInfo){display:none!important}}
 @media (max-height:520px){#conf{top:52px;max-height:calc(100% - 60px)}.prendas img{height:112px;object-fit:cover;object-position:50% 20%}body.ropa :is(#yoSitio,#yoPal){display:none!important}}
+.ritmos{display:grid;gap:6px}.ritmos button{display:grid;grid-template-columns:64px 1fr;align-items:center;min-height:40px;padding:6px 10px;border:1.5px solid var(--hud-line);border-radius:8px;background:rgba(255,255,255,.05);color:inherit;text-align:left;cursor:pointer}.ritmos button:hover{background:rgba(255,255,255,.1)}.ritmos button[aria-pressed=true]{border-color:var(--accent2);box-shadow:inset 0 0 0 1.5px var(--accent2)}.ritmos b{font:700 15px/1.15 var(--f-cond)}.ritmos small{font:500 12.5px/1.2 var(--f-cond);color:var(--ink2)}
