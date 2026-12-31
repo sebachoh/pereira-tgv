@@ -122,7 +122,7 @@ export function materialMoto() {
 }
 export const instancia = (geo, mat, n, nombre) => { const i = new THREE.InstancedMesh(geo, mat, n); if (geo.attributes.aRueda) geo.setAttribute('aRod', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); i.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); i.instanceMatrix.setUsage(THREE.DynamicDrawUsage); i.count = 0; i.visible = false; i.frustumCulled = false; i.castShadow = true; i.receiveShadow = true; i.matrixAutoUpdate = false; i.userData.sinChoque = true; i.name = nombre; grupo.add(i); return i; };
 /* motos aparcadas: L = [{ p: [x, y], z, dir: [dx, dy] }]. Van todas en una sola malla fija, con su color ya puesto; quien la pide la cuelga de su grupo */
-export function motosQuietas(L, detalle) {
+export function motosAparcadas(L, detalle) {
   const lejos = MOTOS.map(m => [cuerpoMoto(m, detalle || .42), direccion(m, detalle || .42)]), G0 = [], X = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(), M = new THREE.Matrix4(), c = new THREE.Color();
   L.forEach((q, i) => { const l = Math.hypot(q.dir[0], q.dir[1]), k = (i * 7 + (i >> 2)) % 4; c.setHex(COLMOTO[(i * 5 + (i >> 1)) % COLMOTO.length]); X.set(q.dir[0] / l, 0, -q.dir[1] / l); Z.crossVectors(X, Y); M.makeBasis(X, Y, Z).setPosition(q.p[0], q.z, -q.p[1]);
     for (const g0 of lejos[k % MOTOS.length]) { const g = g0.clone().applyMatrix4(M), C = g.attributes.color, a = g.attributes.aMat; for (let j = 0; j < C.count; j++) { const f = a.getX(j); C.setXYZ(j, C.getX(j) * (1 + (c.r - 1) * f), C.getY(j) * (1 + (c.g - 1) * f), C.getZ(j) * (1 + (c.b - 1) * f)); } g.deleteAttribute('aRod'); g.deleteAttribute('aRueda'); G0.push(g); } });

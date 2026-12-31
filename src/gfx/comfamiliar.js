@@ -18,7 +18,7 @@ import { cyl, box } from './victoria.js';
 import { Obra, Mascara, caja, dentro, rnd, suelo, explanadas } from './bloques.js';
 import { lado, Lienzo, PALO } from './coomnes.js';
 import { poner } from './carros.js';
-import { motosQuietas } from './motos.js';
+import { motosAparcadas } from './motos.js';
 import { arbol } from './arboles.js';
 import { kit } from './plazasol.js';
 
@@ -190,7 +190,7 @@ export function buildComfamiliar() {
   /* motos bajo el árbol grande */
   const MO = [];
   for (const v of [-32.6, -38.2]) { for (let u = 33.5; u < 47; u += .92) if (R() < .8) { const p = xy(u + R() * .12, v + R() * .2), d = v < -35 ? DV : NV, t = (R() - .5) * .16; MO.push({ p, z: zs(p) + .06, dir: [d[0] - d[1] * t, d[1] + d[0] * t] }); } raya(xy(33, v - 1.3), xy(47, v - 1.3), .1, M.ama); raya(xy(33, v + 1.3), xy(47, v + 1.3), .1, M.ama); }
-  O.extra.push(motosQuietas(MO, .2));
+  O.extra.push(motosAparcadas(MO, .2));
   /* torres de luz */
   for (const [x, y] of [[4356, 2719.5], [4379.4, 2722.4], [4371.2, 2697.6]]) { const p = [x, y], z = zs(p); cyl(O.parts, p, z - .3, .4, .4, .9, O.M.hormigon, 10); cyl(O.parts, p, z, .17, .09, 14, O.M.poste, 8); box(O.parts, p, z + 13.7, 2.2, .12, .12, DU, O.M.poste, false); for (const d of [-.95, -.32, .32, .95]) { const c = [x + DU[0] * d + DV[0] * .2, y + DU[1] * d + DV[1] * .2]; box(O.parts, c, z + 13.75, .5, .3, .42, DU, O.M.oscuro, false); box(O.parts, [c[0] + DV[0] * .17, c[1] + DV[1] * .17], z + 13.8, .42, .04, .32, DU, O.M.luz, false); } }
   /* el aviso alto */
