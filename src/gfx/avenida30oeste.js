@@ -31,6 +31,7 @@ import { MAT } from './matecana.js';
 import { MAT_DATA } from './matecanadata.js';
 import { ENT } from './entradaaero.js';
 import * as DAT6 from './avenida30oestedata6.js';
+import { hilos } from './hilos.js';
 import './avenida30oestedata3.js';
 import './avenida30oestedata4.js';
 
@@ -269,7 +270,7 @@ function mobiliario(X) {
   const W3 = [], linea = (E, k, xa, xb, o) => { let a = null; for (let s = E.sx(xa); s <= E.sx(xb); s += 34) { let u = s; while ((dBoca(k, u) < 1.2 || enCasa(...E.pt(u, K(E, u) - E.sg * o))) && u < s + 14) u += 1; const p = E.pt(u, K(E, u) - E.sg * o), z = gz(p[0], p[1]) + ZA, q = E.at(u), n = [-q[3], q[2]], B = BL(p); tubo(B, p[0], p[1], z - .4, z + 10.4, .17, .11, [.55, .53, .49], 8); caja(B, F(p, n), -1, 1, -.05, .05, z + 9.7, z + 9.82, [.42, .4, .36]); caja(B, F(p, n), -.7, .7, -.05, .05, z + 8.6, z + 8.7, [.42, .4, .36]); if ((u | 0) % 3 === 0) tubo(B, p[0] + n[0] * .42, p[1] + n[1] * .42, z + 7.4, z + 8.2, .24, .24, [.5, .52, .54], 8);
     if (a) for (const [of, h] of [[-.95, 9.9], [0, 9.9], [.95, 9.9], [-.6, 8.75], [.6, 8.75], [.1, 7.1], [.2, 6.9], [.15, 6.6]]) for (let i = 0; i < 6; i++) for (const f of [i / 6, (i + 1) / 6]) W3.push(lerp(a.p[0] + a.n[0] * of, p[0] + n[0] * of, f), lerp(a.z, z, f) + h - 1.3 * 4 * f * (1 - f) * (h < 8 ? 1.15 : .8), -lerp(a.p[1] + a.n[1] * of, p[1] + n[1] * of, f)); a = { p, z, n }; } };
   for (const [k, xa, xb, o] of CABLES) linea(k === 'S' ? AS : AN, k + 'k', xa, xb, o);
-  if (W3.length) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(W3, 3)); ge.computeBoundingSphere(); const l = new THREE.LineSegments(ge, PROPS.mWire); l.matrixAutoUpdate = false; g.add(l); }
+  if (W3.length) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(W3, 3)); ge.computeBoundingSphere(); const l = hilos(ge, PROPS.mWire); l.matrixAutoUpdate = false; g.add(l); }
   /* semáforos: poste en el sardinel de fuera y ménsula sobre los carriles; miran a quien viene */
   for (const [x, q0] of SEMAF) { const E = q0 === 's' ? AS : AN, s = E.sx(x), o0 = K(E, s) - E.sg * .7, o1 = lerp(K(E, s), Dv(E), .8), p = E.pt(s, o0), e = E.pt(s, o1), q = E.at(s), z = gz(p[0], p[1]) + ZA, d = [-q[2] * E.sg, -q[3] * E.sg], B = BL(p); tubo(B, p[0], p[1], z - .3, z + 6.1, .12, .09, ACERO, 8); barra(B, [p[0], p[1], z + 5.9], [e[0], e[1], z + 6.1], .06, ACERO); barra(B, [p[0], p[1], z + 5.3], [e[0], e[1], z + 5.95], .035, ACERO);
     for (const [c, h] of [[E.pt(s, lerp(o0, o1, .55)), 5], [e, 5.05], [E.pt(s, o0 + E.sg * .25), 2.5]]) { const f = F(c, d); caja(B, f, -.13, .13, -.18, .18, z + h, z + h + 1, NEG); const l = enF(f, .145, 0, 0); caraSem(l[0], l[1], [z + h + .8, z + h + .49, z + h + .18], d[0], d[1]); } }

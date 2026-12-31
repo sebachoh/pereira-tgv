@@ -10,6 +10,7 @@ import { buildRoadTunnels } from './roadtunnels.js';
 import { prepCruces, tiendeCruces } from './cruces.js';
 import { orthoPatch } from './ortho.js';
 import { aguaLejos } from './rios.js';
+import { hilos } from './hilos.js';
 
 export const CITY = { hide: null, hideTex: null, uni: { uNight: { value: 0 }, uHide: { value: null }, uGrid: { value: new THREE.Vector2(1, 1) } }, group: null, roadTex: null };
 const BIG = 960, free = (g, pisa) => { g.computeBoundingSphere(); for (const k in g.attributes) if (!pisa || k !== 'position') g.attributes[k].onUpload(function () { this.array = null; }); if (g.index && !pisa) g.index.onUpload(function () { this.array = null; }); return g; };   /* pisa: conserva posiciones e índices en memoria, para andar por encima (libre/colision.js) */
@@ -217,7 +218,7 @@ function buildRoads(group) {
     for (let k = 0; k < NS; k++) b.idx.push(o, o + 1 + k, o + 1 + (k + 1) % NS);
     if (J.lift < .3 && !J.sinAnden && urbanAt(J.x, J.y)) { const w = buf(key, 0), o2 = w.pos.length / 3, R2 = J.r + 3.1; for (let k = 0; k < NS; k++) { const a = k / NS * Math.PI * 2; for (const [R, u] of [[R1 - .4, WALK[0]], [R2, WALK[1]]]) { const p = [J.x + Math.cos(a) * R, J.y + Math.sin(a) * R]; if (saca) saca(p); const x = p[0], y = p[1]; w.pos.push(x, gz(x, y) + .045, -y); w.uv.push(u, k * .2); } }
       for (let k = 0; k < NS; k++) { const a = o2 + k * 2, c = o2 + ((k + 1) % NS) * 2; w.idx.push(a, a + 1, c + 1, a, c + 1, c); } } }
-  if (SUSP.length) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(SUSP, 3)); const ln = new THREE.LineSegments(ge, new THREE.LineBasicMaterial({ color: 0x2c3036 })); ln.frustumCulled = false; group.add(ln); }
+  if (SUSP.length) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(SUSP, 3)); const ln = hilos(ge, new THREE.LineBasicMaterial({ color: 0x2c3036 })); ln.frustumCulled = false; group.add(ln); }
   const mBridge = new THREE.MeshStandardMaterial({ color: 0xb9b5aa, roughness: .9, metalness: 0, flatShading: true, side: THREE.DoubleSide, envMapIntensity: .3 });
   /* la trinchera se abre sin tocar la malla del relieve: tras pintar el terreno, una máscara marca los píxeles donde se ve su hueco
      y otra pasada borra allí la profundidad, de modo que lo que hay bajo tierra (calzada, muros) queda a la vista */

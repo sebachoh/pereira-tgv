@@ -130,6 +130,7 @@ src/
   gfx/facades.js      texturas de fachadas y cubiertas (teja, lámina ondulada, plancha, junta alzada)
   gfx/lienzos.js      guarda comprimidos los dibujos de fachadas y avisos, y los abre a tamaño completo solo cerca de la cámara
   gfx/oculta.js       lo que tapan los edificios no se dibuja: pregunta a la tarjeta qué grupos de mallas asoman; y repasa por turnos las matrices de lo quieto
+  gfx/hilos.js        cables y líneas finas: no se dibujan los tramos de menos de una fracción de píxel, que sin tarjeta gráfica salían en puntitos por delante de las fachadas
   gfx/style.js        colores y materiales de las casas; forma y material de cada cubierta
   gfx/veg.js          vegetación
   gfx/arboles.js      árboles de verdad (tronco, ramas, hojas y palmas), por especies: en 3D cerca de la cámara y en silueta lejos
