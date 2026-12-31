@@ -14,6 +14,7 @@ import { AVES, mallaAves } from './megaaves.js';
 import { pilona } from './megapilona.js';
 import { estacionOlaya, LOSA, ALZA, EJE_A, uv } from './estacionolaya.js';
 import { estacion, PLANTAS } from './megaestaciones.js';
+import { hilos } from './hilos.js';
 
 export const CABLE = { cabins: null, n: 0, len: 0, SX: null, SY: null, SZ: null, step: 8, gauge: 2.9, speed: 5, gap: 112, lento: .9, est: [], TX: null, tot: 0, dt: .5, M: 0, fina: null, vidrio: null, aves: null };
 const HC = 9.4;   /* altura del cable en las estaciones: deja el piso de la cabina a ras del andén */
@@ -41,7 +42,7 @@ export function buildMegacable() {
     { const a = R[R.length - 1], b = R[0], cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, r = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, t0 = Math.atan2(a[1] - cy, a[0] - cx); for (let q = 1; q <= 14; q++) R.push([cx + Math.cos(t0 - q / 14 * Math.PI) * r, cy + Math.sin(t0 - q / 14 * Math.PI) * r, b[2]]); }
     for (let k = 1; k < R.length; k++) pts.push(R[k - 1][0], R[k - 1][2], -R[k - 1][1], R[k][0], R[k][2], -R[k][1]);
     for (let k = 0; k < R.length; k++) { const a = R[Math.max(0, k - 1)], b = R[Math.min(R.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * GRUESO, ny = (b[0] - a[0]) / l * GRUESO, [x, y, z] = R[k]; tub.push(x + nx, z, -y - ny, x, z + GRUESO, -y, x - nx, z, -y + ny, x, z - GRUESO, -y); if (k) for (let q = 0; q < 4; q++) { const i = (k - 1) * 4 + q, j = (k - 1) * 4 + (q + 1) % 4; ix.push(i, j, j + 4, i, j + 4, i + 4); } }
-    const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); const ln = new THREE.LineSegments(ge, new THREE.LineBasicMaterial({ color: 0x24272c })); ln.frustumCulled = false; g.add(ln);
+    const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); const ln = hilos(ge, new THREE.LineBasicMaterial({ color: 0x24272c })); ln.frustumCulled = false; g.add(ln);
     const gt = new THREE.BufferGeometry(); gt.setAttribute('position', new THREE.Float32BufferAttribute(tub, 3)); gt.setIndex(ix); gt.computeVertexNormals(); const tb = new THREE.Mesh(gt, new THREE.MeshStandardMaterial({ color: 0x4b5054, roughness: .5, metalness: .7, side: THREE.DoubleSide })); tb.userData.sinChoque = true; tb.frustumCulled = false; g.add(tb); }
   /* pilonas (gfx/megapilona.js), cada una con las pendientes con las que llega y sale el cable */
   { const tw = new THREE.Group(); for (let k = 0; k < n; k++) { if (isSt(k)) continue; const x = L[k][0], y = L[k][1], a = L[k - 1], b = L[k + 1], la = span(k - 1), lb = span(k), p0 = (hz[k] - hz[k - 1] + 4 * sagOf(la)) / la, p1 = (hz[k + 1] - hz[k] - 4 * sagOf(lb)) / lb, u = [(x - a[0]) / la + (b[0] - x) / lb, (y - a[1]) / la + (b[1] - y) / lb];
