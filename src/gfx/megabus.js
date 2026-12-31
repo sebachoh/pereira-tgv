@@ -23,8 +23,9 @@ export const BUS = { list: [], group: null };
      IGAC; a El Lago la regla general la pasaba al medio de la calzada de la carrera 8.ª y dejaba en pie su bloque genérico (lago.js les
      deja el sitio entre el andén y los prados).
    · Condina (avenida 30 de Agosto, calzada sur): del lado del Parque Olaya, al norte del carril del bus, sobre su propio volumen del IGAC;
-     la regla general la pasaba a los carriles de los carros y dejaba en pie la casa genérica. */
-const SITIO = { Villavicencio: [3635, 3352], Victoria: [3139.3, 3258.1], 'Otún': [2773, 3302.5], 'Libertad CL 13-K8': [3470.6, 3444.1], 'El Lago': [2406.8, 3532], Claret: [2410.9, 3612.9], 'Cañarte K7-CL 28': [2027.7, 3658.2], Mercados: [2012, 3575.6], Condina: [2750.4, 2897.8] };
+     la regla general la pasaba a los carriles de los carros y dejaba en pie la casa genérica.
+   · Central (carrera 6 con calle 20): al sur del carril, pegada al pasaje del centro comercial Estación Central. La levanta estacioncentral.js. */
+const SITIO = { Villavicencio: [3635, 3352], Victoria: [3139.3, 3258.1], 'Otún': [2773, 3302.5], 'Libertad CL 13-K8': [3470.6, 3444.1], 'El Lago': [2406.8, 3532], Claret: [2410.9, 3612.9], 'Cañarte K7-CL 28': [2027.7, 3658.2], Mercados: [2012, 3575.6], Condina: [2750.4, 2897.8], Central: [2873.1, 3657.7] };
 
 /* antes de levantar la ciudad: qué estaciones caben (las que caen sobre la vía del tren, no) y fuera su volumen genérico */
 /* ¿un carro centrado en (x, y) quedaría montado en una estación? */
@@ -66,6 +67,7 @@ export function buildMegabus() {
   const dec = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: .85, metalness: 0, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -18 }, o)), mLine = dec({ color: 0xd9b422 }), mWord = dec({ map: word, alphaTest: .45 });
   const unit = new THREE.BoxGeometry(1, 1, 1), PH = .95, RL = 8.5, DL = { pos: [], idx: [] }, DW = { pos: [], uv: [], idx: [] };
   for (const s of BUS.list) {
+    if ((W.estacionPropia || []).includes(s.name)) continue;
     const { L, Wd } = s, hw = Wd / 2, th = Math.atan2(s.uy, s.ux), zA = gz(s.cx - s.ux * L / 2, s.cy - s.uy * L / 2), zB = gz(s.cx + s.ux * L / 2, s.cy + s.uy * L / 2), g = new THREE.Group();
     g.position.set(s.cx, (zA + zB) / 2, -s.cy); g.quaternion.setFromEuler(new THREE.Euler(0, th, Math.atan2(zB - zA, L), 'YZX'));
     /* caja en el sistema de la estación: x a lo largo, y hacia arriba, z a lo ancho */
