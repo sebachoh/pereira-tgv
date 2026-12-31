@@ -12,7 +12,7 @@
      concreto, los tótems, las astas y, al oriente, el frente del bar junto a la entrada de Pereira Plaza;
    · detrás, la terraza de la piscina (su planta es la del mapa) con el antepecho blanco en V sobre el centro comercial.
    Lo que no se ve desde la calle es estimado: la cota de la terraza de la piscina, las alturas de piso (2,9 m) y del basamento,
-   el talud de los machones y lo que hay en la cubierta. Pereira Plaza, al sur y al oriente, sigue siendo el volumen genérico.
+   el talud de los machones y lo que hay en la cubierta. Pereira Plaza, al sur y al oriente, está en pereiraplaza.js.
    Los nombres de los avisos son los reales, en letra corriente; el emblema es un dibujo sencillo. */
 import * as THREE from 'three';
 import { W, gz } from '../world.js';
