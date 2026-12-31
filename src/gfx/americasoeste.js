@@ -21,6 +21,7 @@ import { SUU, enMascara } from './ucpsuelo.js';
 import { utiles } from './americascentro.js';
 import { FAC } from './americasfac.js';
 import { MESAS, CASITAS, OESTE } from './americasdata.js';
+import { VIAS_SH, enCalleSH } from './santahelena.js';
 
 export const GLO = { x: -328, y: 2745, r: 21.4, R: 31 };
 const PS = 5, X0 = -930, Y0 = 2650, NX = 187, NY = 53, CX = (NX - 1) / 2, CY = (NY - 1) / 2;   /* X0 y Y0 caen en los nudos de la malla del anexo */
@@ -47,13 +48,13 @@ export function prepOeste(top, en, solidos) {
   const f = MAT.fino, s = MAT.sinCelda, o = MAT.ajeno;
   MAT.fino = (x, y) => (enOe(x, y) ? sueloOe(x, y) : f ? f(x, y) : undefined); MAT.sinCelda = (i, j) => cuadro(i - IA, j - JA) || (s ? s(i, j) : false);
   { const f2 = MAT.sinFalda; MAT.sinFalda = (x, y) => (Math.abs(x) < 1 && cuadro(CX - 1, Math.floor((y - Y0) / 10))) || (f2 ? f2(x, y) : false); }   /* en el borde del mapa la malla propia ya trae su faldón */
-  MAT.omiteVias = new Set([...(MAT.omiteVias || []), ...GIRO, ...ARREGLO, ...[...PROPIAS].filter(i => i !== 74583875), 1011656538, 1011656539, 1011711893, 1216266478, 1216266479, 1011966914, 1011966915]);
+  MAT.omiteVias = new Set([...(MAT.omiteVias || []), ...GIRO, ...ARREGLO, ...[...PROPIAS].filter(i => i !== 74583875), 1011656538, 1011656539, 1011711893, 1216266478, 1216266479, 1011966914, 1011966915, ...VIAS_SH]);
   const zona = (x, y, m) => x > -900 && x < 1 && y > 2650 && y < 2910 && (en(x, y, m) > 0 || enGlo(x, y, m - 2)), pol = solidos.map(P => { const c = centro(P); return { P, c, r: Math.max(...P.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]))) }; });
   MAT.ajeno = (x, y, m) => (m === 6 ? zona(x, y, .4) : m === undefined && x > -900 && x < 4 && y > 2650 && y < 2910 && (zona(x, y, 6.5) || pol.some(q => Math.hypot(q.c[0] - x, q.c[1] - y) < q.r + 4 && (dentro(x, y, q.P) || dlinea(x, y, q.P, true) < 3)))) || (o ? o(x, y, m) : false);
 }
 function malla(g) {
   const { H, en } = OE, h = (i, j) => H[clamp(j, 0, NY - 1) * NX + clamp(i, 0, NX - 1)], IA = Math.round((X0 - AD.x0) / 10), JA = Math.round((Y0 - AD.y0) / 10), z = new Float32Array(NX * NY), nor = new Float32Array(NX * NY * 3), col = new Float32Array(NX * NY * 3); let tri = 0;
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, dx = (h(i + 1, j) - h(i - 1, j)) / (2 * PS), dy = (h(i, j + 1) - h(i, j - 1)) / (2 * PS), l = Math.hypot(dx, dy, 1); z[k] = H[k] - (en(X0 + i * PS, Y0 + j * PS, 2.6) ? .34 : 0); nor[k * 3] = -dx / l; nor[k * 3 + 1] = 1 / l; nor[k * 3 + 2] = dy / l;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, dx = (h(i + 1, j) - h(i - 1, j)) / (2 * PS), dy = (h(i, j + 1) - h(i, j - 1)) / (2 * PS), l = Math.hypot(dx, dy, 1); z[k] = H[k] - (en(X0 + i * PS, Y0 + j * PS, 2.6) || enCalleSH(X0 + i * PS, Y0 + j * PS, 2.6) ? .34 : 0); nor[k * 3] = -dx / l; nor[k * 3 + 1] = 1 / l; nor[k * 3 + 2] = dy / l;
     for (let e = 0; e < 3; e++) { const c = (a, b) => (MAT.col ? MAT.col[(Math.min(AD.ny - 1, b + JA) * AD.nx + Math.min(AD.nx - 1, a + IA)) * 3 + e] : [.1, .2, .06][e]); col[k * 3 + e] = (c(i >> 1, j >> 1) + c((i + 1) >> 1, j >> 1) + c(i >> 1, (j + 1) >> 1) + c((i + 1) >> 1, (j + 1) >> 1)) / 4; } }
   const mia = (a, b) => cuadro(a, b) && !(SUU.listo && enMascara(X0 + a * 10 + 5, Y0 + b * 10 + 5));
   for (let a0 = 0; a0 < CX; a0 += 24) { const id = new Map(), pos = [], no = [], co = [], ix = [], v = (i, j) => { const k = j * NX + i; let q = id.get(k); if (q === undefined) { id.set(k, q = pos.length / 3); pos.push(X0 + i * PS, z[k], -(Y0 + j * PS)); for (let e = 0; e < 3; e++) { no.push(nor[k * 3 + e]); co.push(col[k * 3 + e]); } } return q; };
@@ -113,7 +114,7 @@ export function sectorOccidental(X, H) {
         if (sard) for (const [q, w, s] of [[pa.l, l, -1], [r, pa.r, -1]]) { const c = [(q[0] + w[0]) / 2, (q[1] + w[1]) / 2]; if (en(c[0], c[1], .3) || X.enOtra(c[0], c[1], -.35)) continue; const [ex, ey, el] = dir(q, w); caja(BL(q), F(q, [ex, ey]), 0, el + .03, -.18, 0, gz(q[0], q[1]) - .3, gz(q[0], q[1]) + ZA, sard); } } pa = { l, r, v, libre }; }); };
   const enN = (x, y) => en(x, y, -.6) > 0; for (const [P, hw] of [[[[-349, 2766], [-346, 2772], [-346, 2784], [-351, 2799], [-368, 2829]], 3.6], [[[-316, 2773], [-326, 2781], [-346, 2803], [-368, 2829]], 3.4]]) cinta(P, hw, 'asf', ZC - .015, C.ama, enN);
   /* calles de adentro de los conjuntos y del barrio */
-  for (const P of [[[356, 2628], [351, 2648], [338, 2674]], [[-532, 2783], [-529, 2800], [-515, 2843]], [[27, 2755], [41, 2801]], [[59.5, 2748.5], [74, 2795]], [[91.5, 2742], [105, 2787]], [[123, 2736], [137, 2780]], [[-1, 2768], [7, 2806]], [[-22, 2814], [8, 2807], [41, 2802], [74, 2796], [105, 2788], [150, 2776]], [[715, 2666], [689, 2717]], [[756.6, 2675], [732.6, 2719]], [[783, 2684], [758, 2726]]]) cinta(P, 2.7, 'asf', ZC - .015, C.gris, enN);
+  for (const P of [[[356, 2628], [351, 2648], [338, 2674]], [[-532, 2783], [-529, 2800], [-515, 2843]], [[715, 2666], [689, 2717]], [[756.6, 2675], [732.6, 2719]], [[783, 2684], [758, 2726]]]) cinta(P, 2.7, 'asf', ZC - .015, C.gris, enN);
   for (const Q of AD.vias) if (ARREGLO.has(Q[4]) && Q[4] !== 149578514 && Q[4] !== 150913640) { const P = []; for (let k = 5; k + 1 < Q.length; k += 2) P.push([Q[k] / 10, Q[k + 1] / 10]); cinta(P, 3.3, 'asf', ZC - .015, C.gris, enN); }
   { const { x, y, r, R: R1 } = GLO, p = (a, q, z) => at3([x + Math.cos(a) * q, y + Math.sin(a) * q], z), B = bz('pas', x), n = 72; for (let k = 0; k < n; k++) { const a = k / n * 6.2832, b = (k + 1) / n * 6.2832; for (const [q0, q1] of [[0, 7], [7, 14], [14, r]]) B.quad(p(a, q0, ZA - .03), p(a, q1, ZA - .03), p(b, q1, ZA - .03), p(b, q0, ZA - .03), [Math.cos(a) * q0 / 5, Math.sin(a) * q0 / 5, Math.cos(a) * q1 / 5, Math.sin(a) * q1 / 5, Math.cos(b) * q1 / 5, Math.sin(b) * q1 / 5, Math.cos(b) * q0 / 5, Math.sin(b) * q0 / 5], null);
       const m = (a + b) / 2, co = Math.abs(Math.cos(m)), fuera = !en(x + Math.cos(m) * (r + .3), y + Math.sin(m) * (r + .3), .1); if (fuera) { const A = p(a, r, 0), D = p(b, r, 0); BL([x, y]).quad([A[0], A[1], A[2] - .2], [D[0], D[1], D[2] - .2], [D[0], D[1], D[2] + ZA], [A[0], A[1], A[2] + ZA], null, C.ama); const I = p(a, r - .22, ZA), J = p(b, r - .22, ZA); BL([x, y]).quad(I, [A[0], A[1], A[2] + ZA], [D[0], D[1], D[2] + ZA], J, null, C.ama); }

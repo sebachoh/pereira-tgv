@@ -31,6 +31,7 @@ import { sectorCentral } from './americascentro.js';
 import { alturaMat } from './matecana.js';
 import { GLO, prepOeste, sectorOccidental, siembraOeste, viasOeste, hileras } from './americasoeste.js';
 import { FAC } from './americasfac.js';
+import { PLAT, sueloSH, enCalleSH } from './santahelena.js';
 import { ORI, OCC, PUNTA, F_ORI, D_ORI, F_OCC, D_OCC, AND_ORI, AND_OCC, SEP_ORI, SEP_OCC, ASF_OCC, ASF_ORI, MUSEO, PARADEROS, CEBRAS, ENTRADAS, MESAS, EDIF, NUEVOS, TAL, OESTE } from './americasdata.js';
 
 export const AME = { ready: false, listo: false, group: null, bocas: [], tri: 0 };
@@ -70,14 +71,14 @@ export function padAmericas() {
   /* barrancos: el barrio o el almacén queda en alto, detrás del andén. Solo suben el relieve, nunca lo bajan */
   const tal = TAL.map(([c, xa, xb, o0, o1, h, fin]) => { const E = c === 's' ? S : N, s0 = sx(E, xa), s1 = sx(E, xb), P = []; for (let s = s0; s <= s1; s += 10) P.push(E.pt(s, 0), E.pt(s, -E.sg * (fin + 40))); const X = P.map(p => p[0]), Y = P.map(p => p[1]); return { E, s0, s1, o0, o1, h, fin, b: [Math.min(...X) - 14, Math.max(...X) + 14, Math.min(...Y) - 14, Math.max(...Y) + 14] }; });
   const barranco = (x, y, z) => { for (const t of tal) { if (x < t.b[0] || x > t.b[1] || y < t.b[2] || y > t.b[3]) continue; const q = t.E.st(x, y, t.fin + 40); if (!q) continue; const d = -t.E.sg * (q[1] - t.E.K(q[0])), l = sm((q[0] - t.s0 + 7) / 14) * sm((t.s1 + 7 - q[0]) / 14); if (d < t.o0 || l <= 0) continue; const m = zE.get(t.E)(q[0]) + t.h * sm((d - t.o0) / (t.o1 - t.o0)), w = l * (1 - sm((d - t.fin) / 36)); if (m > z) z = lerp(z, m, w); } return z; };
-  const top = (x, y, z) => { z = barranco(x, y, glo(x, y, mesa(x, y, z))); let w = 0, sz = 0, k = 0;
+  const zav = x => zE.get(N)(sx(N, x)), top = (x, y, z) => { z = sueloSH(x, y, barranco(x, y, glo(x, y, mesa(x, y, z))), zav); let w = 0, sz = 0, k = 0;
     for (const E of EJES) { const q = E.st(x, y, 30); if (!q) continue; const s = q[0], a = E.K(s), b = E.M(s), lo = Math.min(a, b) - 3.6, hi = Math.max(a, b) + 3.6, e = Math.max(lo - q[1], q[1] - hi, 0), c = (1 - sm(e / 12)) * sm(s / 20) * sm((E.L - s) / 20) * (E === N ? sm(libre(s)) : 1); if (c <= 0) continue; const v = c / (1 + e * e); sz += zE.get(E)(s) * v; w += v; if (c > k) k = c; }
     return w > 0 ? lerp(z, sz / w, k) : z; };
-  (W.pads = W.pads || []).push(AME.pad = { x0: Math.max(-1, PUNTA - 5), y0: 2265, x1: 2992, y1: 2900, top, cut: (x, y, z) => top(x, y, z) - (en(x, y, x < 880 ? 2.4 : 1.4) || (x < 880 && mesas.some(m => m.h && x > m.b[0] && x < m.b[1] && y > m.b[2] && y < m.b[3] && dentro(x, y, m.P))) ? .32 : 0), calles: true }); AME.top = top;
+  (W.pads = W.pads || []).push(AME.pad = { x0: Math.max(-1, PUNTA - 5), y0: 2265, x1: 2992, y1: 2945, top, cut: (x, y, z) => top(x, y, z) - ((x < 185 && enCalleSH(x, y, 2.6)) || en(x, y, x < 880 ? 2.4 : 1.4) || (x < 880 && mesas.some(m => m.h && x > m.b[0] && x < m.b[1] && y > m.b[2] && y < m.b[3] && dentro(x, y, m.P))) ? .32 : 0), calles: true }); AME.top = top;
 }
 /* el suelo de más allá del borde del mapa: después del anexo del aeropuerto y antes de la Católica */
 export function sueloAmericas() { if (AME.top) prepOeste(AME.top, en, [...solidos(), [[-545, 2795], [-520, 2788], [-512, 2850], [-535, 2850]], [[-250, 2764], [-150, 2764], [-150, 2845], [-250, 2845]], [[-250, 2676], [0, 2676], [0, 2728], [-250, 2728]], [[-150, 2764], [-78, 2764], [-78, 2794], [-150, 2794]]]); }
-const solidos = () => (AME.solidos = AME.solidos || [...OESTE.map(o => o[0]), ...hileras().map(c => c.P)]);
+const solidos = () => (AME.solidos = AME.solidos || [...OESTE.map(o => o[0]), ...hileras().map(c => c.P), PLAT]);
 
 /* ───────── antes de levantar la ciudad ───────── */
 const bDe = (x, y) => { let r = -1, rd = 1e9; for (let b = 0; b < W.nb; b++) { if (Math.abs(W.bCx[b] - x) > 70 || Math.abs(W.bCy[b] - y) > 70 || W.bHide[b]) continue; if (!dentro(x, y, ringOf(b).P)) continue; if (W.bR[b] < rd) { rd = W.bR[b]; r = b; } } return r; };
