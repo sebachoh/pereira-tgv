@@ -93,6 +93,9 @@ export function prepCircunvalar() {
     Q.ponFarola = (x, y) => { const q = st(x, y, 14); if (!q || q[0] < S0 + 1 || q[0] > S1 - 1) return null; let s = q[0]; const m = CIRC.bocas.find(v => v.sd < 0 && Math.abs(s - v.s) < v.hb + RADIO + .6); if (m) s = m.s + (s < m.s ? -1 : 1) * (m.hb + RADIO + .8); return pt(s, FAROLA); };
   }
   for (const Q of otros) { gancho(Q, 'sinAnden', enNucleo); gancho(Q, 'sinPoste', enCorredor); gancho(Q, 'sinFarola', enCorredor); }
+  /* los senderos del mapa que cruzan la avenida: sobre la calzada quedaban como losas sueltas */
+  const enAvenida = (x, y) => dentro(x, y, CS - .2, CN + .2);
+  for (const r of W.roads) { const Q = r.P; if (!Q || r.cls < 5 || vias.has(Q)) continue; let hay = false; for (let k = r.a; k <= r.b && !hay; k++) hay = cerca(Q[k * 2], Q[k * 2 + 1]); if (hay) gancho(Q, 'sinCalzada', enAvenida); }
   if (W.junc) for (const J of W.junc) if (enCorredor(J.x, J.y)) J.sinAnden = true;
   { const prev = W.sinSenal; W.sinSenal = (x, y) => (prev && prev(x, y)) || dentro(x, y, CS - 7.5, CN + 6.5); }   /* semáforos, señales y casetas: los pone este módulo */
   /* los árboles del mapa que caen en el corredor: se vuelven a sembrar por especie al levantar */

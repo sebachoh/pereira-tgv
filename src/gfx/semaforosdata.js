@@ -4,6 +4,7 @@
      «ola verde», octubre de 2025: dos semáforos por poste, ciclos de 60 y 70 s sin coordinar, dos grupos peatonales en la calle 24);
      carrera 8.ª con calle 20 (Alcaldía de Pereira, mayo de 2022); calle 14 con Circunvalar (cebras semaforizadas de OpenStreetMap).
      Carrera 7.ª con calles 13, 14, 16, 17, 19, 21, 23 a 33 y carrera 8.ª con calles 13, 14, 16, 21, 23 a 28, 30 y 31: vistos en Street View (el punto exacto del poste es aproximado).
+     Carrera 6.ª con calles 13, 14, 17, 18, 19, 21, 26 y 27: vistos en Street View (2019 y 2024); en las demás esquinas de la 6.ª no se ve ninguno.
    · estimado: las carreras 7.ª y 8.ª en las demás esquinas del Centro. Son los dos ejes principales, pero cada esquina está por verificar. */
 const C = 'confirmado', E = 'estimado';
 export const CRUCES_SEM = [
@@ -22,4 +23,5 @@ export const CRUCES_SEM = [
   [1904, 3679, C, 'Carrera 7 con calle 30'], [1811, 3691, C, 'Carrera 7 con calle 31'], [1715, 3701, C, 'Carrera 7 con calle 32'], [1626, 3711, C, 'Carrera 7 con calle 33'],
   [2265, 3541, C, 'Carrera 8 con calle 26'], [2172, 3552, C, 'Carrera 8 con calle 27'], [2079, 3562, C, 'Carrera 8 con calle 28'], [1893, 3584, C, 'Carrera 8 con calle 30'],
   [1801, 3596, C, 'Carrera 8 con calle 31'],
-  [3001, 2579, C, 'Calle 17 con carrera 17'], [3007, 2630, E, 'Calle 17 con carrera 16 Bis'], [3063, 3072, E, 'Calle 17 con carrera 12']];
+  [3001, 2579, C, 'Calle 17 con carrera 17'], [3007, 2630, E, 'Calle 17 con carrera 16 Bis'], [3063, 3072, E, 'Calle 17 con carrera 12'],
+  [3500, 3589, C, 'Carrera 6 con calle 13'], [3400, 3601, C, 'Carrera 6 con calle 14'], [3125, 3633, C, 'Carrera 6 con calle 17'], [3033, 3644, C, 'Carrera 6 con calle 18'], [2939, 3655, C, 'Carrera 6 con calle 19'], [2752, 3676, C, 'Carrera 6 con calle 21'], [2286, 3730, C, 'Carrera 6 con calle 26'], [2194, 3740, C, 'Carrera 6 con calle 27']];
