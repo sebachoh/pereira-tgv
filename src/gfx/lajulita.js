@@ -81,7 +81,7 @@ const NAVES = [[[3905.8, 2060.8], [3931.9, 2040], [3921.5, 2023.3], [3894.4, 204
 const BLANCOS = [[[4149, 1978], [4171, 1993.6], [4179, 1972.7], [4158.4, 1960.2]], [[4180.3, 1958.1], [4201, 1970.6], [4208, 1954], [4190.7, 1940.4]]];
 const CASETA = [[3787, 1752.6], [3795, 1753.6], [3794.2, 1759.8], [3786.2, 1758.8]], GARITA = [3762.5, 1866.6];
 /* pisos y estilo de las que se reconocen en la foto; las demás salen de su cota y del color de su cubierta */
-const FICHA = { 7300: { e: 'tor', col: [.86, .87, .88] }, 7256: { e: 'tor', col: [.84, .86, .88] }, 7222: { e: 'apt', r: 'met' }, 8412: { e: 'apt', r: 'met' }, 7201: { e: 'apt', r: 'met' }, 8420: { e: 'tor', col: [1, .95, .88], r: 'met' }, 7218: { e: 'res', col: [.93, .93, .92] },
+const FICHA = { 7300: { e: 'tor', col: [.86, .87, .88] }, 7256: { e: 'tor', col: [.84, .86, .88] }, 7222: { e: 'apt', r: 'met' }, 8412: { e: 'apt', r: 'met' }, 7201: { e: 'apt', r: 'met' }, 7218: { e: 'res', col: [.93, .93, .92] },
   7148: { e: 'con' }, 7134: { e: 'bla' }, 8419: { e: 'bla' }, 8421: { e: 'con' }, 8422: { e: 'con' }, 8411: { e: 'bla' }, 8414: { e: 'blq' } };
 /* la torre de consultorios de la glorieta (planta del mapa) y, de la foto aérea, los lotes de tierra y los pedazos de bosque */
 const ARTM = [[3790, 2136], [3793, 2132.5], [3801, 2138], [3802, 2136.5], [3826.5, 2156], [3826, 2161], [3796.5, 2165], [3794, 2162.5]];
@@ -250,7 +250,7 @@ function O_libre(p) { for (let b = 0; b < W.nb; b++) if (Math.abs(W.bCx[b] - p[0
 /* ───────── el barrio ───────── */
 function barrio(O, M, R, pon, carro, listones) {
   const TIN = [[1, 1, 1], [1, .97, .91], [.95, .97, 1], [1, .94, .88]], ladrillo = (x, y) => x > 4050 && y > 2028;   /* las casas de la carrera 18 son de ladrillo; las demás, blancas */
-  D.edif.forEach(([id, z, t, P0, H0], i) => { if (id === 8411) return;   /* la placa de la piscina de la torre: su borde pisa la carrera 18 */
+  D.edif.forEach(([id, z, t, P0, H0], i) => { if (id === 8411 || id === 8420) return;   /* la placa de la piscina de la torre: su borde pisa la carrera 18; el Pinamar (8420) va aparte, en pinamar.js */
     const P = antih(P0), H = H0.map(horar), f = FICHA[id] || {}, c = centro(P), A = Math.abs(areaP(P)); let zs = 0, zx = -1e9; for (const p of P) { const q = suelo(p[0], p[1]); zs += q; zx = Math.max(zx, q); } zs = lerp(zs / P.length, zx, .5) + .12;
     const inc = t === 't', h = z > zs + 2.2 ? z - zs - (inc ? 1.4 : .9) : 3.6, n = Math.max(1, Math.round(h / (h > 25 ? 3.1 : 3.3))), e = f.e || (h > 24 ? 'tor' : inc && ladrillo(c[0], c[1]) ? 'apt' : t === 'b' || (!inc && A > 150) ? 'bla' : 'cas');
     /* los lienzos llevan pisos de 3,5 m: la planta baja se acomoda para que la cubierta quede en su cota */
@@ -262,12 +262,13 @@ function barrio(O, M, R, pon, carro, listones) {
     for (const s of [-1, 1]) { const Bt = O.buf(O.T.met); for (let k = 0; k < n; k++) { const a = -1.5708 + k / n * 3.14159, b = a + 3.14159 / n, q = cj.pt(s * cj.L / 2, 0), u = p(s * (cj.L / (cj.L + 1)), a), v = p(s * (cj.L / (cj.L + 1)), b); Bt.tri([q[0], q[1], z + 5], u, v, [0, 0, .4, .4, .8, .4]); } } LJU.casas++; });
   BLANCOS.forEach((P, i) => { O.edificio(antih(P), [], { n: 12, e: 'res', r: 'met', col: [1, .99, .96] }, 40 + i); LJU.casas++; });
   /* zonas duras, piscinas y cancha */
-  for (const [t, P] of D.duras) O.losa(P, null, t === 1 ? .07 : .05, t === 1 ? O.S.con : O.S.asf, t === 1 ? 2 : 6, null, 4);
-  for (const P of D.piscinas) { if (Math.abs(areaP(P)) < 10) continue; const c = centro(P), z = suelo(c[0], c[1]), Q = antih(P); O.tapa(Q, null, z + .16, O.S.agua, 4, caja(P)); const B = O.buf(M.con, false, 2); for (let k = 0; k < Q.length; k++) { const a = Q[k], b = Q[(k + 1) % Q.length], u = p => { const d = Math.hypot(p[0] - c[0], p[1] - c[1]) || 1; return [p[0] + (p[0] - c[0]) / d * 1.1, p[1] + (p[1] - c[1]) / d * 1.1]; }, a1 = u(a), b1 = u(b); B.quad([a[0], a[1], z + .2], [a1[0], a1[1], z + .2], [b1[0], b1[1], z + .2], [b[0], b[1], z + .2], null, C('#d9cbb2')); } }
+  const pinamar = P => P.every(p => p[0] > 3954 && p[0] < 4001 && p[1] > 1864 && p[1] < 1922);   /* el parqueadero, la terraza, la piscina y los muros del Pinamar los pone pinamar.js */
+  for (const [t, P] of D.duras) if (!pinamar(P)) O.losa(P, null, t === 1 ? .07 : .05, t === 1 ? O.S.con : O.S.asf, t === 1 ? 2 : 6, null, 4);
+  for (const P of D.piscinas) { if (Math.abs(areaP(P)) < 10 || pinamar(P)) continue; const c = centro(P), z = suelo(c[0], c[1]), Q = antih(P); O.tapa(Q, null, z + .16, O.S.agua, 4, caja(P)); const B = O.buf(M.con, false, 2); for (let k = 0; k < Q.length; k++) { const a = Q[k], b = Q[(k + 1) % Q.length], u = p => { const d = Math.hypot(p[0] - c[0], p[1] - c[1]) || 1; return [p[0] + (p[0] - c[0]) / d * 1.1, p[1] + (p[1] - c[1]) / d * 1.1]; }, a1 = u(a), b1 = u(b); B.quad([a[0], a[1], z + .2], [a1[0], a1[1], z + .2], [b1[0], b1[1], z + .2], [b[0], b[1], z + .2], null, C('#d9cbb2')); } }
   { const Q = [[3956.7, 1995.7], [3970.7, 1990], [3956, 1959.3], [3941.7, 1966]]; O.losa(antih(Q), null, .14, cancha('tenis'), 0, caja(Q), 4); listones([...Q, Q[0]], 2.6, M.galv, 3.4); }
   /* muros: blanco con reja negra entre machones de ladrillo en la carrera 18; de bloque gris en lo demás. Cercas: setos */
   const bloque = O.M.piedra, lad = new THREE.MeshStandardMaterial({ color: 0xa85a3c, roughness: .9 }), estorba = (x, y) => D.edif.some(e => Math.abs(e[3][0][0] - x) < 70 && dentro(x, y, e[3]));
-  for (const L of D.muros) for (let k = 1; k < L.length; k++) { const a = L[k - 1], b = L[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .6) continue; const m = Math.max(1, Math.round(l / 3)), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+  for (const L of D.muros) if (!pinamar(L)) for (let k = 1; k < L.length; k++) { const a = L[k - 1], b = L[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .6) continue; const m = Math.max(1, Math.round(l / 3)), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
     for (let i = 0; i < m; i++) { const p = [lerp(a[0], b[0], (i + .5) / m), lerp(a[1], b[1], (i + .5) / m)]; if (estorba(p[0], p[1])) continue; const w = l / m, z = Math.min(suelo(p[0] - d[0] * w / 2, p[1] - d[1] * w / 2), suelo(p[0] + d[0] * w / 2, p[1] + d[1] * w / 2)), rj = ladrillo(p[0], p[1]); box(O.parts, p, z - .4, w + .02, .18, rj ? 1.5 : 2.4, d, rj ? O.M.blanco : bloque);
       if (rj) { const q = [lerp(a[0], b[0], i / m), lerp(a[1], b[1], i / m)]; box(O.parts, q, z - .3, .36, .36, 2.7, d, lad); for (let u = -w / 2 + .3; u < w / 2; u += .3) box(O.parts, [p[0] + d[0] * u, p[1] + d[1] * u], z + 1.1, .03, .03, 1.05, d, M.negro, false); for (const h of [1.2, 2.05]) box(O.parts, p, z + h, w, .04, .05, d, M.negro, false); } } }
   for (const L of D.cercas) for (let k = 1; k < L.length; k++) { const a = L[k - 1], b = L[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = .5; s < l; s += 1.3) { const p = [lerp(a[0], b[0], s / l), lerp(a[1], b[1], s / l)]; if (!estorba(p[0], p[1]) && !enMia(p[0], p[1], 1)) pon(p, 1.1 + R() * .3, 'arbusto'); } }
@@ -278,5 +279,5 @@ function barrio(O, M, R, pon, carro, listones) {
   for (let s = 12; s < K18.L - 8; s += 17 + R() * 22) { const g = R() < .5 ? 1 : -1, q = K18.at(s), p = K18.pt(s, g * 2.1); carro(p, [q[2] * -g, q[3] * -g], suelo(p[0], p[1]) + .1); }
   /* la carrera 20: cicas y arbustos del edificio blanco y árboles de sombra */
   const K20 = new Eje([[4041.7, 2017.8], [4021.2, 2028.6], [4012.4, 2035.7], [3988.6, 2080.3], [3975.1, 2094.6], [3939.9, 2124.1], [3874.5, 2164.2]]);
-  for (let s = 24, k = 0; s < K20.L - 6; s += 8, k++) for (const g of [1, -1]) { const p = K20.pt(s + (g > 0 ? 0 : 4), g * 5.8); if (ocupa(p)) continue; const e = g < 0 ? ['plumosa', 'mango', 'rosado'][k % 3] : k % 2 ? 'mata' : 'ficus'; pon(p, e === 'mata' ? 1.3 : 4.5 + R() * 3, e); }
+  for (let s = 24, k = 0; s < K20.L - 6; s += 8, k++) for (const g of [1, -1]) { const p = K20.pt(s + (g > 0 ? 0 : 4), g * 5.8); if (ocupa(p) || Math.hypot(p[0] - 4018, p[1] - 2026) < 5) continue;   /* ahí entra la calle del Pinamar */ const e = g < 0 ? ['plumosa', 'mango', 'rosado'][k % 3] : k % 2 ? 'mata' : 'ficus'; pon(p, e === 'mata' ? 1.3 : 4.5 + R() * 3, e); }
 }

@@ -117,10 +117,10 @@ const PN = comun({ x: x3 }, 0, 7);
 const NORTE = calle({ ...PN, sinEsquina: [0, 3, 7], prep: X => { PN.prep(X); X.C.cruces[3] = 851; }, id: 'calle-19-norte', rotulo: 'Cl. 19', calles: ['Cra. 7', 'Cra. 6', 'Cra. 5', 'Cra. 4', 'Cra. 3', 'Cra. 2', 'Cra. 1 Bis', 'Cra. 1'], HW: 2.9, anden: 4.6, S0: 577.8, S1: 1127.5, cruces: [X7, X6, X5, X4, X3, X2, BIS, X1], tabla: T3, semilla: 1903,
   salta: salta(608, 1127.5, T3, x3), tapa: 1.2, lot0: 606, lot1: 1127, tono: .52, postes: 1, posteCol: [.6, .6, .58], sinPoste: s => s < X5 + 8, hwFarola: 3.6,
   dens: (b, sd) => (sd < 0 ? [.1, .25, .3, .35, .55, .5, .5][b] : [0, 0, .1, 0, .08, 0, 0][b]), taxi: b => (b < 2 ? .5 : .1), motos: [2, 4, 4, 4, 4, 3, 2], libre: (s, sd) => sd < 0 || s > X5,
-  paramento: [[N, 838, 848, 5.2], [N, 854, 895, 7.4], [N, 578, 604, 7.4], [N, 604, 662, 4.6], [S, 578, 596.5, 7.2], [S, 596.5, 609, 6.4], [S, 609, 621.7, 5.3], [N, 895, 902, 6.4], [N, 1033, 1042, 4.3], [N, 1080, 1089, 4.4]],
+  paramento: [[N, 838, 848, 5.2], [N, 854, 895, 7.4], [N, 578, 604, 7.4], [N, 604, 662, 4.6], [N, 689.6, 721.3, 6.6], [S, 578, 596.5, 7.2], [S, 596.5, 609, 6.4], [S, 609, 621.7, 5.3], [N, 895, 902, 6.4], [N, 1033, 1042, 4.3], [N, 1080, 1089, 4.4]],
   calcos: X => { for (let s = X6 + 9; s < X4 - 8; s += 7) if (!X.CC.some(c => Math.abs(c - s) < 9)) { const q = X.at(s), p = X.pt(s, 0); X.calco(p[0], p[1], q[2], q[3], 2.8, .12, CAL.raya); } for (const c of [X6, X4, X2]) { const q = X.at(c + 14), p = X.pt(c + 14, 0); X.calco(p[0], p[1], -q[2], -q[3], 3.4, 1.4, CAL.flecha); } },
-  piezas: piezas({ cebras: [[X6 - 7, 1], [X6 + 3.8, 1], [X5 - 7, 0], [X4 - 7, 0], [X3 - 7, 0]], lineas: X5, semaforos: [X6 - 3.6, X5 - 3.6], sombrillas: [[684, N, '#c8302a'], [694, N, '#2a5fc0'], [703, N, '#e8c63a'], [713, N, '#2a5fc0'], [724, N, '#c8302a'], [735, N, '#e8c63a'], [619, N, '#2a5fc0']],
-    edif: [[N, 604.5, 612, E('coop', '#e2dccc', 13.5), 14], [N, 612, 622, E('gris', '#3f4347', 15.5), 18], [N, 622, 661.5, E('davi', '#55595d', 17.4), 32], [S, 597.5, 609, E('louver', '#565a5d', 12.6), 8]],
+  piezas: piezas({ cebras: [[X6 - 7, 1], [X6 + 3.8, 1], [X5 - 7, 0], [X4 - 7, 0], [X3 - 7, 0]], lineas: X5, semaforos: [X6 - 3.6, X5 - 3.6], sombrillas: [[684, N, '#c8302a'], [694, N, '#2a5fc0'], [724, N, '#c8302a'], [735, N, '#e8c63a'], [619, N, '#2a5fc0']],
+    edif: [[N, 604.5, 612, E('coop', '#e2dccc', 13.5), 14], [N, 612, 622, E('gris', '#3f4347', 15.5), 18], [N, 622, 656.6, E('davi', '#55595d', 17.4), 32], [S, 597.5, 609, E('louver', '#565a5d', 12.6), 8]],
     mas: (X, tira) => { const { BL, pt, S0 } = X;
       /* la carrera 1 Bis solo sale al occidente: el andén oriental sigue de largo */
       tira(BIS - 3.2, BIS + 3.2, -X.Fd(-1, BIS), -X.HW, X.ZA, [.62, .61, .58]);
