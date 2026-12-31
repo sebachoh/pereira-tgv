@@ -173,6 +173,9 @@ export function buildGloMakro() {
   const cinta = (B, a, b, dz, t, col, zf) => { const z = zf || zs; let s = 0; for (let k = 1; k < a.length; k++) { const l = Math.hypot(a[k][0] - a[k - 1][0], a[k][1] - a[k - 1][1]), w = Math.hypot(a[k][0] - b[k][0], a[k][1] - b[k][1]), q = t || 2; B.quad(p3(b[k - 1], z(b[k - 1]) + dz), p3(b[k], z(b[k]) + dz), p3(a[k], z(a[k]) + dz), p3(a[k - 1], z(a[k - 1]) + dz), [w / q, s / q, w / q, (s + l) / q, 0, (s + l) / q, 0, s / q], col); s += l; } };
   const canto = (B, a, z0, z1, col, der) => { for (let k = 1; k < a.length; k++) { const p = der ? a[k - 1] : a[k], q = der ? a[k] : a[k - 1], l = Math.hypot(p[0] - q[0], p[1] - q[1]) / 2, y = zs(p), x = zs(q); B.quad(p3(p, y + z0), p3(q, x + z0), p3(q, x + z1), p3(p, y + z1), [0, 0, l, 0, l, .2, 0, .2], col); } };
 
+  /* respaldo gris de una señal rectangular: por detrás no se lee al revés */
+  const dorso = (c, n, w, h, z0) => box(O.parts, [c[0] - n[0] * .035, c[1] - n[1] * .035], z0, w, .03, h, [-n[1], n[0]], M.galv, false);
+
   /* ── 1. calzadas ── */
   poli(Ba, PISO, ZC, 14, [ISLA]);
   /* sardineles de los siete bordes y de la isla, y la cuneta de concreto que corre a su pie */
@@ -227,7 +230,7 @@ export function buildGloMakro() {
     for (const [x, y] of [[3880.6, 4669.6], [3890.4, 4666.4], [3886.4, 4674.8], [3893, 4670]]) box(O.parts, [x, y], domo(x, y) + ZA + .05, .4, .3, .3, un([x, y], [3886.6, 4670]), M.foco, false);
     for (let k = 0; k < 8; k++) { const q = pol(18.6, 12 + k * 45), zq = domo(...q) + ZA; cyl(O.parts, q, zq - .1, .1, .1, .95, M.poste, 8, false); cyl(O.parts, q, zq + .85, .13, .13, .22, M.foco, 8, false); }
     /* chebrones frente a cada entrada */
-    for (const g0 of [80, 162, -52, -28]) { const q = pol(RI - 1.1, g0), n = un(C, q), zq = domo(...q) + ZA; for (const s of [-.75, .75]) cyl(O.parts, [q[0] - n[1] * s, q[1] + n[0] * s], zq - .2, .035, .035, 1.35, M.galv, 6, false); K.rotulo(Bk, A, 'chev', [q[0] + n[0] * .05, q[1] + n[1] * .05], n, 1.8, .6, zq + .6); } }
+    for (const g0 of [80, 162, -52, -28]) { const q = pol(RI - 1.1, g0), n = un(C, q), zq = domo(...q) + ZA; for (const s of [-.75, .75]) cyl(O.parts, [q[0] - n[1] * s, q[1] + n[0] * s], zq - .2, .035, .035, 1.35, M.galv, 6, false); K.rotulo(Bk, A, 'chev', [q[0] + n[0] * .05, q[1] + n[1] * .05], n, 1.8, .6, zq + .6); dorso([q[0] + n[0] * .05, q[1] + n[1] * .05], n, 1.8, .6, zq + .6); } }
   /* matas de flores alrededor del zócalo, en arcos, y palmas jóvenes */
   const mata = (x, y, h, e, z) => { arbol(x, y, h, e, z === undefined ? null : { z }); GMAK.arboles++; }, DE = (x, y) => domo(x, y) + ZA;
   for (let k = 0; k < 40; k++) { const a = k / 40 * 360, q = pol(k & 1 ? 13.1 : 12.3, a); mata(q[0], q[1], .5 + hash(k) * .3, k % 4 ? 'flor' : 'mata', DE(...q)); }
@@ -248,11 +251,11 @@ export function buildGloMakro() {
     for (const Q of [L, F]) { let ant = null; for (const p0 of Q) { let p = p0; if (enObra(p[0], p[1], .4)) p = [p0[0] - 1.6, p0[1]]; const z = zs(p), u = ant ? un(ant.p, p) : un(Q[0], Q[1]), v = [-u[1], u[0]]; cyl(O.parts, p, z - .4, .18, .11, 10.6, M.poste, 8); for (const h of [8.7, 9.8]) box(O.parts, p, z + h, 1.9, .1, .1, v, M.poste, false); if (hash(p[0]) < .35) { cyl(O.parts, [p[0] + v[0] * .5, p[1] + v[1] * .5], z + 7, .3, .3, .95, M.galv, 10, false); }
         if (ant) for (const [h, d] of [[8.8, -.85], [8.8, .85], [9.9, -.85], [9.9, 0], [9.9, .85], [6.6, .1]]) { let a = null; for (let k = 0; k <= 4; k++) { const t = k / 4, q = [lerp(ant.p[0] + ant.v[0] * d, p[0] + v[0] * d, t), lerp(ant.p[1] + ant.v[1] * d, p[1] + v[1] * d, t), lerp(ant.z, z, t) + h - 2.4 * t * (1 - t)]; if (a) beam(O.parts, a, q, .03, .03, M.negro, false); a = q; } }
         ant = { p, z, v }; } } }
-  const senal = (k, p, hacia, h, w, hh) => { const z = zs(p), n = un(p, hacia); cyl(O.parts, p, z - .1, .035, .035, h + hh + .1, M.galv, 6, false); K.rotulo(Bk, A, k, [p[0] + n[0] * .06, p[1] + n[1] * .06], n, w, hh, z + h); };
+  const senal = (k, p, hacia, h, w, hh) => { const z = zs(p), n = un(p, hacia); cyl(O.parts, p, z - .1, .035, .035, h + hh + .1, M.galv, 6, false); K.rotulo(Bk, A, k, [p[0] + n[0] * .06, p[1] + n[1] * .06], n, w, hh, z + h); if (k === 'peaton') dorso([p[0] + n[0] * .06, p[1] + n[1] * .06], n, w, hh, z + h); };
   senal('ceda', [3888, 4704.8], [3895, 4722], 2.1, .9, .8); senal('ceda', [3906.8, 4637], [3903, 4618], 2.1, .9, .8); senal('ceda', [3850.4, 4684.6], [3838, 4696], 2.1, .9, .8); senal('ceda', [3917.4, 4652], [3930, 4645], 2.1, .9, .8);
   senal('peaton', [3891.6, 4712.4], [3900, 4730], 2.1, .8, .8); senal('peaton', [3853, 4659.6], [3858, 4668], 2.1, .8, .8); senal('peaton', [3921.6, 4686.4], [3915, 4670], 2.1, .8, .8); senal('peaton', [3869.4, 4633.8], [3873, 4650], 2.1, .8, .8); senal('peaton', [3906, 4625], [3902, 4606], 2.1, .8, .8);
   senal('rombo', [3899.7, 4738], [3908, 4755], 2.1, .9, .9); senal('rombo', [3904.6, 4600.5], [3901, 4586], 2.1, .9, .9);
-  { const p = [3899.4, 4731], z = zs(p), d = un(p, [3905.6, 4728.2]), nr = [.45, .89]; cyl(O.parts, p, z - .3, .17, .13, 7.8, M.galv, 10); for (const h of [5.6, 7.2]) beam(O.parts, p3(p, z + h), p3([p[0] + d[0] * 5.6, p[1] + d[1] * 5.6], z + h), .1, .1, M.galv, false); K.rotulo(Bk, A, 'via', [p[0] + d[0] * 3.1 + nr[0] * .12, p[1] + d[1] * 3.1 + nr[1] * .12], nr, 5.2, 2.2, z + 5.3); }
+  { const p = [3899.4, 4731], z = zs(p), d = un(p, [3905.6, 4728.2]), nr = [.45, .89]; cyl(O.parts, p, z - .3, .17, .13, 7.8, M.galv, 10); for (const h of [5.6, 7.2]) beam(O.parts, p3(p, z + h), p3([p[0] + d[0] * 5.6, p[1] + d[1] * 5.6], z + h), .1, .1, M.galv, false); K.rotulo(Bk, A, 'via', [p[0] + d[0] * 3.1 + nr[0] * .12, p[1] + d[1] * 3.1 + nr[1] * .12], nr, 5.2, 2.2, z + 5.3); dorso([p[0] + d[0] * 3.1 + nr[0] * .12, p[1] + d[1] * 3.1 + nr[1] * .12], un([0, 0], nr), 5.2, 2.2, z + 5.3); }
 
   /* ── 7. las construcciones ── */
   const cuerpo = (q, mat, tile) => { const P = q.P, n = P.length, z = Math.max(...P.map(zs)) + .12, col = q.col ? tinte(q.col) : null, zt = z + q.h, cj = caja(P); for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); (col ? Bw : O.buf(M.blanca)).quad(p3(a, zs(a) - .6), p3(b, zs(b) - .6), p3(b, zt), p3(a, zt), [0, 0, L / 2.4, 0, L / 2.4, q.h / 2.4, 0, q.h / 2.4], col); } return { z, zt, cj }; };
