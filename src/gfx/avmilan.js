@@ -202,8 +202,6 @@ function calcas() {
   const A = new Lienzo(1024, 512), disco = (d, k, x, y, r, col) => { k.fillStyle = col; k.beginPath(); k.arc(d.X(x), d.Y(y), r * d.sx, 0, 6.2832); k.fill(); };
   A.add('guaduales', 8.4, .7, 100, d => { d.rr(0, 0, 8.4, .7, '#22335f'); d.texto('GUADUALES DE MILÁN', 4.2, .17, .44, '#f2f2ee', '700', PALO); });
   A.add('reservas', 4.2, 1.2, 110, d => { d.rr(0, 0, 4.2, 1.2, '#f1f0ea'); d.r(0, 0, 4.2, .09, '#2c8a93'); d.texto('RESERVAS DE MILÁN', 2.1, .62, .36, '#1f6f77', '700', PALO); d.texto('DG 25 F No. 19 82', 2.1, .26, .2, '#4b4f52', '600', PALO); });
-  A.add('barbara', 5.6, .7, 100, d => { d.rr(0, 0, 5.6, .7, '#9a553c'); d.texto('SANTA BÁRBARA', 2.8, .17, .42, '#f3efe6', '700', PALO) d.r((k * .617) % 3.2, (k * .371) % 1.1, .22, .1, k & 1 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.08)'); d.texto('CONJUNTO RESIDENCIAL', 1.6, .74, .17, '#26241f', '600', PALO); d.texto('TERRAZAS DE MILÁN', 1.6, .3, .29, '#26241f', '700', PALO); });
-  A.add(; });
   A.add('semaforo', .32, .98, 160, d => { d.rr(0, 0, .32, .98, '#141516'); for (const [y, col, luz] of [[.8, '#ff3b2a', '#ff2a18'], [.49, '#4a3a0c', '#000'], [.18, '#0f3a1a', '#000']]) { disco(d, d.c, .16, y, .105, col); disco(d, d.e, .16, y, .105, luz); } });
   return A;
 }
@@ -324,32 +322,9 @@ export function buildAvMilan() {
 
   /* ── 7. Reservas de Milán (costado sur): la portada, la terraza y los locales los hace reservasmilan.js ── */
 
-  /* ── 8. Terrazas de Milán (costado sur y transversal 21): muro de ladrillo con reja negra, seto, portada de pilares blancos y aviso de piedra ── */
-  { const sT = AVM.ST, oF = s => kD(s) - 3.5, zf = s => Pz(s) + ZA - .04, q = AV.at(sT), dir = [q[2], q[3]], nr = [-q[3], q[2]];
-    const cerca = (E, of, zz, sa, sb) => { for (let u = sa; u < sb - .05; u += 4) { const u1 = Math.min(sb, u + 4), a = E.pt(u, of(u)), b = E.pt(u1, of(u1)), za = zz(u), zb = zz(u1); muro(a, b, Math.min(za, zb) - .25, .95, .22, M.lad); reja(a, b, za + .7, zb + .7, 1.5); const d = E.at(u); box(O.parts, a, za, .3, .3, 2.3, [d[2], d[3]], O.M.blanco, false); } };
-    cerca(AV, oF, zf, 436, sT - 3.1); cerca(AV, oF, zf, sT + 3.1, 506);
-    for (const [sa, sb] of [[437.5, sT - 4.2], [sT + 8.4, 505]]) for (let u = sa; u < sb - .5; u += 4.4) { const u1 = Math.min(sb, u + 4.4), c = (u + u1) / 2, d = AV.at(c); box(O.parts, AV.pt(c, oF(c) + .55), zf(c), u1 - u, .75, .7, [d[2], d[3]], M.seto, false); }
-    for (const g of [-1, 1]) { const p = AV.pt(sT + g * 2.95, oF(sT)); box(O.parts, p, zf(sT), .5, .5, 2.75, dir, O.M.blanco); box(O.parts, p, zf(sT) + 2.75, .66, .66, .14, dir, M.crema, false); }
-    for (const g of [-1, 1]) reja(AV.pt(sT + g * 2.7, oF(sT) + .05), AV.pt(sT + g * .05, oF(sT) + .05), zf(sT) + .1, zf(sT) + .1, 2.1);
-    box(O.parts, AV.pt(sT + 5.7, oF(sT) + .75), zf(sT), 3.5, .4, 1.35, dir, M.piedra); rotulo('terrazas', AV.pt(sT + 5.7, oF(sT) + .96), nr, 3.2, 1.1, zf(sT) + .15);
-    /* la esquina y el costado de la transversal 21 */
-    const oW = t => TV.col(t, 2) - 2.25, zw = t => { const p = TV.pt(t, oW(t)); return (t <= 50 ? Pt(t) : gz(p[0], p[1])) + ZA - .04; }, a = AV.pt(506, oF(506)), b = TV.pt(11, oW(11)); muro(a, b, Math.min(zf(506), zw(11)) - .25, .95, .22, M.lad); reja(a, b, zf(506) + .7, zw(11) + .7, 1.5); cerca(TV, oW, zw, 11, 58);
-    { const c = TV.pt(58, oW(58)), e = [5123.6, 5052.9], zc = zw(58), ze = gz(e[0], e[1]) + .2; muro(c, e, Math.min(zc, ze) - .25, .95, .22, M.lad); reja(c, e, zc + .7, ze + .7, 1.5); box(O.parts, c, zc, .3, .3, 2.3, [1, 0], O.M.blanco, false); } }   /* cierre con la esquina de Coomnes[p[0], p[1], z + h]; };
-    for (const u of [-3.3, 3.3]) for (const v of [.3, -2.3]) box(O.parts, AV.pt(s + u, o + v), z, .28, .28, 3.1, dir, M.teal); for (const v of [.3, -2.3]) box(O.parts, AV.pt(s, o + v), z + 3.02, 7.2, .2, .2, dir, M.teal, false);
-    Bt.quad(p3(-4.1, 1.1, 3.1), p3(4.1, 1.1, 3.1), p3(4.1, -1, 4.05), p3(-4.1, -1, 4.05), [0, 0, 4.1, 0, 4.1, 1.15, 0, 1.15]); Bt.quad(p3(4.1, -3.1, 3.1), p3(-4.1, -3.1, 3.1), p3(-4.1, -1, 4.05), p3(4.1, -1, 4.05), [0, 0, 4.1, 0, 4.1, 1.15, 0, 1.15]);
-    box(O.parts, AV.pt(s - 6.9, o + .2), z, 4.6, .3, 1.6, dir, O.M.blanco); rotulo('reservas', AV.pt(s - 6.9, o + .37), nr, 4.2, 1.2, z + .25);
-    box(O.parts, AV.pt(s + 1.2, o + .6), z, .25, .25, 1.05, dir, M.amar, false); { const a = AV.pt(s + 1.1, o + .6), b = AV.pt(s - 2.6, o + .6); beam(O.parts, [a[0], a[1], z + 1], [b[0], b[1], z + 1], .09, .09, M.amar, false); }
-    /* locales: alero de teja sobre el andén, postes y un aviso de color por local */
-    let n = 0; for (const [sa, sb] of [[361, 385.5], [388.5, s - 8.5]]) { const zf = u => Pz(u) + ZA, q3 = (u, v, h) => { const p = AV.pt(u, kD(u) + v); return [p[0], p[1], zf(u) + h]; };
-      for (let u = sa; u < sb - .01; u += 4.2) { const u1 = Math.min(sb, u + 4.2), l = (u1 - u) / 2; Bt.quad(q3(u, -4.2, 2.55), q3(u1, -4.2, 2.55), q3(u1, -6.95, 3.25), q3(u, -6.95, 3.25), [0, 0, l, 0, l, 1.4, 0, 1.4]); cyl(O.parts, AV.pt(u, kD(u) - 4.35), zf(u), .05, .05, 2.55, M.teal, 6, false);
-        const c = (u + u1) / 2, d = AV.at(c); box(O.parts, AV.pt(c, kD(c) - 6.95), zf(c) + 2.35, u1 - u - .3, .1, .5, [d[2], d[3]], M.toldo[n++ % M.toldo.length], false); box(O.parts, AV.pt(c, kD(c) - 7.02), zf(c), u1 - u - .5, .08, 2.3, [d[2], d[3]], M.vid, false); } } }
-
   /* ── 8. el costado de Terrazas de Milán (reja, portón, aviso y jardines) lo levanta terrazasmilan.js ── */
   /* el lote tapiado del costado sur (el portal de Santa Bárbara lo hace santabarbara.js) */
   for (let u = 198; u < 242; u += 4) muro(AV.pt(u, kD(u) - 2.55), AV.pt(u + 4, kD(u + 4) - 2.55), Pz(u) - .1, 2.7, .2, O.M.blanco);
-  { const s = AVM.SB, o = kD(s) - 3.4, z = Pz(s) + ZC, q = AV.at(s), dir = [q[2], q[3]]; for (const u of [-3.9, 3.9]) box(O.parts, AV.pt(s + u, o), z, 1, 1, 4.3, dir, M.lad); box(O.parts, AV.pt(s, o), z + 4.3, 8.8, 1, 1.1, dir, M.lad); rotulo('barbara', AV.pt(s, o + .52), [-q[3], q[2]], 5.6, .7, z + 4.5); }
-/* bolardos del frente de la torre, entre la bahía y el andén rojo */
-  for (let s = 465; s <= 489; s += 2) { const p = AV.pt(s, kI(s) + 2.75); cyl(O.parts, p, Pz(s) + ZA, .09, .09, .8, M.negro, 6, false); }
 
   /* ── 9. carros en las bahías y junto al sardinel ── */
   let nc = 0; const carro = (E, s, o, k) => { const q = E.at(s); O.carro(E.pt(s, o), [q[2], q[3]], k); nc++; };
