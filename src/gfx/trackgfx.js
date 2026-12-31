@@ -6,6 +6,7 @@ import { W, gz, gzRaw, groundColor, nearRoad } from '../world.js';
 import { T, RAIL, side, at, cant, ELEV } from '../track.js';
 import { G } from './scene.js';
 import { mergeStatic } from './merge.js';
+import { hilos } from './hilos.js';
 
 const STEP = 10 / 3, lin = v => Math.pow(clamp(v, 0, 1), 2.2), A = [0, 0], B = [0, 0], P = {};
 export const TRK = { group: null, lamps: null };
@@ -128,7 +129,7 @@ export function buildTrack() {
       if (TUN[i]) { cx(s0, 5.3); cx(s1, 5.3); continue; }
       const t0 = (((s0 - 20) % 50) + 50) % 50 / 50, t1 = t0 + STEP / 50; cx(s0, 5.3); cx(s1, 5.3); cx(s0, sag(t0)); cx(s1, sag(Math.min(1, t1)));
       if (k % 3 === 0) { cx(s0, 5.3); cx(s0, sag(t0)); } }
-    const gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); const ln = new THREE.LineSegments(gw, new THREE.LineBasicMaterial({ color: 0x23262c })); ln.frustumCulled = false; group.add(ln); }
+    const gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); const ln = hilos(gw, new THREE.LineBasicMaterial({ color: 0x23262c })); ln.frustumCulled = false; group.add(ln); }
   buildTunnels(group, mConc);
   buildStations(group, mConc, mSteel);
   G.scene.add(group); return group;
