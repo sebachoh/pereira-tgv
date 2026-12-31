@@ -1,6 +1,6 @@
 /* Avenida de Milán, en Dosquebradas: la diagonal 25F (en OpenStreetMap, alt_name «Avenida Milán») de la avenida Simón Bolívar a la
    transversal 21, y la transversal 21 hasta el frente de Coomnes. Une lo que ya estaba suelto: el centro comercial Único (comercios.js),
-   Guaduales de Milán, Reservas de Milán, Terrazas de Milán, la Torre Santa María de Milán (milan.js) y el conjunto Coomnes (coomnes.js).
+   Guaduales de Milán, Reservas de Milán, Terrazas de Milán, la Torre Santa María de Milán (santamaria.js) y el conjunto Coomnes (coomnes.js).
 
    De dónde sale cada cosa:
    · el eje: la línea media de las dos calzadas de OpenStreetMap; los sardineles y el perfil, de la cartografía 1:1.000 del IGAC
@@ -10,7 +10,7 @@
      a la transversal 21, dos calzadas de concreto con separador de pasto, palmas reales, setos y farolas de dos brazos. Guaduales tiene
      franja verde con árboles grandes, bahía y una portada de pilares azul oscuro con viga y caseta; Reservas, bahía de sardinel azul y
      blanco, locales bajo un alero de teja y portada de postes verde azulados con tejadillo; Terrazas, reja negra sobre muro de ladrillo,
-     setos y un aviso de piedra; la torre, andén de adoquín rojo con bahía; en la transversal 21, semáforos de ménsula amarilla.
+     setos y un aviso de piedra; la torre, andén de losetas con bahía y adoquín rojo en la esquina; en la transversal 21, semáforos de ménsula amarilla.
    Aproximado: el relieve del juego queda aquí de 1 a 3 m por encima de las cotas oficiales y con lomos que no existen, así que la avenida
    sigue la pendiente del IGAC (del 0 al 2,6 %) asentada en ese relieve (DELTA); la quebrada se abre 3,3 m bajo el puente a ojo; los anchos
    de andén, bahías y franjas, el número de palmas y farolas y las medidas de las portadas se tantearon en las vistas de calle. */
@@ -107,9 +107,9 @@ export function padAvMilanFin() {
 /* ───────── la sección a cada lado, del sardinel hacia fuera: [de, a, receta] ─────────
    bah: bahía (a nivel de calzada; el sardinel va detrás) · and: andén de losetas · roj: andén de adoquín rojo · pas: franja de pasto ·
    jar: jardín hasta la fachada · los: antejardín de concreto */
-const REC = { a20: [['and', 2]], a24: [['and', 2.4]], a26: [['and', 2.6]], gv: [['pas', 2.2], ['and', 2.2], ['jar', 2.9]], gb: [['bah', 2.4], ['and', 2.2], ['jar', 2.7]], tr: [['roj', 8.7]], tb: [['bah', 2.4], ['roj', 6.3]],
+const REC = { a20: [['and', 2]], a24: [['and', 2.4]], a26: [['and', 2.6]], gv: [['pas', 2.2], ['and', 2.2], ['jar', 2.9]], gb: [['bah', 2.4], ['and', 2.2], ['jar', 2.7]], tr: [['roj', 8.7]], tc: [['and', 8.7]], tb: [['bah', 2.4], ['and', 6.3]],
   fo: [['and', 2.4], ['los', 3.6]], rb: [['bah', 2.6], ['and', 2.6]], te: [['and', 2.4], ['pas', 1]] };
-const TRAMO = { 1: [[7, 196, 'a20'], [196, 296, 'a24'], [296, 362, 'gv'], [362, 393, 'gb'], [393, 407, 'gv'], [407, 446, 'gb'], [446, 459, 'a26'], [459, 464, 'tr'], [464, 490, 'tb'], [490, 506.5, 'tr'], [506.5, S1, 'a24']],
+const TRAMO = { 1: [[7, 196, 'a20'], [196, 296, 'a24'], [296, 362, 'gv'], [362, 393, 'gb'], [393, 407, 'gv'], [407, 446, 'gb'], [446, 459, 'a26'], [459, 464, 'tc'], [464, 490, 'tb'], [490, 506.5, 'tr'], [506.5, S1, 'a24']],
   [-1]: [[7, 244, 'a24'], [244, 300, 'fo'], [300, 358, 'a24'], [358, 432, 'rb'], [432, 506.5, 'te'], [506.5, S1, 'a24']] };
 const receta = (s, sd) => { for (const t of TRAMO[sd]) if (s >= t[0] && s < t[1]) return REC[t[2]]; return null; };
 const ancho = R => R.reduce((a, r) => a + r[1], 0);
@@ -184,7 +184,7 @@ function materiales() {
   M.cal = std({ vertexColors: true, map: rep(tex(512, 512, (c, w, h) => { c.fillStyle = '#aaa79d'; c.fillRect(0, 0, w, h); for (let k = 0; k < 5; k++) { c.fillStyle = 'rgba(' + (R() < .5 ? '70,70,66' : '208,205,194') + ',.13)'; c.fillRect(((R() * 2) | 0) * w / 2, ((R() * 2) | 0) * h / 2, w / 2, h / 2); } ruido(c, w, h, 16000, ['rgba(60,60,55,.1)', 'rgba(240,240,228,.1)', 'rgba(90,80,60,.06)'], 3);
     c.fillStyle = 'rgba(40,40,38,.5)'; for (const v of [0, .5]) { c.fillRect(v * w, 0, 3, h); c.fillRect(0, v * h, w, 3); } c.strokeStyle = 'rgba(30,30,30,.28)'; c.lineWidth = 1.2; for (let k = 0; k < 4; k++) { c.beginPath(); let x = R() * w, y = R() * h; c.moveTo(x, y); for (let i = 0; i < 5; i++) { x += (R() - .5) * 60; y += (R() - .5) * 60; c.lineTo(x, y); } c.stroke(); } })) }, 1.4);
   M.asf = std({ vertexColors: true, map: rep(tex(256, 256, (c, w, h) => { c.fillStyle = '#4a4a4c'; c.fillRect(0, 0, w, h); ruido(c, w, h, 7000, ['rgba(20,20,22,.2)', 'rgba(165,165,165,.09)'], 3); for (let k = 0; k < 4; k++) { c.fillStyle = 'rgba(22,22,24,.1)'; c.fillRect(R() * w, R() * h, 20 + R() * 60, 30 + R() * 90); } })) }, 1.4);
-  /* andén de losetas grises (2 m por vuelta), adoquín rojo del frente de la torre (1,6 m) y pasto (4 m) */
+  /* andén de losetas grises (2 m por vuelta), adoquín rojo de la esquina de la torre (1,6 m) y pasto (4 m) */
   M.and = std({ vertexColors: true, map: rep(tex(256, 256, (c, w, h) => { c.fillStyle = '#b9b6ac'; c.fillRect(0, 0, w, h); ruido(c, w, h, 4500, ['rgba(60,60,55,.1)', 'rgba(250,250,240,.1)']); c.fillStyle = 'rgba(0,0,0,.2)'; for (let k = 0; k < 5; k++) { c.fillRect(0, k * h / 5, w, 2); c.fillRect(k * w / 5, 0, 2, h); } })) }, 1.4);
   M.roj = std({ vertexColors: true, map: rep(tex(256, 256, (c, w, h) => { c.fillStyle = '#6a4636'; c.fillRect(0, 0, w, h); const K = ['#a8604a', '#9c5642', '#b26a52', '#93503d', '#a9654c', '#b87458']; for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) { c.fillStyle = K[(R() * K.length) | 0]; c.fillRect((i + (j & 1) * .5) * (w / 8) + .7, j * (h / 16) + .7, w / 8 - 1.4, h / 16 - 1.4); } ruido(c, w, h, 1200, ['rgba(30,20,16,.14)', 'rgba(230,210,190,.08)']); })) }, 1.4);
   M.pas = std({ vertexColors: true, map: rep(tex(256, 256, (c, w, h) => { c.fillStyle = '#5d8f45'; c.fillRect(0, 0, w, h); ruido(c, w, h, 7000, ['rgba(30,70,25,.22)', 'rgba(165,195,95,.16)', 'rgba(110,90,50,.1)']); })) }, 1.4);
@@ -349,8 +349,6 @@ export function buildAvMilan() {
   /* el lote tapiado del costado sur y el portal de ladrillo de Santa Bárbara */
   for (let u = 198; u < 242; u += 4) muro(AV.pt(u, kD(u) - 2.55), AV.pt(u + 4, kD(u + 4) - 2.55), Pz(u) - .1, 2.7, .2, O.M.blanco);
   { const s = AVM.SB, o = kD(s) - 3.4, z = Pz(s) + ZC, q = AV.at(s), dir = [q[2], q[3]]; for (const u of [-3.9, 3.9]) box(O.parts, AV.pt(s + u, o), z, 1, 1, 4.3, dir, M.lad); box(O.parts, AV.pt(s, o), z + 4.3, 8.8, 1, 1.1, dir, M.lad); rotulo('barbara', AV.pt(s, o + .52), [-q[3], q[2]], 5.6, .7, z + 4.5); }
-  /* bolardos del frente de la torre, entre la bahía y el andén rojo */
-  for (let s = 465; s <= 489; s += 2) { const p = AV.pt(s, kI(s) + 2.75); cyl(O.parts, p, Pz(s) + ZA, .09, .09, .8, M.negro, 6, false); }
 
   /* ── 9. carros en las bahías y junto al sardinel ── */
   let nc = 0; const carro = (E, s, o, k) => { const q = E.at(s); O.carro(E.pt(s, o), [q[2], q[3]], k); nc++; };
