@@ -1,6 +1,6 @@
 /* Hitos de Pereira, modelados a mano a partir de fotografías:
    · (la Antigua Estación del Ferrocarril tiene su propio módulo, ferroviejo.js; aquí solo se aparta su volumen del mapa)
-   · (la Gobernación de Risaralda tiene su propio módulo, gobernacion.js)
+   · (la Gobernación de Risaralda tiene su propio módulo, gobernacion.js; la Catedral, catedral.js: aquí solo se aparta su volumen del mapa)
    · Viaducto César Gaviria Trujillo: atirantado, 211 m de vano central, dos pilonos en Y invertida.
    Cada uno sustituye al volumen genérico que el mapa trae en su sitio. */
 import * as THREE from 'three';
@@ -193,49 +193,6 @@ export function updateLandmarks(night, dt) {
   const H = HERO.via; if (!H) return; H.mLamp.emissiveIntensity = night * 6; H.mPyl.emissiveIntensity = night * .32; H.mStay.emissiveIntensity = night * .22; H.mHalo.opacity = night * .95; H.mHalo.visible = night > .02; for (const mt of H.glow) mt.emissiveIntensity = night * .2;
   for (let i = 0; i < H.cars.length; i++) { const c = H.cars[i]; c.s += c.v * dt; rueda(c, Math.abs(c.v), modelo(c.k).r, dt); if (c.s > H.len - 12) c.s = 12; else if (c.s < 12) c.s = H.len - 12; const kf = c.s / 10, p = H.ptf(kf, c.o, -.1); vF.copy(H.AL(kf)).multiplyScalar(Math.sign(c.v)); vR.crossVectors(vF, vU); vM.makeBasis(vF, vU, vR); vM.setPosition(p); c.m.copy(vM); }
 }
-/* ───────── Catedral de Nuestra Señora de la Pobreza ───────── */
-function catedral(g) {
-  const C = HERO.cat; if (!C) return; const P = C.P, n = P.length;
-  let tx = 1, ty = 0, bl = 0; for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > bl) { bl = l; tx = (b[0] - a[0]) / l; ty = (b[1] - a[1]) / l; } } if (tx < 0) { tx = -tx; ty = -ty; }
-  const cx0 = P.reduce((s, p) => s + p[0], 0) / n, cy0 = P.reduce((s, p) => s + p[1], 0) / n, U = p => (p[0] - cx0) * tx + (p[1] - cy0) * ty, V = p => -(p[0] - cx0) * ty + (p[1] - cy0) * tx, at = (u, v) => [cx0 + tx * u - ty * v, cy0 + ty * u + tx * v];
-  let uMin = 1e9, uMax = -1e9; for (const p of P) { uMin = Math.min(uMin, U(p)); uMax = Math.max(uMax, U(p)); }
-  let v0 = 1e9, v1 = -1e9; for (const p of P) if (U(p) > uMax - 10) { v0 = Math.min(v0, V(p)); v1 = Math.max(v1, V(p)); }
-  const vc = (v0 + v1) / 2, z0 = gz(...at(uMax, vc)) + .3, zb = Math.min(...P.map(p => gz(p[0], p[1]))) - 1.2, HB = 17, HF = 19.5, TS = 3.2, uF = uMax + .15, S3 = (x, y, z) => new THREE.Vector3(x, z, -y);
-  const BRICK = '#b07a58', OLIVE = '#a9b2a0', TRIM = '#c9ccb8';   /* el cuerpo alto es de un gris verdoso claro, no oliva; el bajo, ladrillo a la vista de tono salmón (Street View, 2017) */
-  const bricks = (c, x, y, w, h) => { c.fillStyle = BRICK; c.fillRect(x, y, w, h); for (let yy = y, r = 0; yy < y + h; yy += 5, r++) for (let xx = x - (r % 2) * 7; xx < x + w; xx += 14) { const j = (Math.random() - .5) * 34; c.fillStyle = `rgb(${188 + j},${132 + j * .6},${98 + j * .4})`; c.fillRect(Math.max(x, xx), yy, Math.min(13, x + w - Math.max(x, xx)), 4); } };
-  /* galería sobre los portones: ventanitas de medio punto y óculos alternados entre pilastras, con su imposta debajo */
-  const gallery = (c, x0, x1, yT, yB, m, first) => { const dx = (x1 - x0) / m, hh = yB - yT; c.fillStyle = '#c9a888'; c.fillRect(x0, yB + 3, x1 - x0, 6); for (let k = 0; k <= m; k++) c.fillRect(x0 + k * dx - 3, yT, 6, hh + 3);
-    for (let k = 0; k < m; k++) { const cx = x0 + (k + .5) * dx; if ((k + first) % 2 === 0) arch(c, cx, yB - 4, Math.min(dx * .46, 30), hh * .86, '#1d2630', '#d6c0a2'); else { const r = Math.min(dx * .27, hh * .3); c.fillStyle = '#d6c0a2'; c.beginPath(); c.arc(cx, yT + hh * .5, r + 5, 0, 7); c.fill(); c.fillStyle = '#1d2630'; c.beginPath(); c.arc(cx, yT + hh * .5, r, 0, 7); c.fill(); } } };
-  const arch = (c, cx, yb, w, h, fill, rim) => { if (rim) { c.fillStyle = rim; c.beginPath(); c.moveTo(cx - w / 2 - 7, yb); c.lineTo(cx - w / 2 - 7, yb - h + w / 2); c.arc(cx, yb - h + w / 2, w / 2 + 7, Math.PI, 0); c.lineTo(cx + w / 2 + 7, yb); c.fill(); } c.fillStyle = fill; c.beginPath(); c.moveTo(cx - w / 2, yb); c.lineTo(cx - w / 2, yb - h + w / 2); c.arc(cx, yb - h + w / 2, w / 2, Math.PI, 0); c.lineTo(cx + w / 2, yb); c.fill(); };
-  const stucco = (c, x, y, w, h) => { c.fillStyle = OLIVE; c.fillRect(x, y, w, h); for (let k = 0; k < w * h / 900; k++) { c.fillStyle = Math.random() < .5 ? 'rgba(50,50,36,.08)' : 'rgba(220,220,190,.07)'; c.fillRect(x + Math.random() * w, y + Math.random() * h, 4 + Math.random() * 10, 3 + Math.random() * 8); } };
-  /* muros laterales: ladrillo abajo, estuco oliva arriba, un ventanal de medio punto por tramo */
-  const tSide = tex(256, 512, (c, w, h) => { const Y = m => h - m / HB * h; stucco(c, 0, 0, w, Y(9.5)); bricks(c, 0, Y(9.5), w, h - Y(9.5)); c.fillStyle = TRIM; c.fillRect(0, Y(9.9), w, Y(9.3) - Y(9.9)); c.fillRect(0, 0, w, 12); c.fillRect(0, 0, 16, Y(9.5)); arch(c, w / 2, Y(10.8), 70, 130, '#1d2630', TRIM); arch(c, w / 2, Y(2.2), 60, 150, '#2a2019', '#c0a184'); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(0, Y(9.3), w, 3); }); tSide.wrapS = THREE.RepeatWrapping;
-  const mSide = new THREE.MeshStandardMaterial({ map: tSide, roughness: .9 }), mOlive = new THREE.MeshStandardMaterial({ color: 0xa9b2a0, roughness: .9 }), mRoof = new THREE.MeshStandardMaterial({ color: 0x8a5a44, roughness: .85 }), mDome = new THREE.MeshStandardMaterial({ color: 0x8e9398, roughness: .5, metalness: .35 }), mDark = new THREE.MeshStandardMaterial({ color: 0x2a2b2e, roughness: .6, metalness: .4 });
-  const Wl = new Geo(); let cum = 0; for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); Wl.wall(a, b, zb, z0 + HB, cum / 6.5, (zb - z0) / HB, (cum + l) / 6.5, 1); cum += l; } g.add(Wl.mesh(mSide));
-  const Rf = new Geo(); Rf.poly(P, z0 + HB, true); const uA = uMin + 9, uB = uMax - 6.5, hw = 7.6, zr = z0 + HB + 4.6, q3 = (u, v, z) => { const p = at(u, v); return [p[0], p[1], z]; };
-  Rf.quad(q3(uA, vc - hw, z0 + HB), q3(uB, vc - hw, z0 + HB), q3(uB, vc, zr), q3(uA, vc, zr), 0, 0, 1, 1); Rf.quad(q3(uB, vc + hw, z0 + HB), q3(uA, vc + hw, z0 + HB), q3(uA, vc, zr), q3(uB, vc, zr), 0, 0, 1, 1); Rf.quad(q3(uA, vc + hw, z0 + HB), q3(uA, vc - hw, z0 + HB), q3(uA, vc, zr), q3(uA, vc, zr), 0, 0, 1, 1); g.add(Rf.mesh(mRoof));
-  /* cúpula del crucero, sobre tambor */
-  const round = (r0, r1, h, u, v, z, mat) => { const p = at(u, v), m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, 20), mat); m.position.copy(S3(p[0], p[1], z + h / 2)); m.castShadow = true; m.receiveShadow = true; g.add(m); };
-  const dome = (r, u, v, z, sq) => { const p = at(u, v), m = new THREE.Mesh(new THREE.SphereGeometry(r, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), mDome); m.position.copy(S3(p[0], p[1], z)); m.scale.y = sq || 1; m.castShadow = true; g.add(m); };
-  const cross = (u, v, z, s) => { const p = at(u, v), a = new THREE.Mesh(new THREE.BoxGeometry(.14 * s, 1.9 * s, .14 * s), mDark), b = new THREE.Mesh(new THREE.BoxGeometry(.14 * s, .14 * s, 1.0 * s), mDark); a.position.copy(S3(p[0], p[1], z + .95 * s)); b.position.copy(S3(p[0], p[1], z + 1.35 * s)); b.rotation.y = Math.PI + Math.atan2(ty, tx); g.add(a, b); };
-  const uC = uMin + 21; round(6.3, 6.3, 5.5, uC, vc, z0 + HB, mOlive); dome(6.5, uC, vc, z0 + HB + 5.5, 1.05); round(1.1, 1.0, 2, uC, vc, z0 + HB + 12, mOlive); dome(1.25, uC, vc, z0 + HB + 14); cross(uC, vc, z0 + HB + 15.1, 1);
-  /* fachada: cuerpo central entre las dos torres */
-  const tCen = tex(512, 640, (c, w, h) => { const Y = m => h - m / HF * h; stucco(c, 0, 0, w, Y(9.5)); bricks(c, 0, Y(9.5), w, h - Y(9.5)); c.fillStyle = TRIM; c.fillRect(0, Y(10.1), w, Y(9.3) - Y(10.1)); c.fillRect(0, 0, w, 22); c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, Y(9.3), w, 4); c.fillRect(0, 22, w, 4);
-    arch(c, w / 2, h, 170, Y(0) - Y(6.1), '#17120e', '#c8b08c'); c.fillStyle = '#3a2a1e'; c.fillRect(w / 2 - 72, Y(3.9), 144, Y(0) - Y(3.9)); c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(w / 2 - 2, Y(3.9), 4, Y(0) - Y(3.9));
-    gallery(c, 14, w - 14, Y(9.05), Y(7.05), 9, 0);
-    c.fillStyle = TRIM; c.beginPath(); c.arc(w / 2, Y(14.4), 78, 0, 7); c.fill(); c.fillStyle = '#2a3038'; c.beginPath(); c.arc(w / 2, Y(14.4), 62, 0, 7); c.fill(); c.strokeStyle = TRIM; c.lineWidth = 6; for (let k = 0; k < 8; k++) { c.beginPath(); c.moveTo(w / 2, Y(14.4)); c.lineTo(w / 2 + Math.cos(k * Math.PI / 4) * 62, Y(14.4) + Math.sin(k * Math.PI / 4) * 62); c.stroke(); } c.fillStyle = TRIM; c.beginPath(); c.arc(w / 2, Y(14.4), 16, 0, 7); c.fill();
-    for (const x of [70, w - 70]) arch(c, x, Y(11.6), 46, 150, '#1d2630', TRIM); });
-  const tTow = tex(256, 880, (c, w, h) => { const HT = 26.5, Y = m => h - m / HT * h; stucco(c, 0, 0, w, Y(9.5)); bricks(c, 0, Y(9.5), w, h - Y(9.5)); c.fillStyle = TRIM; c.fillRect(0, Y(10.1), w, Y(9.3) - Y(10.1)); c.fillRect(0, Y(19.9), w, Y(19.3) - Y(19.9)); c.fillRect(0, 0, w, 18); c.fillRect(0, 0, 20, Y(9.5)); c.fillRect(w - 20, 0, 20, Y(9.5));
-    arch(c, w / 2, h, 120, Y(0) - Y(5.7), '#17120e', '#c8b08c'); gallery(c, 24, w - 24, Y(9.05), Y(7.05), 3, 1); arch(c, w / 2, Y(12), 54, 150, '#1d2630', TRIM); arch(c, w / 2, Y(21), 84, 150, '#3f4a52', TRIM); c.fillStyle = 'rgba(0,0,0,.4)'; for (let y = Y(25); y < Y(21); y += 9) c.fillRect(w / 2 - 38, y, 76, 4); });
-  const tTowC = tex(256, 384, (c, w, h) => { stucco(c, 0, 0, w, h); c.fillStyle = TRIM; c.fillRect(0, 0, w, 16); c.fillRect(0, h - 14, w, 14); c.fillRect(0, 0, 18, h); c.fillRect(w - 18, 0, 18, h); for (const x of [w * .32, w * .68]) { arch(c, x, h * .86, 56, h * .62, '#3f4a52', TRIM); c.fillStyle = 'rgba(0,0,0,.4)'; for (let y = h * .34; y < h * .84; y += 10) c.fillRect(x - 25, y, 50, 4); } });
-  const Fc = new Geo(); Fc.wall(at(uF, v0 + 2 * TS), at(uF, v1 - 2 * TS), z0, z0 + HF, 0, 0, 1, 1); g.add(Fc.mesh(new THREE.MeshStandardMaterial({ map: tCen, roughness: .9 })));
-  const box4 = (u, v, hf, za, zt, mat) => { const G4 = new Geo(), q = [[u - hf, v - hf], [u + hf, v - hf], [u + hf, v + hf], [u - hf, v + hf]].map(e => at(e[0], e[1])); for (let k = 0; k < 4; k++) G4.wall(q[k], q[(k + 1) % 4], za, zt, 0, 0, 1, 1); G4.poly(q, zt, true); g.add(G4.mesh(mat)); };
-  const mTow = new THREE.MeshStandardMaterial({ map: tTow, roughness: .9 });
-  for (const v of [v0 + TS, v1 - TS]) { box4(uF - TS, v, TS, z0, z0 + 26.5, mTow); round(2.7, 2.7, 1.3, uF - TS, v, z0 + 26.5, mOlive); dome(2.9, uF - TS, v, z0 + 27.8, 1.1); cross(uF - TS, v, z0 + 31, .8); }
-  const hc = 4.3; box4(uF - hc - .6, vc, hc, z0 + HF - .2, z0 + 31, new THREE.MeshStandardMaterial({ map: tTowC, roughness: .9 })); round(4.1, 4.1, 2.2, uF - hc - .6, vc, z0 + 31, mOlive); dome(4.4, uF - hc - .6, vc, z0 + 33.2, 1.15); round(.9, .8, 1.8, uF - hc - .6, vc, z0 + 38.2, mOlive); dome(1.0, uF - hc - .6, vc, z0 + 40); cross(uF - hc - .6, vc, z0 + 40.9, 1.1);
-  /* atrio: tres gradas hasta la calle */
-  const St = new Geo(); for (let k = 0; k < 3; k++) { const p = at(uF + 1.2 + k * .5, vc); St.box(p[0], p[1], z0 - .12 - k * .16, 2.6 + k, v1 - v0 + 2, .16, Math.atan2(ty, tx)); } g.add(St.mesh(new THREE.MeshStandardMaterial({ color: 0xa9a59a, roughness: .9 }), false));
-}
 /* ───────── los demás monumentos del mapa: pedestal de piedra y figura de bronce (La Rebeca, con su fuente, en rebeca.js) ───────── */
 function monuments(g) {
   const mBr = new THREE.MeshStandardMaterial({ color: 0x53412c, roughness: .4, metalness: .85, envMapIntensity: 1.1 }), mSt = new THREE.MeshStandardMaterial({ color: 0xb3aea2, roughness: .9 }), grp = new THREE.Group();
@@ -249,6 +206,6 @@ function monuments(g) {
 }
 export function buildLandmarks() {
   const g = new THREE.Group(); g.name = 'hitos';
-  viaducto(g); catedral(g); monuments(g);
+  viaducto(g); monuments(g);
   G.scene.add(g);
 }
