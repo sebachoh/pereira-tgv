@@ -209,7 +209,8 @@ const PLACES = [{ n: 'Carrera 6 · del Viaducto a la calle 17', x: 3372, y: 3604
   { n: 'Pereira · Combia', x: -4020, y: 5420, h: 10, d: 330, el: 14 }, { n: 'Pereira · Alto El Nudo', x: 1266, y: 10046, h: 10, d: 420, el: 14 }, { n: 'Pereira · Alto El Eraso, sobre Dosquebradas', x: 635, y: 7665, h: 10, d: 420, el: 14 },
   { n: 'Santa Rosa de Cabal · Parque de las Araucarias', x: 11029, y: 9124, h: 34, d: 135 }, { n: 'Santa Rosa de Cabal · Basílica de las Victorias', x: 11032, y: 9096, h: 12, d: 62 },
   { n: 'Pereira · Arepas El Cardal', x: -1544, y: 893, h: 2, d: 26, el: 14 },
-  { n: 'Pereira · La Florida, en el valle del Otún', x: 12100, y: -2640, h: 8, d: 190, el: 22 }, { n: 'Pereira · canchas de Canaán', x: 3040, y: 768, h: 3, d: 95, el: 26 }, { n: 'Dosquebradas · Alto del Oso', x: 9696, y: 4866, h: 3, d: 42, el: 20 }];
+  { n: 'Pereira · La Florida, en el valle del Otún', x: 12100, y: -2640, h: 8, d: 190, el: 22 }, { n: 'Pereira · canchas de Canaán', x: 3040, y: 768, h: 3, d: 95, el: 26 }, { n: 'Dosquebradas · Alto del Oso', x: 9696, y: 4866, h: 3, d: 42, el: 20 },
+  { n: 'La Florida · la esquina del Cine Club', x: 12074, y: -2571, h: 4, d: 34, el: 9 }, { n: 'La Florida · la capilla', x: 12131, y: -2592, h: 6, d: 42, el: 12 }, { n: 'La Florida · puente Albán, sobre el Otún', x: 12248, y: -2360, h: 2, d: 48, el: 14 }];
 let placeI = 0;
 const rig = { view: 'chase', az: 0, el: 0, zoom: 1, yaw: 0 }, cam = { x: 0, y: 0, z: 0, yaw: 0 }, keys = new Set(), touch = { thr: false, brk: false }, P = {}, Pc = {};
 let sombraN = 0, Wd = 1, Hd = 1, last = 0, ready = false, warp = 1, hudT = 0, fpsT = 0, frames = 0;

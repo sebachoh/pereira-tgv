@@ -372,6 +372,7 @@ src/
   libre/willys.js     los Willys parqueados y quien va al volante
   libre/aves.js       patos, gansos y garzas del Lago de La Pradera, que vienen por el maíz
   gfx/laflorida.js    el pueblo de La Florida, fuera del mapa principal (datos: lafloridadata.js, de tools/laflorida.py)
+  gfx/lafloridapueblo.js  su casco, casa por casa: calles, Cine Club, capilla, colegio, restaurantes, puente Albán, cultivos y chivas
   gfx/mirador.js      la banca junto a la pista del aeropuerto
   libre/helado.js     pedido en La Lucerna, cucurucho y postura de mano y brazo al llevarlo
   libre/golpe.js      el clic a pie: el puño, y lanzar el helado, que se pega y se derrite donde caiga
@@ -456,6 +457,7 @@ Los ríos eran una cinta lisa de color verde azulado, plana a lo ancho y apoyada
 
 Están modelados a mano y sustituyen al volumen genérico que el mapa trae en su sitio:
 
+- **La Florida, casa por casa.** `gfx/lafloridapueblo.js` levanta el casco del corregimiento: 103 lotes con su frente, su fondo y el color de su techo medidos sobre la foto aérea (Esri, 19 aumentos), siete calles con andén, el Cine Club de la esquina, la capilla (se entra), el colegio, la piscina, el puente Albán, los cultivos y las chivas. Puertas, ventanas, balcones y barandas son volumen, no dibujo. Con Street View (enero de 2026) solo se contrastó el cruce del Cine Club; en el resto, el color de las paredes, los pisos y el reparto de puertas son aproximados, y los murales, los rótulos genéricos y el interior de la capilla son del juego. Lo menudo va partido en cuadros de 140 m que dejan de dibujarse a 330 m.
 - **Antigua Estación del Ferrocarril** y el coche de viajeros que se conserva al lado, al borde sur del Parque Olaya Herrera. Rehecha en diciembre de 2026 sobre Street View (2017, 2019, 2022 y febrero de 2026): lo anterior era una caja de dos pisos con balaustrada que no se parecía a la real. Ahora el primer piso es largo y crema, con una losa que vuela por los cuatro costados; encima va un segundo piso art déco más corto, con pabellones, almenas, cornisa de dentículos y cuerpo central curvo; la torre es ochavada, con cuatro relojes que dan la hora del juego; a los lados quedan las terrazas con baranda, toldos y mesas. El vagón es verde con techo rojo, sobre su base con escalinata. Se puede cruzar a pie de la carrera 14 al parque por el zaguán. *Aproximaciones:* las medidas salen de la planta del mapa y de las fotos, a ojo; el zaguán (boletería, escaño y tablero de la línea) es una recreación, porque no hay fotos del interior; el piso va unos centímetros sobre el parque y por eso tiene gradas hacia la calle, y las materas son más bajas que los arbustos de hoy para que se vea la fachada.
 - **Gobernación de Risaralda**, junto al parque: la torre, el ala oriental y la Asamblea, en `gfx/gobernacion.js`.
 - **Catedral de Nuestra Señora de la Pobreza, por fuera y por dentro.** `gfx/catedral.js` reemplaza el modelo viejo de `landmarks.js` en el mismo sitio. Se entra a pie por los tres portones de la plaza y por las dos puertas de la carrera 7.ª.
