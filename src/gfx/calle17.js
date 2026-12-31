@@ -225,7 +225,10 @@ function republicano(J) { const { BL } = J, z0 = 1408.3, z1 = W.bZ1[cual(3067, 3
 const zt0 = z => z - .1;
 const C1210 = calle({ id: 'calle-17-carrera-12-a-10', rotulo: 'Cl. 17', calles: ['Cra. 12', 'Cra. 10'], eje: eje(CD, 4, 3129, 3246), HW: 4.6, BOCA: 3.4, anden: 5, S0: 10, S1: 125, cruces: [6.6, 128.4], tabla: [], esp: P17, semilla: 1705, sentido: 1, farola: 1, sinEsquina: [0, 1], piso: 'asfalto', tono: .7, baldosa: 3, tinteBaldosa: [.72, .67, .6], postes: 0, sinCable: 1, lienzo: [512, 512], salta: () => true,
   dens: (b, sd) => (sd === N ? .6 : 0), libre: (s, sd) => s < 88 || s > 96, taxi: () => .15, motos: [4], paramento: [[N, 0, 94, 6], [N, 94, 106.5, 9.4], [N, 106.5, 135, 9.1], [S, 0, 135, 6.4]],
-  antes: X => { sinFondo(X); for (const P of X.vias) { const pv = P.sinFarola; P.sinFarola = (x, y) => (pv && pv(x, y)) || X.dentro(x, y); } }, prep: orillas, calcos: sinNombre,
+  antes: X => { sinFondo(X); for (const P of X.vias) { const pv = P.sinFarola; P.sinFarola = (x, y) => (pv && pv(x, y)) || X.dentro(x, y); }
+    /* los senderos del mapa que cruzan de Victoria a la plaza dejaban losas sueltas sobre la calzada */
+    const encima = (x, y) => { const q = X.st(x, y); return q[0] > X.S0 && q[0] < X.S1 && Math.abs(q[1]) < X.HW + .6; };
+    for (const r of W.roads) { const Q = r.P; if (!Q || r.cls < 3 || X.vias.includes(Q) || X.C.otros.has(Q)) continue; let hay = false; for (let k = r.a; k <= r.b && !hay; k++) hay = Q[k * 2] > 3040 && Q[k * 2] < 3115 && Q[k * 2 + 1] > 3115 && Q[k * 2 + 1] < 3265; if (!hay) continue; const pv = Q.sinCalzada; Q.sinCalzada = (x, y) => (pv && pv(x, y)) || encima(x, y); } }, prep: orillas, calcos: sinNombre,
   piezas: X => { const J = juego(), { pt, marcoEje, grp } = X, Tz = tiras(J, X), z3 = (s, o) => gt(...pt(s, o)) + ZA, OCR = rgb('#d8a83a'); viste(J, 3063.2, 3220.1); republicano(J);
     /* bahía de parqueo de rayas amarillas, división de carriles y borde */
     for (let s = 13; s < 122; s += 5.5) Tz(s, s + 2, 2.35, 2.47, OCR); for (let s = 14; s < 120; s += 8) Tz(s, s + 3.4, -1.12, -1, BLA); Tz(11, 124, -4.35, -4.25, AMA); for (const [a, b] of [[86, 88.5], [96, 98.5]]) Tz(a, b, 2.35, 4.5, OCR);
