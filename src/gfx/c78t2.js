@@ -119,7 +119,7 @@ const SOMB = ['#c8322a', '#2f5fb0', '#3f9a5a', '#e8c83a', '#5a5c64', '#e88aa8', 
 
 /* ───────── carrera 7.ª, de la calle 19 a la 14 ───────── */
 export const T7C = tramo({
-  id: 'c78-7c', cra: 7, x0: 2923.5, x1: 3384.8, HW: 2.45, corr: [[2928, 0], [3012, 0], [3030, 2.4], [3104, 2.4], [3122, 1.6], [3196, 1.6], [3214, 2.2], [3290, 2.2], [3306, .9], [3384, .9], [3392, .5]], semilla: 7300, esp: ESP, vecino: true, piso: 'adoquin', tono: .95, postes: 0, comercio: 1, anden: 4.6, lienzo: [4096, 4096], farola: 1, salta: [[N, 2937, 2963], [S, 2931, 2993], [N, 3242.8, 3256.4], [N, 3255, 3266], [N, 3156.8, 3159]],
+  id: 'c78-7c', cra: 7, x0: 2923.5, x1: 3384.8, HW: 2.45, corr: [[2928, 0], [3012, 0], [3030, 2.4], [3104, 2.4], [3122, 1.6], [3196, 1.6], [3214, 2.2], [3290, 2.2], [3306, .9], [3384, .9], [3392, .5]], semilla: 7300, esp: ESP, vecino: true, remate: (i, sd) => i !== 2 || sd > 0, /* el andén sur de la calle 17 es de calle17.js */ piso: 'adoquin', tono: .95, postes: 0, comercio: 1, anden: 4.6, lienzo: [4096, 4096], farola: 1, salta: [[N, 2937, 2963], [S, 2931, 2993], [N, 3242.8, 3256.4], [N, 3255, 3266], [N, 3156.8, 3159]],
   cruces: [[2928, 'Cl. 19', { cebra: 'z', solo: 1 }], [3021, 'Cl. 18', { cebra: 'b' }], [3118, 'Cl. 17', { cebra: 'b' }], [3208, 'Cl. 16', { cebra: 'b' }], [3299, 'Cl. 15', { cebra: 'b' }], [3389, 'Cl. 14']],
   paramento: [[S, 2934, 2990, 5.4], [N, 2937, 2962, 10], [S, 3123, 3203, 5.6]],
   casas: [
@@ -232,7 +232,7 @@ export const T7C = tramo({
 
 /* ───────── carrera 8.ª, de la calle 19 a la 14 ───────── */
 export const T8B = tramo({
-  id: 'c78-8b', cra: 8, x0: 2913.5, x1: 3380.8, HW: 2.75, corr: [[2918, .2], [3380, .2], [3390, -.4]], semilla: 8300, esp: ESP, vecino: true, piso: 'adoquin', tono: .95, postes: 0, comercio: 1, anden: 4.6, lienzo: [4096, 4096], farola: 1, salta: [[N, 2921, 2954], [N, 2952, 2963.8], [S, 2924, 2932.5]],
+  id: 'c78-8b', cra: 8, x0: 2913.5, x1: 3380.8, HW: 2.75, corr: [[2918, .2], [3380, .2], [3390, -.4]], semilla: 8300, esp: ESP, vecino: true, remate: i => i !== 2, /* los andenes de la calle 17 son de calle17.js */ piso: 'adoquin', tono: .95, postes: 0, comercio: 1, anden: 4.6, lienzo: [4096, 4096], farola: 1, salta: [[N, 2921, 2954], [N, 2952, 2963.8], [S, 2924, 2932.5]],
   cruces: [[2918, 'Cl. 19'], [3012, 'Cl. 18', { cebra: 'b' }], [3107, 'Cl. 17', { cebra: 'b' }], [3200, 'Cl. 16', { cebra: 'b' }], [3291, 'Cl. 15', { cebra: 'b' }], [3385, 'Cl. 14']],
   paramento: [[N, 2924, 2963, 5.9], [S, 2924, 2980, 8.4], [N, 3042, 3106, 6.8], [N, 3151, 3196, 6.9]],
   casas: [
@@ -311,7 +311,7 @@ export const T8B = tramo({
     [N, 3042.7, 3049, { esp: 'surtitodo', n: 5, h: 17.4, w: '#e6e7e6' }, 7, 14],
     [N, 3049, 3058.2, { n: 3, h: 11.4, w: '#dcd8ce', lat: '#c9c4b8', zo: '#c9b490', zh: 2.4, zm: 'gra', g: 'ga', u: 'Vv', vf: '#5a6a80', av: A('CAJA', '#dcd8ce', '#3a4a7a') }, 6.9, 14],
     [N, 3069.9, 3085.7, { n: 2, h: 7.8, w: '#9a9894', lat: '#8a8884', w2: '#c8683a', zo: '#8a8c90', g: 'gaag', u: 'J', vf: '#26262a', and: 1, av: A('Extremos Naranja', '#e0702a', '#ffffff', 'ROPA INFANTIL') }, 6.6, 14],
-    [N, 3095.1, 3103, { lado: 1, n: 2, h: 8, w: '#2a2a5c', lat: '#c9c9c4', zo: '#e4e4e0', g: 'aa', av: A("D'moda", '#24245a', '#ffffff', '', { alto: 1 }) }, 7, 14],
+    [N, 3095.1, 3100.6, { lado: 1, n: 2, h: 8, w: '#2a2a5c', lat: '#c9c9c4', zo: '#e4e4e0', g: 'aa', av: A("D'moda", '#24245a', '#ffffff', '', { alto: 1 }) }, 7, 7.4],
     /* norte, de la calle 17 a la 16: el mapa no trae estas casas */
     [N, 3151.2, 3171.4, { esp: 'muro', n: 2, h: 8.4, w: '#d4d1cb' }, 7, 16],
     [N, 3171.4, 3181.6, { esp: 'miltelas', n: 3, h: 9.8, w: '#b86a44' }, 7, 14],

@@ -265,11 +265,12 @@ export const PROPIO = { a: [0, 0], tx: 1, ty: 0, nx: 0, ny: -1 };
    taxi(cuadra), camion(cuadra), motos [por cuadra] · caja (dónde buscar las bocacalles) · y los ganchos antes(ctx), prep(ctx), calcos(ctx),
    carros(ctx, lista) y piezas(ctx) para lo que solo tiene esa calle · salta(lote) (los edificios que son de otra calle), tapa (cuánto más atrás
    ha de quedar un muro para que otro lo tape, 2,5 m), sinEsquina [bocacalles sin remate de andén: las pavimenta otro módulo],
+   sale (cuánto se despega la fachada de su muro, 0,12 m) · baldosa (la del andén donde la casa no diga otra) y tinteBaldosa (el color que la multiplica) ·
    paramento [[costado, s0, s1, desvío]…] (hasta dónde va el andén donde el mapa no trae edificios), tono (claridad
    de la calzada: .5, asfalto) y lienzo [ancho, alto] del lienzo de fachadas. */
 export function calle(cfg) {
   const C = { id: cfg.id, ready: false, listo: false, group: null, lotes: [], L: 0, cruces: cfg.cruces.slice(), n: 0, tri: 0, carros: 0, postes: 0, motos: 0, esquinas: 0 };
-  const HW = cfg.HW, BOCA = cfg.BOCA || 3.15, S0 = cfg.S0, S1 = cfg.S1, AND = cfg.anden || 3.3, FM = HW + AND + .1, SEM = cfg.semilla || 0, SENT = cfg.sentido || 1, LZ = cfg.lienzo || [4096, 2048], LP = cfg.postes === undefined ? 1 : cfg.postes, TABLA = cfg.tabla || [], ESP = cfg.esp || {};
+  const HW = cfg.HW, BOCA = cfg.BOCA || 3.15, S0 = cfg.S0, S1 = cfg.S1, AND = cfg.anden || 3.3, FM = HW + AND + .1, SEM = cfg.semilla || 0, SENT = cfg.sentido || 1, LZ = cfg.lienzo || [4096, 2048], LP = cfg.postes === undefined ? 1 : cfg.postes, TABLA = cfg.tabla || [], ESP = cfg.esp || {}, SALE = cfg.sale || .12, BALD = cfg.baldosa || 0;
   let AX = null, AD = null, BB = null, VIAS = null;
 
   /* el eje: s crece a lo largo; o > 0 es el costado izquierdo según se avanza (el norte, en las carreras que van hacia el oriente) */
@@ -364,7 +365,7 @@ export function calle(cfg) {
     const BP = new Buf(), BC = new Buf(), BK = new Buf(), BL = new Buf(), BM = new Buf(), BG = new Buf(), L = C.lotes, QN = [], QS = [];
     /* 1. fachadas: cada lote cuelga la suya (o las suyas, si el mapa juntó dos casas en un solo edificio) y, si hace esquina, también el costado */
     const PAR = {};
-    const cuelga = (Q, F, paint, u0, u1, z0, z1, lo) => Q.push({ p0: enF(F, u0, .12, 0), p1: enF(F, u1, .12, 0), z0, z1, paint, below: 1.1, w: u1 - u0, h: z1 - z0, k: lo });
+    const cuelga = (Q, F, paint, u0, u1, z0, z1, lo) => Q.push({ p0: enF(F, u0, SALE, 0), p1: enF(F, u1, SALE, 0), z0, z1, paint, below: 1.1, w: u1 - u0, h: z1 - z0, k: lo });
     for (const l of L) {
       const sp = l.sp, F = l.F, Q = l.sd > 0 ? QN : QS, partes = sp.multi || [[0, 1, sp]], zt = W.bZ1[l.b];
       /* ¿hace esquina? entonces lleva placa de nomenclatura y se le pinta también el costado sobre la bocacalle */
@@ -377,9 +378,9 @@ export function calle(cfg) {
       if (bk >= 0) { const F2 = marco(l.b, bk, pt(cerca, l.sd * (l.off + 4))), base = partes[pe][2]; PAR[ci + '_' + l.sd + '_' + (este ? -1 : 1)] = Math.abs(st((F2.a[0] + F2.c[0]) / 2, (F2.a[1] + F2.c[1]) / 2)[0] - cerca); const pl = { t: cfg.calles[ci], d: Math.abs(st(F2.c[0], F2.c[1])[1]) < Math.abs(st(F2.a[0], F2.a[1])[1]) }; cuelga(Q, F2, base.esp ? casa({ n: 1, w: base.w, m: base.lm === undefined ? 'lad' : base.lm }, true, pl) : casa(base, true, pl), 0, F2.l, l.zb, zt, .6); }
     }
     /* 2. el paramento: hasta dónde llega el andén en cada punto (cada medio metro), y con qué baldosa */
-    const NF = Math.ceil((S1 - S0) / .5) + 1, FN = new Float32Array(NF).fill(NaN), FS = new Float32Array(NF).fill(NaN), TN = new Uint8Array(NF), TS = new Uint8Array(NF);
+    const NF = Math.ceil((S1 - S0) / .5) + 1, FN = new Float32Array(NF).fill(NaN), FS = new Float32Array(NF).fill(NaN), TN = new Uint8Array(NF).fill(BALD), TS = new Uint8Array(NF).fill(BALD);
     for (const [sd, a, b, o] of cfg.paramento || []) for (let i = Math.max(0, Math.ceil((a - S0) / .5)); i <= Math.min(NF - 1, Math.floor((b - S0) / .5)); i++) (sd > 0 ? FN : FS)[i] = clamp(o, HW + 1.2, HW + AND);
-    for (const l of L) { const A = l.sd > 0 ? FN : FS, T = l.sd > 0 ? TN : TS, sp = (l.sp.multi ? l.sp.multi[0][2] : l.sp); for (let i = Math.max(0, Math.ceil((l.s0 - S0) / .5)); i <= Math.min(NF - 1, Math.floor((l.s1 - S0) / .5)); i++) { A[i] = clamp(l.off, HW + 1.2, HW + AND); T[i] = sp.and || 0; } }
+    for (const l of L) { const A = l.sd > 0 ? FN : FS, T = l.sd > 0 ? TN : TS, sp = (l.sp.multi ? l.sp.multi[0][2] : l.sp); for (let i = Math.max(0, Math.ceil((l.s0 - S0) / .5)); i <= Math.min(NF - 1, Math.floor((l.s1 - S0) / .5)); i++) { A[i] = clamp(l.off, HW + 1.2, HW + AND); T[i] = sp.and || BALD; } }
     for (const A of [FN, FS]) { let last = -1; for (let i = 0; i < NF; i++) if (!isNaN(A[i])) { if (last < 0) for (let k = 0; k < i; k++) A[k] = A[i]; else for (let k = last + 1; k < i; k++) A[k] = lerp(A[last], A[i], (k - last) / (i - last)); last = i; } for (let k = last + 1; k < NF; k++) A[k] = last >= 0 ? A[last] : HW + AND - .7; }
     const Fd = (sd, s) => { const A = sd > 0 ? FN : FS, x = clamp((s - S0) / .5, 0, NF - 1.001), i = x | 0; return lerp(A[i], A[i + 1], x - i); }, Td = (sd, s) => (sd > 0 ? TN : TS)[clamp(Math.round((s - S0) / .5), 0, NF - 1)];
     /* 3. calzada: losas de 4 × 3,5 m, de sardinel a sardinel */
@@ -392,7 +393,7 @@ export function calle(cfg) {
     for (const sd of [1, -1]) for (const [A, B] of segs) {
       const cortes = new Set([A, B]); for (const l of L) if (l.sd === sd) for (const s of [l.s0, l.s1]) if (s > A + .3 && s < B - .3) cortes.add(Math.round(s * 10) / 10);
       const Cs = [...cortes].sort((p, q) => p - q), gris = [.86, .86, .84], ama = [.95, .74, .12];
-      for (let k = 0; k < Cs.length - 1; k++) { const n = Math.max(1, Math.ceil((Cs[k + 1] - Cs[k]) / 1.2 - .01)), t = Td(sd, (Cs[k] + Cs[k + 1]) / 2), [U0, V0] = sub(t), tinte = t ? [1, 1, 1] : [.93, .93, .91];
+      for (let k = 0; k < Cs.length - 1; k++) { const n = Math.max(1, Math.ceil((Cs[k + 1] - Cs[k]) / 1.2 - .01)), t = Td(sd, (Cs[k] + Cs[k + 1]) / 2), [U0, V0] = sub(t), tinte = t ? cfg.tinteBaldosa || [1, 1, 1] : [.93, .93, .91];
         for (let j = 0; j < n; j++) { const sa = Cs[k] + j * 1.2, sb = Math.min(Cs[k + 1], sa + 1.2), fa = Fd(sd, sa), fb = Fd(sd, sb), ub2 = U0 + E + (sb - sa) / 1.2 * (.5 - 2 * E);
           for (let o = HW + BORD; o < Math.max(fa, fb) - .02; o += 1.2) { const oa = Math.min(o + 1.2, fa), ob = Math.min(o + 1.2, fb); if (oa <= o && ob <= o) continue; const va = V0 + E + Math.max(0, oa - o) / 1.2 * (.5 - 2 * E), vb = V0 + E + Math.max(0, ob - o) / 1.2 * (.5 - 2 * E), q = [p3(sa, sd * o, ZA), p3(sb, sd * o, ZA), p3(sb, sd * Math.max(o, ob), ZA), p3(sa, sd * Math.max(o, oa), ZA)], uv = [U0 + E, V0 + E, ub2, V0 + E, ub2, vb, U0 + E, va];
             if (sd > 0) BP.quad(q[0], q[1], q[2], q[3], uv, tinte); else BP.quad(q[1], q[0], q[3], q[2], [uv[2], uv[3], uv[0], uv[1], uv[6], uv[7], uv[4], uv[5]], tinte); }

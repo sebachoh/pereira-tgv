@@ -21,4 +21,5 @@ export const CRUCES_SEM = [
   [2276, 3636, C, 'Carrera 7 con calle 26'], [2183, 3647, C, 'Carrera 7 con calle 27'], [2090, 3658, C, 'Carrera 7 con calle 28'], [1998, 3670, C, 'Carrera 7 con calle 29'],
   [1904, 3679, C, 'Carrera 7 con calle 30'], [1811, 3691, C, 'Carrera 7 con calle 31'], [1715, 3701, C, 'Carrera 7 con calle 32'], [1626, 3711, C, 'Carrera 7 con calle 33'],
   [2265, 3541, C, 'Carrera 8 con calle 26'], [2172, 3552, C, 'Carrera 8 con calle 27'], [2079, 3562, C, 'Carrera 8 con calle 28'], [1893, 3584, C, 'Carrera 8 con calle 30'],
-  [1801, 3596, C, 'Carrera 8 con calle 31']];
+  [1801, 3596, C, 'Carrera 8 con calle 31'],
+  [3001, 2579, C, 'Calle 17 con carrera 17'], [3007, 2630, E, 'Calle 17 con carrera 16 Bis'], [3063, 3072, E, 'Calle 17 con carrera 12']];
