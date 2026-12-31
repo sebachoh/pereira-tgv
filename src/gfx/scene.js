@@ -38,7 +38,8 @@ void main(){
 }`;
 
 export function initScene(canvas) {
-  const r = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  /* el suavizado de bordes lo lleva el lienzo de gfx/post.js; pedirlo también aquí era hacerlo dos veces */
+  const r = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: /[?&]brillo=0\b/.test(location.search), powerPreference: 'high-performance' });
   r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = true;
   G.scene = new THREE.Scene(); G.scene.fog = new THREE.Fog(0xbcd0e0, 400, 30000);
   G.camera = new THREE.PerspectiveCamera(60, 16 / 9, .7, 140000);
@@ -53,8 +54,8 @@ export function initScene(canvas) {
   applyTime(0); G.envR = reflejo(G.envScene, .1, 10); G.env = G.envR.rt; G.scene.environment = G.env.texture;
   return G;
 }
-export function resize(w, h, scale) {
-  G.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2) * (scale || 1)); G.renderer.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix();
+export function resize(w, h, scale, dpr = Math.min(window.devicePixelRatio || 1, 2)) {
+  G.renderer.setPixelRatio(dpr * (scale || 1)); G.renderer.setSize(w, h, false); G.camera.aspect = w / h; G.camera.updateProjectionMatrix();
 }
 /* Entorno para los reflejos que se rehace sin tirones mientras corre el día. La textura es siempre la misma: si se cambiara por otra, three tendría
    que revisar el programa de todos los materiales de la ciudad en ese cuadro. Se pinta una cara del cubo por cuadro y al séptimo se filtra. */

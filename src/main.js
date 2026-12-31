@@ -6,6 +6,8 @@ import { T, initTrack, initGrade, at, tunAt, planCrossings } from './track.js';
 import { S, step, reverse, place, cars, LEN, poses, updatePoses } from './sim.js';
 import { G, initScene, resize, applyTime, follow, setSombraPx } from './gfx/scene.js';
 import { buildTerrain, updateTerrain } from './gfx/terrain.js';
+import { OCU, preparaOculta, pasoOculta } from './gfx/oculta.js';
+import { RIT, toca as tocaRitmo, prepRitmo, dpr } from './ritmo.js';
 import { POST, AGUA, initPost, postBegin, postEnd, setPost } from './gfx/post.js';
 import { LIEN, initLienzos, recogeLienzos, pasoLienzos, preveLienzos } from './gfx/lienzos.js';
 import { prepRios, RIO } from './rios.js';
@@ -180,7 +182,7 @@ const gov = { probando: false, antes: 1, iv: 0, hasta: 0 };
 let sombraN = 0, Wd = 1, Hd = 1, last = 0, ready = false, warp = 1, hudT = 0, scale = 1, acc = 0, nacc = 0, fpsT = 0, frames = 0;
 const say = (m, p) => { $('#loadMsg').textContent = m; if (p != null) $('#loadBar').style.transform = `scaleX(${p})`; return new Promise(r => setTimeout(r, 30)); };
 
-function size() { const r = cv.getBoundingClientRect(); if (r.width < 10) return; Wd = Math.round(r.width); Hd = Math.round(r.height); resize(Wd, Hd, scale); const d = Math.min(window.devicePixelRatio || 1, 2); ov.width = Wd * d; ov.height = Hd * d; octx.setTransform(d, 0, 0, d, 0, 0); }
+function size() { const r = cv.getBoundingClientRect(); if (r.width < 10) return; Wd = Math.round(r.width); Hd = Math.round(r.height); resize(Wd, Hd, scale, dpr(Wd, Hd)); const d = Math.min(window.devicePixelRatio || 1, 2); ov.width = Wd * d; ov.height = Hd * d; octx.setTransform(d, 0, 0, d, 0, 0); }
 /* Solo hay dos modos, Libre y Mundo Libre. Las cinco cámaras del tren son para quien va en él: sus botones, el ritmo y el autopiloto salen
    con la clase «tren» del cuerpo de la página, y se esconden al bajarse. */
 const TREN = ['chase', 'cab', 'aerial', 'side', 'seat'], enTren = () => TREN.includes(rig.view);
@@ -271,9 +273,12 @@ function input(dt) {
   return { thr: k.has('KeyW') || k.has('ArrowUp') || touch.thr, brk: k.has('KeyS') || k.has('ArrowDown') || touch.brk, emer: k.has('Space') };
 }
 const focus = new THREE.Vector3(), hooks = [];
+/* los nombres sobre el paisaje solo se vuelven a pintar si la cámara se mueve o cada cuarto de segundo */
+const rotM = new THREE.Matrix4(), rotP = new THREE.Matrix4(); let rotT = -1e9, rotV = '';
+function rotulosQuietos(now) { const c = G.camera, v = rig.view + Wd + 'x' + Hd + (YO.on ? 1 : 0) + (S.atStation ? 1 : 0); if (v === rotV && now - rotT < 250 && rotM.equals(c.matrixWorld) && rotP.equals(c.projectionMatrix)) return true; rotM.copy(c.matrixWorld); rotP.copy(c.projectionMatrix); rotT = now; rotV = v; return false; }
 export const onFrame = f => hooks.push(f);
 function frame(now) {
-  requestAnimationFrame(frame); if (!ready) return;
+  requestAnimationFrame(frame); if (!ready || !tocaRitmo(now, G.camera)) return;
   const raw = now - last, dt = Math.min(.1, Math.max(0, raw / 1000)); last = now;
   const inp = input(dt); for (let k = 0; k < warp; k++) step(dt, inp);
   updatePoses(); applyTime(dt, Math.min(1, Math.max(0, raw / 1000))); AGUA.uT.value = G.time; camera(dt); updateTrain(dt * warp, rig.view === 'cab'); const h = poses[0];
@@ -286,6 +291,7 @@ function frame(now) {
   G.renderer.shadowMap.autoUpdate = false; if ((sombraN = (sombraN + 1) & 1) === 0) G.renderer.shadowMap.needsUpdate = true;
   pasoTrafico(dt, focus.x, -focus.z, cam); updateCarros(G.camera); updateMegabuses(G.camera, dt); updateSemaforos(); pasoAvenidaOeste(G.camera);
   if (pasoLienzos(dt)) return;   /* recién saltado a otro lugar: un instante más del cuadro anterior mientras se abren sus fachadas (gfx/lienzos.js) */
+  pasoOculta(focus, rig.view);   /* qué tapan los edificios y no hace falta dibujar (gfx/oculta.js) */
   const sala = rig.view === 'seat', cabina = rig.view === 'cab' && !dbg.free && CAB.on, pp = postBegin();
   if (cabina) {   /* lo mismo en la cabina: primero su cáscara en profundidad, luego el paisaje y encima el puesto de conducción */
     const r = G.renderer; updateCabina(poses[0], G.camera, G.night, TR.tun || 0, S, dt); r.autoClear = false; r.clear(); r.render(CAB.mask, CAB.cam);
@@ -303,17 +309,17 @@ function frame(now) {
   }
   if (cabina) { const r = G.renderer; r.clearDepth(); r.render(CAB.scene, CAB.cam); r.autoClear = true; }
   if (pp) postEnd(G.night, G.time);   /* resplandor y salida a pantalla (gfx/post.js) */
-  octx.clearRect(0, 0, Wd, Hd); if (rig.view !== 'seat' && (rig.view === 'free' || rig.view === 'yo' || !tunAt(S.s))) drawLabels(octx, G.camera, cam, Wd, Hd, rig.view === 'aerial' || cam.z - gz(cam.x, cam.y) > 9 || (W.LC[clamp((cam.y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((cam.x / CELL) | 0, 0, W.lx - 1)] !== 2), YO.on);
+  if (rotulosQuietos(now)) { /* la cámara no se ha movido: los rótulos del cuadro anterior valen */ } else { octx.clearRect(0, 0, Wd, Hd); if (rig.view !== 'seat' && (rig.view === 'free' || rig.view === 'yo' || !tunAt(S.s))) drawLabels(octx, G.camera, cam, Wd, Hd, rig.view === 'aerial' || cam.z - gz(cam.x, cam.y) > 9 || (W.LC[clamp((cam.y / CELL) | 0, 0, W.ly - 1) * W.lx + clamp((cam.x / CELL) | 0, 0, W.lx - 1)] !== 2), YO.on); }
   Snd.tick(S.v, S.thr, rig.view === 'free' || rig.view === 'yo' ? clamp(1.1 - Math.hypot(cam.x - h.cx, cam.y - h.cy, cam.z - h.cz) / 450, 0, 1) : 1);   /* suelto del tren, se le oye según lo lejos que quede */
   /* regulador: si el equipo va justo baja la resolución de dibujo; si va sobrado, la recupera */
-  if (raw < 250) { acc += raw; nacc++; } frames++;
+  const obj = RIT.ms; if (raw < 250 && RIT.pleno) { acc += raw; nacc++; } frames++;
   /* Regulador de resolución: si va lento prueba a bajar la escala, pero solo la deja baja si el cuadro mejora al menos un 8 %.
      Cuando no mejora, el freno no son los píxeles sino la geometría: devuelve la nitidez y no vuelve a probar en un minuto. */
   if (nacc >= 40) { const iv = acc / nacc;
     if (gov.probando) { gov.probando = false; if (iv > gov.iv * .92) { scale = gov.antes; gov.hasta = now + 60000; size(); } }
-    else if (iv > 30 && scale > .6 && now > gov.hasta) { gov.antes = scale; gov.iv = iv; gov.probando = true; scale = Math.max(.6, scale - .2); size(); }
-    else if (iv > 34 && scale <= .61 && G.sombraPx > 1024) setSombraPx(1024);   /* con la resolución al mínimo sigue justo: sombras a la mitad */
-    else if (iv < 18.5 && scale < 1) { scale = Math.min(1, scale + .05); size(); }
+    else if (iv > Math.max(30, obj * 1.3) && scale > .6 && now > gov.hasta) { gov.antes = scale; gov.iv = iv; gov.probando = true; scale = Math.max(.6, scale - .2); size(); }
+    else if (iv > Math.max(34, obj * 1.4) && scale <= .61 && G.sombraPx > 1024) setSombraPx(1024);   /* con la resolución al mínimo sigue justo: sombras a la mitad */
+    else if (iv < Math.max(18.5, obj * 1.12) && scale < 1) { scale = Math.min(1, scale + .05); size(); }
     acc = 0; nacc = 0; }
   if (now - fpsT > 1000) { $('#fps').textContent = Math.round(frames * 1000 / (now - fpsT)) + ' c/s'; fpsT = now; frames = 0; }
   if (now - hudT > 90) { hudT = now; const libre = rig.view === 'free' ? fly : null; updateHud(warp, libre); if (YO.on) { radarYo(cam); $('#banner').hidden = true; } else drawMaps(cam, !!libre); if (rig.view === 'cab') cabScreens(S, S.atStation ? S.atStation.n : S.next ? short(S.next.st.n) : 'Manizales', G.tod); if (rig.view === 'seat') screenText(S.atStation ? S.atStation.n : S.next ? 'Próxima: ' + short(S.next.st.n) : 'Pereira – Manizales', Math.round(Math.abs(S.v) * 3.6) + ' km/h · ' + Math.round(S.z) + ' m s. n. m.'); }
@@ -344,7 +350,7 @@ async function boot() {
   /* lo que no se mueve no se recorre en cada fotograma: miles de piezas fijas menos que revisar */
   for (const n of ['terreno', 'cordillera', 'via', 'ciudad', 'hitos', 'megacable', 'megabus', 'cerca', 'vegetacion']) { const o = G.scene.getObjectByName(n); if (o) { o.updateMatrixWorld(true); o.matrixWorldAutoUpdate = false; } }
   await recogeLienzos(); await say('Preparando los materiales', .99); camera(0); try { G.renderer.compile(G.scene, G.camera); } catch (_) { /* se compilarán al vuelo */ }
-  bind(); await say('Listo', 1); ready = true; last = performance.now(); G.reloj = false; const h0 = G.tod; entrada().finally(() => { if (G.tod === h0) G.reloj = true; });   /* el reloj del día espera a que se quite el letrero de carga: el vuelo empieza a las 6 en punto */   /* se empieza a pie en el Parque Olaya: el letrero se quita al empezar el vuelo de entrada */
+  prepRitmo(() => { scale = 1; gov.probando = false; gov.hasta = 0; acc = nacc = 0; size(); }); preparaOculta(); bind(); await say('Listo', 1); ready = true; last = performance.now(); G.reloj = false; const h0 = G.tod; entrada().finally(() => { if (G.tod === h0) G.reloj = true; });   /* el reloj del día espera a que se quite el letrero de carga: el vuelo empieza a las 6 en punto */   /* se empieza a pie en el Parque Olaya: el letrero se quita al empezar el vuelo de entrada */
   try { cv.focus({ preventScroll: true }); } catch (_) { /* no pasa nada */ } hint();
 }
 /* módulos gráficos opcionales (ciudad, calles, vegetación): se registran aquí conforme existen */
@@ -414,6 +420,6 @@ function cullAdd(root, maxOf) { const walk = o => { if (o.userData.cull) { CULL.
     for (const ch of o.children) walk(ch); }; walk(root); }
 function cullRun() { const p = G.camera.position; for (const e of CULL) { const v = e.c.distanceTo(p) - e.r < e.max; if (e.o.visible !== v) e.o.visible = v; } }
 const dbg = { free: null };
-window.TGV = { SIT2, FLO, MIRA, M2, WIL, AVES, INV, LIEN, SHEL, BDES, PALJ, CDL, MUSA, C78, UNI, MB, MBUS, TRA, SEM, COMB, A30, A3O, AME, CARROS, YO, POST, FERRO, LOBO, AVE, EXPO, UCP, dbg, fly, flyTo, PLACES, place: i => { placeI = i; if (PLACES[i].ya) PLACES[i].ya(); setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, C19, C4, C9L, C10, CAMPUS, MIL, CCS, COO, AVM, SAL, MAK, FEDO, PARA, HIPER, AREA, VALH, LPRA, PSO, POSTO, GPOS, ARBO, CIRC, MOV, CRIO, ENE, DIA, LUCY, SJUD, MOSQ, LIBE, NUDO, MAT, EST, ENT, CER, AUT, CAN, LAGO, PRAD, STAM, HOSM, ABB, CMZ, ARAU, C14, SJOR, PBOL, CAMD, MOLI, T21, SBO, SINT, JUAN, PINA, LJU, REBE, BOSQ, PCAF, COLM, TERM, L14, JULI, ALPES, setView, at, get ready() { return ready; }, time: t => { G.reloj = t === undefined; if (!G.reloj) G.tod = t; }, warp: n => { warp = n; } };
+window.TGV = { SIT2, FLO, MIRA, M2, WIL, AVES, OCU, RIT, INV, LIEN, SHEL, BDES, PALJ, CDL, MUSA, C78, UNI, MB, MBUS, TRA, SEM, COMB, A30, A3O, AME, CARROS, YO, POST, FERRO, LOBO, AVE, EXPO, UCP, dbg, fly, flyTo, PLACES, place: i => { placeI = i; if (PLACES[i].ya) PLACES[i].ya(); setView('place'); }, G, S, T, W, rig, cam, goto, NEAR, CITY, VEG, ARB, RIO, RIOS, CAB, INT, GLO, FOSO, POPA, PAZ, C8, C9, C19, C4, C9L, C10, CAMPUS, MIL, CCS, COO, AVM, SAL, MAK, FEDO, PARA, HIPER, AREA, VALH, LPRA, PSO, POSTO, GPOS, ARBO, CIRC, MOV, CRIO, ENE, DIA, LUCY, SJUD, MOSQ, LIBE, NUDO, MAT, EST, ENT, CER, AUT, CAN, LAGO, PRAD, STAM, HOSM, ABB, CMZ, ARAU, C14, SJOR, PBOL, CAMD, MOLI, T21, SBO, SINT, JUAN, PINA, LJU, REBE, BOSQ, PCAF, COLM, TERM, L14, JULI, ALPES, setView, at, get ready() { return ready; }, time: t => { G.reloj = t === undefined; if (!G.reloj) G.tod = t; }, warp: n => { warp = n; } };
 requestAnimationFrame(frame);
 boot().catch(e => { fatal('No se pudo arrancar: ' + (e && e.message || e)); console.error(e); });
