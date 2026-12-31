@@ -90,7 +90,7 @@ export function applyTime(dt, real = dt) {
   G.hemi.intensity = lerp(.62, 1.02, day) * (1 - .3 * warm * day);
   G.renderer.toneMappingExposure = lerp(.86, .92, day);
   /* los reflejos siguen a la hora: cada pocos cuadros al amanecer y al atardecer, cuando el cielo cambia deprisa, y con más calma el resto */
-  if (G.envR) { const d = Math.abs(G.tod - G.envAt); if (G.envR.k < 0 && Math.min(d, 24 - d) > (Math.abs(el) < 14 ? .012 : .06)) { G.envAt = G.tod; G.envR.pide(); } G.envR.paso(); }
+  if (G.envR) { const d = Math.abs(G.tod - G.envAt); if (G.envR.k < 0 && (G.envAt < 0 ? 24 : Math.min(d, 24 - d)) > (Math.abs(el) < 14 ? .012 : .06)) { G.envAt = G.tod; G.envR.pide(); } G.envR.paso(); }
 }
 /* el Sol y su mapa de sombras siguen al punto de interés; el cielo, a la cámara */
 const tv = new THREE.Vector3(), SOMBRA_R = [90, 130, 180, 260];
