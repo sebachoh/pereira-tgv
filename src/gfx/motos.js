@@ -136,3 +136,11 @@ export function updateMotos(cam, L, mio) {
   for (const c of L) if (c.moto) una(c); if (mio && mio.moto) una(mio);
   for (const i of T) { i.visible = i.count > 0; if (i.visible) for (const a of [i.instanceMatrix, i.instanceColor, i.geometry.attributes.aRod]) { if (!a) continue; a.clearUpdateRanges(); a.addUpdateRange(0, i.count * a.itemSize); a.needsUpdate = true; } }
 }
+/* motos parqueadas: L = [[punto del mapa, cota, rumbo]]. Devuelve las mallas (una por modelo y pieza), quietas y con el manubrio volteado */
+export function motosQuietas(L, nombre) {
+  const mat = materialMoto(), V = MOTOS.map(() => []), out = [], q = new THREE.Quaternion(), uno = new THREE.Vector3(1, 1, 1), az = (p, k) => { const s = Math.sin(p[0] * 12.99 + p[1] * 78.23 + k * 37.7) * 43758.55; return s - Math.floor(s); };
+  for (const [p, z, d] of L) { let w = az(p, 1) * 12, k = 0; while (k < MOTOS.length - 1 && (w -= MOTOS[k].peso) > 0) k++; q.setFromEuler(new THREE.Euler(-.13, Math.atan2(d[1], d[0]), 0, 'YXZ')); V[k].push([new THREE.Matrix4().compose(new THREE.Vector3(p[0], z, -p[1]), q, uno), COLMOTO[(az(p, 2) * COLMOTO.length) | 0]]); }
+  V.forEach((l, k) => { if (!l.length) return; const m = MOTOS[k], [e, x] = EJE(m), giro = new THREE.Matrix4().makeTranslation(e.x, e.y, e.z).multiply(new THREE.Matrix4().makeRotationAxis(x, -.5)).multiply(new THREE.Matrix4().makeTranslation(-e.x, -e.y, -e.z));
+    for (const [g, dir] of [[cuerpoMoto(m, .42), 0], [direccion(m, .42), 1]]) { if (g.attributes.aRueda) g.setAttribute('aRod', new THREE.InstancedBufferAttribute(new Float32Array(l.length), 1)); const i = new THREE.InstancedMesh(g, mat, l.length); l.forEach(([M, col], j) => { i.setMatrixAt(j, dir ? new THREE.Matrix4().multiplyMatrices(M, giro) : M); i.setColorAt(j, new THREE.Color(col)); }); i.castShadow = i.receiveShadow = true; i.matrixAutoUpdate = false; i.name = nombre; i.computeBoundingSphere(); out.push(i); } });
+  return out;
+}
