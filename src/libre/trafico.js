@@ -150,6 +150,16 @@ function luzRoja(c, max, Ld) {
     b += e.L; if (b > max + 16 || k >= c.ruta.length) return 1e9; e = c.ruta[k].e; d = c.ruta[k++].d; }
 }
 
+/* glorietas con prelación (P.anillo = su centro, en las calles que forman el anillo; se gira en contra del reloj): el que entra espera a que no
+   venga nadie girando; el que ya va adentro no se turna con nadie */
+const deAnillo = N => (N.ani === undefined ? N.ani = N.L.some(q => q.e.P.anillo) : N.ani);
+function vieneGirando(N, c) {
+  const q = N.L.find(q => q.e.P.anillo).e.P.anillo, an = Math.atan2(N.y - q[1], N.x - q[0]);
+  for (const a of TRA.autos) { if (a === c || !a.e.P.anillo || Math.abs(a.x - N.x) > 26 || Math.abs(a.y - N.y) > 26) continue; let f = an - Math.atan2(a.y - q[1], a.x - q[0]); f -= Math.round(f / 6.28319) * 6.28319; if (f < -.16 || f > .3 + a.v * .065) continue;
+    if (f > .1 && finDe(a.e, a.d) !== N && a.ruta[0] && !a.ruta[0].e.P.anillo) continue; return true; }   /* el que sale antes no estorba */
+  return false;
+}
+
 /* ───────── conducir ───────── */
 const qa = {}, qb = {};
 function maneja(c, dt, cam) {
@@ -166,7 +176,8 @@ function maneja(c, dt, cam) {
   /* curvas y cruces: cuánto gira la ruta más adelante */
   let dl = c.e.L - c.s, u = c; punto(c.e, c.d, c.e.L, 0, qa);
   for (let k = 0; k < c.ruta.length && dl < max; k++) { const r = c.ruta[k], N = finDe(u.e, u.d); punto(u.e, u.d, u.e.L, 0, qa); punto(r.e, r.d, 0, 0, qb); const g = Math.abs(angDiff(Math.atan2(qb.tx, qb.ty), Math.atan2(qa.tx, qa.ty))), vt = g > 1.1 ? 3.4 : g > .6 ? 4.6 : g > .28 ? 7 : 99; vm = Math.min(vm, Math.sqrt(vt * vt + 2 * 2.2 * Math.max(0, dl - 3)));
-    if (N.L.length > 2) { const raya = dl - N.hw - 1.6 - Ld;   /* un cruce: pasa uno a la vez; los demás esperan antes de la bocacalle */
+    if (deAnillo(N)) { if (!u.e.P.anillo && r.e.P.anillo) { const raya = dl - r.e.hw - .6 - Ld; if (raya > -1.2 && raya < hasta && vieneGirando(N, c)) vm = Math.min(vm, Math.sqrt(2 * FRENO * Math.max(0, raya))); } }   /* una glorieta: manda el que va girando */
+    else if (N.L.length > 2) { const raya = dl - N.hw - 1.6 - Ld;   /* un cruce: pasa uno a la vez; los demás esperan antes de la bocacalle */
       if (c.nudo !== N && raya < hasta) { const p = N.pasa; if (!p || (p !== c && (TRA.autos.indexOf(p) < 0 || (p.e === u.e && p.d === u.d) || p.quieto > 5)) || p === c) { if (raya > -2 || !p) { if (!c.nudo || k === 0) { if (c.nudo && c.nudo !== N && c.nudo.pasa === c) c.nudo.pasa = null; N.pasa = c; c.nudo = N; } } } if (c.nudo !== N && raya > -3) vm = Math.min(vm, Math.sqrt(2 * FRENO * Math.max(0, raya))); } }
     dl += r.e.L; u = r; }
   if (c.nudo && Math.hypot(c.x - c.nudo.x, c.y - c.nudo.y) > c.nudo.hw + Ld + 1.5 && c.s < c.e.L * .5 + 9 && finDe(c.e, c.d) !== c.nudo) { if (c.nudo.pasa === c) c.nudo.pasa = null; c.nudo = null; }

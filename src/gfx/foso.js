@@ -12,7 +12,8 @@
    · Cajón: donde hay 7,25 m entre el plano de la vía y la calle, el foso se cubre con losa. Arriba no cambia nada (calzadas, cruce y
      pasarela siguen donde estaban, ya sin paso a nivel); abajo, sección rectangular con los mismos muros, techo y dos líneas de luz.
      Los dinteles de las dos bocas llevan el pretil de la calle.
-   Hay dos (T.fosos): este y el de la glorieta de Postobón, en Dosquebradas (PK 4,3–5,25), que se construye igual.
+   Hay tres (T.fosos): este y, en Dosquebradas, el de la glorieta de Makro (PK 3,6–4,02) y el de la de Postobón (PK 4,3–5,25), que se
+   construyen igual.
    Los muros usan el atlas de la glorieta: paneles de hormigón y, a la altura de los ojos del maquinista, la franja de rombos. */
 import * as THREE from 'three';
 import { clamp, lerp } from '../util.js';
