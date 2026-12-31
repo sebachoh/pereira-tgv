@@ -141,7 +141,7 @@ function estriada() { return rep(tex(128, 64, (c, w, h) => { c.fillStyle = '#cfc
 
 /* bus o buseta: cuerpo con franja de vidrio, parabrisas, ruedas y luces */
 const LIB = [[[.84, .84, .82], [.62, .12, .1]], [[.8, .8, .78], [.16, .3, .5]], [[.74, .16, .06], [.8, .78, .72]], [[.82, .56, .05], [.12, .36, .18]], [[.6, .62, .63], [.75, .75, .73]], [[.14, .36, .2], [.82, .8, .74]], [[.85, .85, .84], [.8, .45, .06]]];
-function bus(Bf, p, dir, lib, z, L) {
+export function bus(Bf, p, dir, lib, z, L) {
   const [c1, c2] = LIB[lib % LIB.length], n = [-dir[1], dir[0]], W2 = L > 9 ? 1.25 : 1.02, HT = L > 9 ? 3.35 : 2.65, VI = [.025, .035, .045], NG = [.02, .02, .022], l = L / 2, P = (a, b, h) => [p[0] + dir[0] * a + n[0] * b, p[1] + dir[1] * a + n[1] * b, z + h];
   const lado = (a0, a1, h0, h1, o, col) => { for (const s of [1, -1]) { const q = [P(a0, s * (W2 + o), h0), P(a1, s * (W2 + o), h0), P(a1, s * (W2 + o), h1), P(a0, s * (W2 + o), h1)]; if (s > 0) q.reverse(); Bf.quad(...q, null, col); } };
   const frente = (a, h0, h1, w, col, s) => { const q = [P(a, -w, h0), P(a, w, h0), P(a, w, h1), P(a, -w, h1)]; if (s < 0) q.reverse(); Bf.quad(...q, null, col); };
