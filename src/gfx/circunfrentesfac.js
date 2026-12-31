@@ -1,12 +1,16 @@
 /* Las fachadas de la avenida Circunvalar (circunfrentes.js), pintadas en metros con el pincel de pintadas.js sobre lo que se ve en Street View
    (abril de 2024 y enero de 2026). Los nombres son los de los avisos que se leen en la calle, en letra corriente y sin logotipos; el aviso que no se
    lee va liso. Vitrinas, cortinas y afiches son de adorno. x = 0 es la izquierda de quien mira la fachada desde la avenida. */
-import { LUZ, LUZ2, VID, base, corn as corn0, aviso as aviso0, vent, local } from './avenida30fac.js';
+import { LUZ, LUZ2, VID, base, corn as corn0, aviso as aviso0, vent as vent0, local as local0 } from './avenida30fac.js';
 
 /* d.rel(x, y, w, h, vuelo): ese trozo de la fachada sale del muro; lo recoge circunfrentes.js para darle cuerpo */
 const rel = (d, x, y, w, h, v) => { if (d.rel) d.rel(x, y, w, h, v); };
 const aviso = (d, x, y, w, h, ...o) => { aviso0(d, x, y, w, h, ...o); rel(d, x, y, w, h, .16); };
 const corn = (d, w, h, c) => { corn0(d, w, h, c); rel(d, 0, h - .28, w, .28, .14); };
+
+/* las ventanas de casa no llevan salón detrás; el local de cortina levantada, sí, y sin vidrio */
+const vent = (d, ...a) => { const k = d.casa; d.casa = 1; vent0(d, ...a); d.casa = k; };
+const local = (d, x, w, h, R) => { local0(d, x, w, h, R); if (d.van) d.van(x, 0, w, h, { ab: 1 }); };
 
 const OSC = { c0: '#59686f', c1: '#0f1417', fr: '#24272a' }, AZ = { c0: '#8db4cf', c1: '#234a66', fr: '#e9ebea' }, VER = { c0: '#7fae9f', c1: '#1c4038', fr: '#dfe4e2' };
 const ladri = (d, x, y, w, h, c) => { if (c) d.f(x, y, w, h, c); for (let q = y; q < y + h; q += .11) d.f(x, q, w, .018, 'rgba(235,222,208,.2)'); d.n(x, y, w, h, 9, ['rgba(70,30,18,.16)', 'rgba(220,150,120,.14)'], .08, .22); };
@@ -15,13 +19,15 @@ const teja = (d, w, h, c) => { rel(d, 0, h - .42, w, .42, .45); d.f(-.1, h - .42
 const piedra = (d, x, y, w, h, c) => { d.f(x, y, w, h, c || '#b7a27c'); d.n(x, y, w, h, 7, ['#c9b48d', '#a68f69', '#d6c3a0', '#94805f'], .25, .6); };
 /* vitrina con maniquíes, muebles o estantes insinuados tras el vidrio */
 const vitrina = (d, x, y, w, h, o) => { o = o || {}; d.gl(x, y, w, h, Object.assign({ m: w / Math.max(1, Math.round(w / 1.9)), mw: .06 }, OSC, { lit: LUZ }, o)); const n = Math.max(1, Math.round(w / 1.3)); d.clip(x + .06, y + .06, w - .12, h - .12, () => { for (let k = 0; k < n; k++) { const u = x + (k + .3 + d.R() * .4) * w / n, c = ['rgba(214,190,150,.5)', 'rgba(190,70,60,.45)', 'rgba(230,230,225,.5)', 'rgba(70,110,150,.5)', 'rgba(90,130,80,.45)'][(d.R() * 5) | 0], hh = .7 + d.R() * .8; d.f(u - .3, y + .1, .6, hh, c); if (d.R() < .5) d.el(u, y + hh + .25, .16, .2, c); } d.g(x, y + h * .6, w, h * .4, 'rgba(255,236,200,.22)', 'rgba(255,236,200,0)'); }); };
-const puertaV = (d, x, w, h, o) => { d.gl(x, 0, w, h, Object.assign({}, OSC, { m: w / 2, mw: .07, lit: LUZ }, o)); d.f(x + w / 2 - .14, .9, .05, .6, '#cfd3d4'); d.f(x + w / 2 + .09, .9, .05, .6, '#cfd3d4'); };
+const puertaV = (d, x, w, h, o) => { d.gl(x, 0, w, h, Object.assign({}, OSC, { m: w / 2, mw: .07, lit: LUZ, pu: 1 }, o)); d.f(x + w / 2 - .14, .9, .05, .6, '#cfd3d4'); d.f(x + w / 2 + .09, .9, .05, .6, '#cfd3d4'); };
 /* franja de ventanas iguales */
 const fila = (d, x, y, w, h, n, o) => { const a = w / n; for (let k = 0; k < n; k++) vent(d, x + k * a + a * .1, y, a * .8, h, Object.assign({ lit: d.R() < .45 ? LUZ2 : null }, o)); };
 const letra = (d, s, x, y, hh, c, o) => { d.t(s, x + .035, y - .035, hh, 'rgba(0,0,0,.3)', Object.assign({}, o, { lit: null })); d.t(s, x, y, hh, c, Object.assign({ lit: c }, o)); };
 const reja = (d, x, y, w, h, c) => d.bars(x, y, w, h, c || '#1f2124', .14);
 const col = (d, x, h, c, a) => { rel(d, x, 0, a || .4, h - .3, .22); d.f(x, -1, a || .4, h + 1, c); d.f(x + (a || .4), 0, .06, h, 'rgba(0,0,0,.22)'); };
 const maceta = (d, x, y, w, c) => { rel(d, x, y, w, .4, .3); d.f(x, y, w, .4, c || '#3a2f28'); for (let q = x + .1; q < x + w; q += .16) d.el(q, y + .45 + d.R() * .15, .16, .2, ['#3f6b33', '#5a8a3f', '#2f5529'][(d.R() * 3) | 0]); };
+
+export { rel, aviso, corn, base, vent, local, vitrina, puertaV, fila, letra, reja, col, maceta, ladri, tablas, teja, piedra, LUZ, LUZ2, VID, OSC, AZ, VER };
 
 export const FAC = {
   /* ── costado norte, calles 13 a 11 ── */
