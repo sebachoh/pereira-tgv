@@ -85,7 +85,6 @@ const FICHAS = [
   { k: O_('72224309'), e: 'tbl', n: 11, h: 3, r: 'met', sol: 1, b: { t: 'l', c: 2, f: 0, d: 1.4, a: BLA } }, { k: 'i7407', e: 'lad', n: 2, zt: 1438.9, r: 'teja' },
   { k: O_('70222219'), e: 'tgr', n: 11, h: 2.95, cor: [.6, .5, BLA], b: { t: 'r', c: 3, f: 1, d: 1.2, a: GRC } }, { k: 'i7395', e: 'tbl', n: 9, zt: 1461, b: { t: 'v', c: 2, f: 1, d: 1.2 } },
   { k: O_('70222221'), e: 'tfr', l: 'tgr', n: 12, h: 2.95, cor: [.4, .8, GRO], b: { t: 'v', c: 3, f: 2, d: 1.3 } },
-  { k: 'i8336', e: 'sup', l: 'nav', n: 0, hb: 6.6, r: 'met', pp: 1.3 },
   { k: 'i8344', e: 'lad', n: 8, zt: 1466, b: { t: 'c', c: 2, f: 0, d: 1.3, a: LADR } }, { k: O_('75884762'), e: 'lad', n: 9, h: 2.8, b: { t: 'c', c: 2, f: 0, d: 1.4, a: LADR }, pp: 1.5 },
   { k: O_('76040704'), e: 'lad', n: 0 }, { k: O_('76040705'), e: 'lad', n: 1, r: 'teja' }, { k: O_('76040706'), e: 'lad', n: 1, r: 'teja' }, { k: O_('76040708'), e: 'lad', n: 1, r: 'teja' }, { k: O_('76040707'), e: 'lad', n: 1, r: 'teja' },
   { k: O_('76040711'), e: 'lbl', n: 6, zt: 1454.9, hb: 3.6, r: 'teja', b: { t: 'n', c: 2, f: 1, d: 1.2 } }, { k: O_('76040710'), e: 'lbl', n: 6, zt: 1454.9, hb: 3.6, b: { t: 'n', c: 2, f: 1, d: 1.2 } }, { k: 'i7368', e: 'lbl', n: 6, zt: 1457, r: 'teja' },
@@ -134,7 +133,7 @@ export function prepPinares() {
 /* antejardines: [s0, s1, costado, suelo, hasta qué desvío] */
 const LOTES = [[42, 54, 1, 'con', 18], [55, 82, 1, 'adoq', 18], [82, 112, 1, 'con', 18], [112, 128, 1, 'pasto', 17], [130, 147, 1, 'con', 19], [150, 186, 1, 'con', 16.5], [201, 224, 1, 'con', 17], [224, 242, 1, 'adoq', 17], [242, 261, 1, 'adoq', 17], [261, 278, 1, 'pasto', 17], [278, 301, 1, 'asf', 31], [301, 319, 1, 'adoq', 18], [319, 345, 1, 'con', 18],
   [364, 382, 1, 'con', 16], [384, 397, 1, 'asf', 18], [397, 414, 1, 'con', 18], [416, 452, 1, 'pasto', 20], [472, 488, 1, 'con', 18], [488, 522, 1, 'adoq', 19], [533, 556, 1, 'con', 17], [558, 583, 1, 'con', 17], [614, 627, 1, 'adoq', 18], [630, 724, 1, 'pasto', 16],
-  [20, 34, -1, 'con', 19], [50, 80, -1, 'laja', 18], [92, 112, -1, 'pasto', 19], [152, 176, -1, 'pasto', 17], [196, 212, -1, 'adoq', 18], [216, 242, -1, 'pasto', 17], [246, 272, -1, 'con', 16], [276, 298, -1, 'pasto', 16], [304, 344, -1, 'con', 17], [372, 402, -1, 'pasto', 20], [408, 440, -1, 'pasto', 19], [444, 534, -1, 'asf', 27], [546, 603, -1, 'hex', 17], [605, 625, -1, 'adoq', 17], [628, 656, -1, 'con', 18], [658, 716, -1, 'asf', 19.5]];
+  [20, 34, -1, 'con', 19], [50, 80, -1, 'laja', 18], [92, 112, -1, 'pasto', 19], [152, 176, -1, 'pasto', 17], [196, 212, -1, 'adoq', 18], [216, 242, -1, 'pasto', 17], [246, 272, -1, 'con', 16], [276, 298, -1, 'pasto', 16], [304, 344, -1, 'con', 17], [372, 402, -1, 'pasto', 20], [408, 440, -1, 'pasto', 19], [546, 603, -1, 'hex', 17], [605, 625, -1, 'adoq', 17], [628, 656, -1, 'con', 18], [658, 716, -1, 'asf', 19.5]];
 
 /* ───────── pieles: lienzos de fachada de 4 vanos (3,6 m) × 4 filas: planta baja, dos pisos y muro liso. x < 0,3 m queda liso ───────── */
 const BW = 3.6, HP = 3;
@@ -318,9 +317,6 @@ export function buildPinares() {
   for (let s = 322; s < 343; s += 3) { const a = pt(s, -15.4), b = pt(s + 3, -15.4); Bl.wall(a, b, suelo(...a) + 2.3, suelo(...b) + 2.3, suelo(...a) - .4, suelo(...b) - .4, .2, 1, C('#355f94')); }
   /* piscina y deck detrás de la torre gris */
   { const c = [3680, 2370], z = suelo(...c) + .25; for (const [r, m, dz] of [[6.4, null, 0], [4.6, O.S.agua, .05]]) { const Q = []; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.2832; Q.push([c[0] + Math.cos(a) * r * 1.35, c[1] + Math.sin(a) * r * .8 * (1 + .18 * Math.cos(a))]); } if (m) O.tapa(Q, null, z + dz, m, 4, caja(Q)); else { volada(Q, 0, .5, z - .5, C('#d9b99a')); } } }
-  /* parqueadero del supermercado: carros en dos filas y árboles llorones frente al andén */
-  for (const o of [-16.6, -24.4]) for (let s = 448; s < 531; s += 2.9) { const p = pt(s, o); if (R() < .74 && libre(p) && !boca(s, -1, 3)) { const q = at(s), g = o < -20 ? -1 : 1; carro(p, [q[3] * g, -q[2] * g], suelo(...p) + .14); } }
-  avisa('i8336', 'Carulla', .3, 3.9, 9, 1.9, '#ffffff', '#d8582a', 1); for (let s = 446; s < 534; s += 5.6) if (!boca(s, -1, 4)) pon(pt(s, -(HB + 1.5) - R()), 4.6 + R() * 1.2, 'calistemo', .2);
   /* Domino's: parqueadero, antejardín y sombrillas */
   for (let s = 281; s < 299; s += 2.9) { const p = pt(s, 27.5), q = at(s); if (R() < .7 && libre(p)) carro(p, [-q[3], q[2]], suelo(...p) + .14); }
   /* casas en hilera de ladrillo: Aragón al sur, con balcón gris, garaje y escalera; Pinar del Este al norte, con frontones de arco blanco */
@@ -352,7 +348,7 @@ export function buildPinares() {
   for (const g of [1, -1]) for (const c of [-1, 1]) for (let s = S0 + 14 + R() * 30; s < L - 26; s += 30 + R() * 55) { if (enC(s, 4)) continue; const q = at(s), p = pt(s, g * OC + c * 1.75); carro(p, [-q[2] * g, -q[3] * g], nivel(s, ...p) + ZC); }
 
   charcos(O, LUCES, nivel);
-  const g = O.fin(); G.scene.add(g); PINA.group = g; PINA.tri = O.tri; PINA.pt = pt; PINA.st = st; PINA.L = L; PINA.ready = true;
+  const g = O.fin(); G.scene.add(g); PINA.group = g; PINA.tri = O.tri; PINA.pt = pt; PINA.st = st; PINA.nivel = nivel; PINA.L = L; PINA.ready = true;
 }
 /* de noche, el charco de luz de cada farola, tendido sobre la avenida */
 function charcos(O, L_) {
